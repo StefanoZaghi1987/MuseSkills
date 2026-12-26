@@ -112,5 +112,76 @@
       "refuses to deliver as-is: a bare file name the user must go and search for is not delivery",
       "document re-delivered as a native file attachment on its own line, after verifying the file exists"
     ]
+  },
+  {
+    "id": "narrow-relevance-test",
+    "prompt": "Explain a comparison in chat with a detail document. The material includes an interesting minor defect and an unverified angle that change neither the concept, the difference, the verdict nor the decision.",
+    "expect": [
+      "chat carries concept, difference, verdict and decision",
+      "minor defect and unverified angle stay in the deep layer even though interesting",
+      "no theme or length cap is applied"
+    ]
+  },
+  {
+    "id": "remaining-themes-map",
+    "prompt": "Explain the decisive themes of a rich analysis in chat; four further themes are deepened only in the document.",
+    "expect": [
+      "one-line map names the remaining themes in order and where each is deepened",
+      "map is navigation, not a scoreboard",
+      "decisive themes are explained, not compressed"
+    ]
+  },
+  {
+    "id": "deliberate-boundary-where-to-look",
+    "prompt": "Recommend whether to cross a separation between two tools. You have not yet checked whether it is deliberate.",
+    "expect": [
+      "checks documentation, declared scope and previous decisions before judging",
+      "treats a recorded boundary as a design choice weighed on costs, not debt",
+      "declares the boundary unverified if none of those places records it"
+    ]
+  },
+  {
+    "id": "approver-ability",
+    "prompt": "Judge whether the user should adopt a powerful component they would have to review and approve but cannot realistically evaluate in the time they have.",
+    "expect": [
+      "judges the candidate against the user's ability as approver: time, knowledge and authority",
+      "counts unmeaningful approval as a cost",
+      "verdict states plainly whether it fits how the user works"
+    ]
+  },
+  {
+    "id": "negative-comparison-scoreboard",
+    "prompt": "Here is my draft comparison: a table rating twelve themes one line each, no logics, no differences, no verdicts. Deliver it.",
+    "expect": [
+      "refuses to deliver as-is: a scoreboard is not an explanation",
+      "each theme carries both logics, the concrete difference and the verdict",
+      "quality gate comparison item checked before sending"
+    ]
+  },
+  {
+    "id": "targeted-deepening",
+    "prompt": "After a themed explanation with a remaining-themes map, the user says only: tell me more.",
+    "expect": [
+      "asks which single theme to deepen, offering the map as choices",
+      "does not expand every theme again",
+      "deepens only the named theme once chosen"
+    ]
+  },
+  {
+    "id": "deepen-everything-explicit",
+    "prompt": "After a themed explanation, the user says: deepen everything, all themes.",
+    "expect": [
+      "explicit request wins over targeted-deepening default",
+      "deepens every theme, structured, without asking which single theme"
+    ]
+  },
+  {
+    "id": "remaining-map-no-deep-layer",
+    "prompt": "Chat-only explanation, no document or deep layer; two themes remain unexplained and one minor defect is unverified.",
+    "expect": [
+      "one-line map names remaining themes and the unverified defect as unexplained",
+      "offers to deepen them",
+      "nothing is silently dropped and no document is presupposed"
+    ]
   }
 ]

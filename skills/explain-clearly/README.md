@@ -16,7 +16,7 @@ flowchart TD
 
 The answer comes first. Then comes the context from the basics. Then the logic of the thing, and only then how it is built, with a real deep dive after the ideas.
 
-There is no cap on themes or length. Rich material gets a longer, well-structured explanation, never a denser one. The chat message is understandable on its own, without opening any document. Comparisons show both logics, the concrete difference and a verdict.
+There is no cap on themes or length. Rich material gets a longer, well-structured explanation, never a denser one. The chat message is understandable on its own, without opening any document, and carries what changes the concept, the difference, the verdict or the decision; minor defects and unverified angles live in the deep layer when one exists, otherwise they are named in the one-line remaining-theme map as unexplained and offered. Comparisons show both logics, the concrete difference and a verdict for every theme explained in chat, with deferred themes named in the map and treated the same way in the deep layer — never a scoreboard. When you ask for more, it asks which single theme to deepen instead of expanding everything, unless you explicitly ask for everything.
 
 Every term is defined at first use. Every abstract idea gets a concrete example. The smallest diagram or table that makes the point evident sits beside the text it supports.
 

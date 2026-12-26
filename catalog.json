@@ -1,16 +1,16 @@
 {
   "name": "MuseSkills",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "items": [
     {
       "id": "explain-clearly",
       "type": "skill",
       "path": "skills/explain-clearly",
-      "version": "1.1.0",
+      "version": "1.5.0",
       "portability": "portable",
       "depends_on": [],
       "prerequisites": [],
-      "content_hash": "sha256:95f5c7e6ea9066e2b0709696d2e9f927cc858fb7cd1db48323bcc97af814a108"
+      "content_hash": "sha256:e38be3264260089fdaca697e43745f578aab79c620d9d9a956b0f44da169e76c"
     },
     {
       "id": "verify-codified-routine",
@@ -172,7 +172,7 @@
       "id": "repository-watch",
       "type": "automation",
       "path": "automations/repository-watch",
-      "version": "1.1.0",
+      "version": "1.5.0",
       "portability": "Muse only / portable core",
       "depends_on": [
         "repository-analysis"
@@ -182,22 +182,26 @@
       ],
       "prerequisites": [
         "scheduled jobs",
-        "read access to the watched repository"
+        "read access to the watched repository",
+        "private instance storage for optional canonical prompt, boundary archive and baseline state"
       ],
-      "content_hash": "sha256:4450a3de6127bb63150f4772c13aea76c04f151e4d3eebfc0176459387a93a41"
+      "content_hash": "sha256:e27d528166fe5820cf55127b282f3ed94e570fe719dfff6f64e395093f8d4ce0"
     },
     {
       "id": "repository-analysis",
       "type": "skill",
       "path": "skills/repository-analysis",
-      "version": "1.1.0",
+      "version": "1.5.0",
       "portability": "portable core",
       "depends_on": [],
       "enhanced_by": [
         "explain-clearly"
       ],
-      "prerequisites": [],
-      "content_hash": "sha256:2c5d55ac522b5f95302c518445d19eb202a32f5c14530a6cf0084f3bd8075234"
+      "prerequisites": [
+        "read access to configured repositories",
+        "private instance storage for optional canonical prompt and boundary archive"
+      ],
+      "content_hash": "sha256:b4eac6ee5bb77e0ddd29f84acc500c0224f71ab923e27222e2875d517332c3b5"
     }
   ]
 }

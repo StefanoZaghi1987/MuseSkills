@@ -12,15 +12,15 @@ flowchart TD
     D -- Yes --> E[Comparison module]
     D -- No --> F[Verdict]
     E --> F
-    F --> G{Proposal recipient?}
+    F --> G{Proposal recipients?}
     G -- Yes --> H[Proposals module]
     G -- No --> I[Decisions that remain yours]
     H --> I
 ```
 
-The scheduled `repository-watch` automation is only the trigger: cadence, baseline, silence when unchanged, delivery. This skill is the reusable core, on demand or scheduled.
+The scheduled `repository-watch` automation is only the trigger: cadence, baseline, silence when unchanged, delivery. This skill is the reusable core, on demand or scheduled. When you declare a canonical prompt file — one plain-text file in your private instance, the single source — every run reads it fresh, so editing it propagates everywhere. Without one, the skill's own text is the bundled core. Issue and pull-request comments inside the declared budget count as change signals. Decided boundaries can be archived by type and checked before proposing. Technical evaluation is delegated by default, with your explicit request for options always winning.
 
-Delivery is two layers under the shared output quality core, and under the full explain-clearly contract when installed: a chat layer understandable on its own, starting from the basics, theme by theme, with no cap on themes or length, and a document layer with the component-by-component deep dive, file evidence, a map above 300 lines and appendices as separate linked files. Language is declared in configuration or follows the conversation. The document is delivered as a native attachment the user can open and download from the message, appendices reachable from it. An analysis that fails the quality gate, or whose document is unreachable, is not complete, and no baseline advances on it.
+Delivery is two layers by default under the shared output quality core, and under the full explain-clearly contract when installed: a chat layer understandable on its own and a document layer with file evidence, delivered as a native attachment. A configured single layer is honoured instead and carries concepts, differences, verdict and decisions standalone, with no document promised. An analysis that fails the quality gate, or whose promised document is unreachable, is not complete, and no baseline advances on it.
 
 ## Data levels
 
@@ -28,8 +28,12 @@ Delivery is two layers under the shared output quality core, and under the full 
 |---|---|---|---|---|
 | Focal repository | necessary | asked on the spot | stored | stored |
 | Comparison repositories | optional | none | stored | stored with baselines |
-| Proposal recipient | optional | none | stored | stored |
+| Proposal recipients | optional | none | stored | stored |
 | Purpose and focus | optional | asked | stored | stored |
+| Canonical prompt file | optional | bundled skill core, declared | declared private path, read each run | declared private path, read each run |
+| Typed boundary archive | optional | none, check declared vacuous | stored | stored with dates and reopen conditions |
+| Baseline and comment state | optional | first run is a full scan | identifiers, update times, hashes | identifiers, update times, hashes |
+| Delegation preference | optional | delegated by default | stored | stored |
 | Credentials | never requested | never | never | never |
 
 ## Portability

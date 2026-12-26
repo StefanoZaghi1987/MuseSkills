@@ -86,6 +86,7 @@ class ValidatorEndToEndTests(unittest.TestCase):
     def method_files(self, *skill_names: str) -> dict[str, str]:
         """Minimal codified generalisation method, as the validator requires."""
         files = {
+            "README.md": "> Status: version 1.0.0 — demo.\n",
             "WORKFLOW.md": (
                 "# Workflow\n\nClassified loss inventory, zero unclassified, "
                 "equivalence evals, equivalence review, fresh-eyes, "
@@ -393,6 +394,196 @@ class ValidatorEndToEndTests(unittest.TestCase):
             "- Inventory status: legacy — not recorded yet.\n"
         )
         self.assertEqual(self.run_validator(files), 1)
+
+    def test_recovered_items_are_not_legacy_allowlisted(self):
+        for item_id in (
+            "explain-clearly",
+            "repository-analysis",
+            "repository-watch",
+        ):
+            self.assertNotIn(item_id, build_skills.LEGACY_INVENTORY_ITEMS)
+
+    def test_missing_referenced_recreation_record_fails(self):
+        files = self.good_skill()
+        files["provenance/demo-skill/README.md"] = self.inventory_note().replace(
+            "passed, 2 of 2 golden cases",
+            "passed, 2 of 2 golden cases "
+            "(recorded in provenance/demo-skill/recreation-from-zero.md)",
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_readme_catalog_version_mismatch_fails(self):
+        files = self.good_skill()
+        files["README.md"] = "> Status: version 9.9.9 — demo.\n"
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_duplicate_eval_id_and_empty_expect_fail(self):
+        files = self.good_skill()
+        files["skills/demo-skill/evals/cases.json"] = json.dumps([
+            {"id": "same", "prompt": "One?", "expect": ["answer"]},
+            {"id": "same", "prompt": "Two?", "expect": []},
+        ])
+        self.assertEqual(self.run_validator(files), 1)
+
+    def watch_files(self, config):
+        files = self.good_skill()
+        files["automations/repository-watch/README.md"] = "# Watch\n\nA raw path is not delivery.\n"
+        files["automations/repository-watch/config.example.json"] = json.dumps(config)
+        files["provenance/repository-watch/README.md"] = self.inventory_note()
+        catalog = json.loads(files["catalog.json"])
+        catalog["items"].append({
+            "id": "repository-watch", "type": "automation",
+            "portability": "portable", "prerequisites": [],
+            "path": "automations/repository-watch", "version": "1.0.0",
+            "depends_on": [],
+        })
+        files["catalog.json"] = json.dumps(catalog)
+        return files
+
+    def valid_watch_config(self):
+        return {
+            "repositories": [{"id": "a/b", "role": "focal", "owner_kind": "theirs"}],
+            "proposal_recipients": ["a/b"],
+            "budget": {"per_repository_commits": 50, "comments": {
+                "max_per_repository": 200, "exclude_bots": False,
+                "exclude_own_account": False}},
+            "delivery": {"layers": "two"},
+            "canonical_prompt": {"path": "prompt.txt", "read_each_run": True},
+            "decided_boundaries_archive": {
+                "path": "archive.md",
+                "categories": ["deliberate_separations", "refused_feature_classes",
+                               "declared_non_obligations",
+                               "archived_proposals_with_date"],
+                "entry_fields": ["category", "boundary_or_proposal", "decision",
+                                 "reason", "date", "reopen_condition"],
+            },
+        }
+
+    def test_valid_watch_config_passes(self):
+        self.assertEqual(self.run_validator(self.watch_files(self.valid_watch_config())), 0)
+
+    def test_watch_config_semantic_defects_fail(self):
+        config = self.valid_watch_config()
+        config["canonical_prompt"] = {"path": "/etc/passwd", "read_each_run": False}
+        config["decided_boundaries_archive"]["path"] = "../archive.md"
+        config["decided_boundaries_archive"]["categories"] = ["invented"]
+        self.assertEqual(self.run_validator(self.watch_files(config)), 1)
+
+    def test_watch_config_wrong_types_fail_cleanly(self):
+        config = self.valid_watch_config()
+        config["canonical_prompt"] = "oops"
+        config["decided_boundaries_archive"] = {"path": "", "categories": []}
+        self.assertEqual(self.run_validator(self.watch_files(config)), 1)
+
+    def test_eval_expect_must_be_nonempty_string_list(self):
+        for expect in ("answer", [""], []):
+            files = self.good_skill()
+            files["skills/demo-skill/evals/cases.json"] = json.dumps([
+                {"id": "one", "prompt": "One?", "expect": expect},
+            ])
+            self.assertEqual(self.run_validator(files), 1, repr(expect))
+
+    def test_readme_without_status_version_fails(self):
+        files = self.good_skill()
+        files["README.md"] = "# Demo\n"
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_item_version_above_package_fails(self):
+        files = self.good_skill()
+        files["catalog.json"] = files["catalog.json"].replace(
+            '"path": "skills/demo-skill", "version": "1.0.0"',
+            '"path": "skills/demo-skill", "version": "9.9.9"',
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_empty_referenced_recreation_record_fails(self):
+        files = self.good_skill()
+        files["provenance/demo-skill/README.md"] = self.inventory_note().replace(
+            "passed, 2 of 2 golden cases",
+            "passed, 2 of 2 golden cases (recorded in recreation-from-zero.md)",
+        )
+        files["provenance/demo-skill/recreation-from-zero.md"] = "\n"
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_eval_hostile_types_fail_cleanly(self):
+        for cases in ([], [{"id": ["x"], "prompt": "One?", "expect": ["a"]}],
+                      [{"id": "", "prompt": 3, "expect": ["a"]}]):
+            files = self.good_skill()
+            files["skills/demo-skill/evals/cases.json"] = json.dumps(cases)
+            self.assertEqual(self.run_validator(files), 1, repr(cases))
+
+    def test_watch_config_top_level_and_paths_fail(self):
+        for config in ([], "oops",
+                       {"canonical_prompt": {"path": "C:\\Users\\p.txt",
+                                             "read_each_run": True},
+                        "decided_boundaries_archive": {"path": "a.md",
+                                                       "categories": []}}):
+            self.assertEqual(self.run_validator(self.watch_files(config)), 1, repr(config))
+
+    def test_missing_root_readme_and_bad_package_version_fail(self):
+        files = self.good_skill()
+        del files["README.md"]
+        files["catalog.json"] = files["catalog.json"].replace(
+            '"version": "1.0.0", "items"', '"version": "banana", "items"')
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_recreation_record_wrong_item_or_count_fails(self):
+        files = self.good_skill()
+        files["provenance/demo-skill/README.md"] = self.inventory_note().replace(
+            "passed, 2 of 2 golden cases",
+            "passed, 99 of 99 golden cases "
+            "(recorded in provenance/other/recreation-from-zero.md)")
+        self.assertEqual(self.run_validator(files), 1)
+        files = self.good_skill()
+        files["provenance/demo-skill/README.md"] = self.inventory_note().replace(
+            "passed, 2 of 2 golden cases",
+            "passed, 2 of 2 golden cases "
+            "(recorded in provenance/other/recreation-from-zero.md)")
+        files["provenance/other/recreation-from-zero.md"] = (
+            "| Case | Outcome |\n| --- | --- |\n"
+            "| One | passed |\n| Two | passed |\n")
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_status_only_in_fence_fails(self):
+        for fence in ("~~~", "```"):
+            files = self.good_skill()
+            files["README.md"] = f"# Demo\n\n{fence}\nStatus: version 1.0.0\n"
+            self.assertEqual(self.run_validator(files), 1, fence)
+
+    def test_status_after_closed_fence_passes(self):
+        files = self.good_skill()
+        files["README.md"] = "# Demo\n\n```mermaid\nflowchart TD\n```\n\nStatus: version 1.0.0\n"
+        self.assertEqual(self.run_validator(files), 0)
+
+    def test_inventory_inside_tilde_fence_fails(self):
+        files = self.good_skill()
+        files["provenance/demo-skill/README.md"] = "~~~\n" + self.inventory_note() + "~~~\n"
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_status_inside_long_fence_or_indented_code_fails(self):
+        for readme in ("# Demo\n\n````\n```\nStatus: version 1.0.0\n```\n````\n",
+                       "# Demo\n\n```\nStatus: version 1.0.0\n```info\n",
+                       "# Demo\n\n    Status: version 1.0.0\n"):
+            files = self.good_skill()
+            files["README.md"] = readme
+            self.assertEqual(self.run_validator(files), 1, readme)
+
+    def test_incoherent_recreation_claim_without_reference_fails(self):
+        files = self.good_skill()
+        files["provenance/demo-skill/README.md"] = self.inventory_note().replace(
+            "passed, 2 of 2 golden cases", "passed, 99 of 2 golden cases")
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_recreation_claim_variants_and_duplicates_fail(self):
+        for note in (
+            self.inventory_note().replace(
+                "passed, 2 of 2 golden cases", "passed, checks 99 of 2"),
+            self.inventory_note() + "- Recreation from zero: failed, 0 of 2\n",
+            "<!--\n" + self.inventory_note() + "-->\n",
+        ):
+            files = self.good_skill()
+            files["provenance/demo-skill/README.md"] = note
+            self.assertEqual(self.run_validator(files), 1, note[:60])
 
     def test_negated_legacy_phrase_does_not_count(self):
         files = self.good_skill()
