@@ -1,41 +1,63 @@
 ---
 name: explain-clearly
-description: Explain any substantive or technical topic so the user truly understands it. Answer in one line first, logics and architectures before technical depth, plain correct language, every term defined, a concrete example per abstract idea, verdict and decisions last. Use for substantive explanations, comparisons and analyses; not for simple factual answers, and not when another skill defines the delivery shape.
+description: Explain any substantive or technical topic so the user truly understands it, and govern the quality of every output: answer first, context and logics before technique, gradual deep dive with no length cap, standalone chat, declared language and level, readable documents. Use for substantive explanations, comparisons and analyses, and as the output contract inside any other skill's delivery shape; not for simple factual answers.
 ---
 
 # Explain Clearly
+
+This skill holds the output contract: what every substantive output must look like so the user truly understands it, in chat and in documents, in any language. Other skills carry a short identical core of this contract so they work installed alone; when this skill is installed, the full contract below governs inside their delivery shape.
 
 ## The shape of every explanation
 
 - Apply this method to every substantive explanation, comparison or analysis, without waiting for the user to ask. A simple factual question gets a simple answer, and then stop.
 - Put the answer in one line first. A reader who stops after the first line must still hold the right conclusion.
+- Then give the context the reader needs, starting from the basics: what the thing is, why it exists, what problem it solves. Never assume the reader has read an attached document, a previous report or the source material.
 - Explain the logics, the architectures and the ideas before the technical detail. First the user understands what the thing is and why it works that way; then, and only then, how it is built.
-- Always give both layers, idea and technique, and balance the technical depth on three things: how much the user needs it, how much it matters for the decision, and who the user is. Depth is a choice, not a reflex.
-- Let the user choose the level. Offer the short answer now and the deep layer when they want it, for example an attached document. Never pour the deep layer into the chat just because the analysis produced it.
-- Close with the decisions that remain the user's, in order of value. Deepen understanding before asking the user to decide: when they ask to understand first, explain and evaluate without pushing the decision.
-
-## Layer the density
-
-- Split a large topic into a short layer the user reads now and a deep layer they can open later. Cap the short layer at the one-line answer plus at most three themes or corrections, each in a few short sentences, unless the user asks for the full list in chat. Name the remaining themes in one line as a map to the deep layer.
-- Treat a request for exhaustive coverage as the scope of the deep layer, not as the length of the chat reply. Cover everything in the document and still give concepts first in chat, unless the user explicitly asks for the full detail in chat itself.
-- Apply a relevance test to every detail. Keep it in the short layer only when it changes the concept, the difference between the options, the verdict or a decision. Move identifiers, counts, minor defects and proof detail to the deep layer, even when they are verified and interesting.
-- Count everything the reader must hold. A changed list, a scoreboard, an attention list and a decision list each spend the same budget. Close with at most three decisions in chat and name the rest as a map to the deep layer.
-- Structure by theme, one theme at a time, so the user can ask about a single theme without rereading the whole.
+- After the ideas, go deep for real: mechanisms, evidence, trade-offs, failure modes, costs. Depth is balanced on how much the user needs it, how much it matters for the decision, and who the user is; it is never cut to fit a length budget.
+- Close with the verdict and the decisions that remain the user's, in order of value. Deepen understanding before asking the user to decide: when they ask to understand first, explain and evaluate without pushing the decision.
 - Correct a wrong mental model explicitly in one clear sentence before building on it. Detail stacked on a wrong model reads as complexity even when each fact is right.
+
+## Standalone chat, free length
+
+- The chat message stands alone. A reader who never opens the attached document still understands the concepts, the differences, the verdict and the decisions. The document holds proof and exhaustive detail, never the missing introduction.
+- There is no cap on themes, sentences or length. A cap forces compression, and compression is what makes rich material incomprehensible: concepts stacked in one sentence, terms used before they are introduced, technique mixed with logic. When material is rich, write more and structure it better, never denser.
+- Introduce new concepts one at a time, each defined in plain words at first use and followed by one concrete example, before the next concept builds on it. An example from the user's own material beats a generic one.
+- Structure by theme, one theme at a time, so the user can ask about a single theme without rereading the whole. Inside a theme, keep the order: context, logic, concrete difference or mechanism, example, verdict.
+- Apply a relevance test to detail, not to understanding: identifiers, counts and proof detail belong in the document; a concept the reader needs in order to follow belongs in chat, however long that makes it.
+- A request for exhaustive coverage sets the scope of the deep layer, not a licence to compress chat. Cover everything in the document and still explain the concepts in chat, gradually.
+- When the user asks for a short or simple answer, honour that over depth. Short is a user choice, never a default cap.
 
 ## Comparisons
 
 - Build each theme the same way: the logic of one side, the logic of the other side, the concrete difference it makes, then your verdict on which is better, when and why.
-- A scoreboard that rates many themes in one line each is not an explanation. Keep it in the deep layer and name it in the one-line map.
+- A scoreboard that rates many themes in one line each is not an explanation. Keep it in the document as a map, and explain the themes that matter in chat.
 
-## Language and evidence
+## Language
 
-- Write in the user's language, in short sentences, one idea per sentence. Keep the language plain and the content technically correct. Never simplify a claim into something false.
-- Explain every technical term and acronym in plain words at its first use. Prefer the plain word over the jargon when both name the same thing.
-- Give one concrete example for every abstract concept. An example from the user's own material beats a generic one.
-- Add a diagram, flowchart or table where it makes a concept, a workflow or an architecture more evident, beside the short text it supports. A visual never replaces the explanation.
+- Choose the output language by precedence: the user's explicit request for this output first, then their local configuration (language and level), then the language of the conversation. Ask only when the language is genuinely ambiguous or mixed, or at first configuration; never ask every time.
+- Write English at B2 level: short sentences, common words, every term defined. Write Italian clear and correct, and any other language in its plain native form. Technically correct always; never simplify a claim into something false.
+- Prefer the plain native word over jargon and over a calque, a phrase translated word by word from another language. Keep one term for one concept through the whole output, and declare a short glossary when the topic forces several technical terms.
+- Before delivery, make a final language pass: reread hunting calques, distorted terms, inconsistent terminology and sentences carrying more than one new concept. Rewrite what fails.
+
+## Documents
+
+- One unwrapped line per paragraph in the Markdown source. The reader's app wraps lines to the screen; hard-wrapping at a fixed column breaks reading on a phone.
+- One top-level heading, at most three heading levels, numbering that never restarts inside one document. A heading is a promise about what follows; keep it.
+- Above 300 lines, open with a map: the sections, what each answers, and the reading paths for a quick pass and a full pass.
+- Appendices are separate linked files, named for their content, never pasted into the main document. The main document carries the explanation; appendices carry proof, inventories and raw detail.
+- Tables and diagrams where they make a concept evident, beside the text they support. A visual never replaces the explanation.
+- Check the assembled document, not only its parts: headings in order, no stray markup rendered as headings, links resolve, readable at phone width.
+
+## Visuals, and sister skills
+
+- Pick the smallest representation that makes the key point evident: a table for comparison, a tree for structure, a flowchart or Mermaid diagram for flow and interaction, pseudocode for logic, a diff for change, one focused HTML page where the surface supports it and the concept is too dense for a diagram.
+- Place each visual next to the short text it supports, with real labels and data. Keep only the elements the current question needs; several small visuals beat one crowded one.
+- If the user's fleet includes a re-pitch skill in the wait-what style (context first, simplified technical language, declared glossary) or a visual skill in the show-me style (smallest view that makes the point clear), invoke them where they fit. If they are not installed, the rules above are the inline fallback: same principles, no dependency.
+
+## Evidence
+
 - Separate verified facts from interpretation as you go. Say plainly what could not be verified instead of filling the gap with a plausible claim.
-- Introduce new concepts one at a time, each with its example, or move part of the theme to the deep layer.
+- Explain every technical term and acronym in plain words at its first use. An undefined term is a defect, not a style choice.
 
 ## When the user cannot evaluate
 
@@ -52,18 +74,42 @@ description: Explain any substantive or technical topic so the user truly unders
 - Do not re-propose a proposal the user has archived or declined, and do not repeat it as the main debt in a later analysis. Reopen it only on genuinely new evidence, and say what changed.
 - When the user's correction shows a recommendation rested on a wrong premise, withdraw it plainly in the same reply. Do not salvage it by reframing the same proposal smaller unless a residual gap is verified.
 
-## Before sending
+## Before sending: the quality gate
 
-- Check the draft and rewrite it when it fails, rather than sending and apologising after. Count themes, sections, list rows and closing decisions against the caps. Confirm the one-line answer leads, logics come before technique, every term is defined at first use, every abstract concept has an example, and every recommendation has passed the grounding checks.
-- Re-layer a dense report from delegated work before relaying it. The density of a background report is evidence for the deep layer, never a draft for the chat reply.
-- When the user says an explanation was too technical or did not land, re-pitch at lower density: more context and examples, fewer themes. Never repeat the same density more slowly.
+Check the draft against this gate and rewrite what fails, rather than sending and apologising after. The output is not complete until every line passes:
+
+- [ ] The one-line answer leads, and a reader who stops there holds the right conclusion.
+- [ ] Chat stands alone: no concept is used before it is introduced, no sentence assumes the document was read.
+- [ ] Context and logics come before technique in every theme; the deep dive follows, it is not compressed into the introduction.
+- [ ] Every term and acronym is defined at first use; every abstract concept has a concrete example.
+- [ ] Length serves understanding: nothing was compressed to fit a cap, and nothing long is long without structure.
+- [ ] Language follows the precedence rule and declared level; the anti-calque pass is done; terminology is consistent.
+- [ ] Documents follow the format contract: unwrapped paragraphs, one top-level heading, at most three levels, map above 300 lines, appendices separate and linked.
+- [ ] Visuals are the smallest that make each point evident, beside the text they support.
+- [ ] Facts and interpretation are separated; the unverified is declared; recommendations passed the grounding checks.
+- [ ] Verdict and the user's decisions close the output, in order of value.
+
+Re-layer a dense report from delegated work before relaying it. The density of a background report is evidence for the deep layer, never a draft for the chat reply, and pasted appendices are normalised to the document contract before delivery. When the user says an explanation was too technical or did not land, re-pitch from the basics: more context, simpler technical language, declared glossary, a visual where it helps. Never repeat the same density more slowly.
 
 ## Precedence
 
-When another skill defines the delivery shape for its task, that shape wins and this method fills it. When the user asks for a short or simple answer, honour that over depth.
+This contract applies inside every delivery shape. When another skill defines the shape for its task, that shape adds its structure; it never replaces standalone comprehension, gradual concepts, language or document format. When the user explicitly asks for a different shape, length or language for one output, that request wins for that output.
+
+<!-- output-core:start -->
+## Output quality core
+
+Every output this skill delivers follows this core, whether or not explain-clearly is installed; when it is installed, its full output contract governs and this core is the minimum it guarantees.
+
+- Standalone: the chat message is understandable on its own, without opening any attached document; introduce every concept before using it, logics and ideas before technique, one concrete example per abstract idea, verdict and decisions last.
+- Length serves understanding: no cap on themes, sentences or length forces compression; when material is rich, structure it by theme and write more, never denser.
+- Language: explicit request first, then local configuration, then the conversation language; ask only when genuinely ambiguous; B2 English, clear correct Italian, plain native wording in any language, with a final pass against calques, distorted terms and inconsistent terminology.
+- Documents: one unwrapped line per paragraph, one top-level heading, at most three heading levels, a map of sections and reading paths above 300 lines, appendices as separate linked files, readable on a phone.
+- Visuals: the smallest representation that makes the point evident — table, tree, flowchart, Mermaid diagram, pseudocode, or HTML where the surface supports it — beside the text it supports, never instead of the explanation.
+- Self-check before delivery: standalone chat, concepts before technique, terms defined at first use, examples present, language and format as above; rewrite what fails instead of sending it.
+<!-- output-core:end -->
 
 ## Learning from corrections
 
-When the user corrects an output, a rule or a preference, codify the lesson in local configuration with their confirmation when inferred, apply it next time, and show it applied. Codified logics are the user's: private, shareable, or the seed of an independent fork.
+When the user corrects an output, a rule or a preference, codify the lesson in local configuration with their confirmation when inferred, apply it next time, and show it applied. Codified logics are the user's: private, shareable, or the seed of an independent fork. Corrections about structure, language or density become local regression cases the next version must pass.
 
-Style calibration: where this tool writes or presents, the user teaches tone, structure and length by examples and corrections; codify them locally and apply them next time.
+Style calibration: where this tool writes or presents, the user teaches tone, structure and length by examples and corrections; codify them locally, anchored to two or three approved examples rather than adjectives, and apply them next time.

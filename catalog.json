@@ -10,7 +10,7 @@
       "portability": "portable",
       "depends_on": [],
       "prerequisites": [],
-      "content_hash": "sha256:8ecf137941f117e98ad54df0595d637f54d12776808d437e1ced160b3c5dc84c"
+      "content_hash": "sha256:4330728f232c8e7113c0f3936c00300eed644e016146b0655c6bf80fa3e2ff6a"
     },
     {
       "id": "verify-codified-routine",
@@ -19,8 +19,11 @@
       "version": "1.0.0",
       "portability": "portable",
       "depends_on": [],
+      "enhanced_by": [
+        "explain-clearly"
+      ],
       "prerequisites": [],
-      "content_hash": "sha256:5660887a32fc88d7f47d65329394ff0fa3a5bb38369083817035f47d892339d9"
+      "content_hash": "sha256:ebf737a6a3a9c17661c08eb1b7c341ef2b8ad1a44f7bd9615319a6486ef37a39"
     },
     {
       "id": "quiet-autonomous-work",
@@ -29,8 +32,11 @@
       "version": "1.0.0",
       "portability": "portable core",
       "depends_on": [],
+      "enhanced_by": [
+        "explain-clearly"
+      ],
       "prerequisites": [],
-      "content_hash": "sha256:a48492cc4045aa52aa35193d69b9d2a75068fa5e4b9edb440174a82cf79ca07e"
+      "content_hash": "sha256:608d55ec6f2ae00a49a24ebdd4f4e5f253f5794d74edbff288d98e973d27a821"
     },
     {
       "id": "parking-and-walking-route",
@@ -39,12 +45,15 @@
       "version": "1.0.0",
       "portability": "Muse only / portable core",
       "depends_on": [],
+      "enhanced_by": [
+        "explain-clearly"
+      ],
       "prerequisites": [
         "web research for official parking sources",
         "maps and Street View coverage for the film",
         "browser"
       ],
-      "content_hash": "sha256:5b10da7585296447ec49680c14b65a59200c01a36b1f1efb97b236f5920353f6"
+      "content_hash": "sha256:9682479c40e655122293c81e228dc1375c68b24ba64d852fbe1f39cb0c890021"
     },
     {
       "id": "voice-note-inbox",
@@ -53,13 +62,16 @@
       "version": "1.0.0",
       "portability": "Muse only / portable core",
       "depends_on": [],
+      "enhanced_by": [
+        "explain-clearly"
+      ],
       "prerequisites": [
         "Python 3",
         "local transcription models (sherpa-onnx or faster-whisper)",
         "ffmpeg",
         "a messaging channel or chat attachments for ingestion"
       ],
-      "content_hash": "sha256:8b3bb3f8840a396893840a6e446ef861cfbcc2fdb99de8da464e0284697ae4c2"
+      "content_hash": "sha256:c9e9a45cf2ca31f9deb0df617598195b33b8d7633f93ff553eb889a70221e8ad"
     },
     {
       "id": "driving-listening-queue",
@@ -68,12 +80,15 @@
       "version": "1.0.0",
       "portability": "Muse only / portable core",
       "depends_on": [],
+      "enhanced_by": [
+        "explain-clearly"
+      ],
       "prerequisites": [
         "Python 3",
         "accounts on the configured source platforms",
         "automatic fetching supports YouTube and Spotify; other platforms are manual"
       ],
-      "content_hash": "sha256:bb2092b8c57e357de22d7d1f8ed2139af744c8d85c0364acfca7bf660c17b970"
+      "content_hash": "sha256:72be655bfbf83a51cfb69043c53ab844439fc70c22f751466566b246183d5125"
     },
     {
       "id": "parking-route-player",
@@ -161,11 +176,14 @@
       "depends_on": [
         "repository-analysis"
       ],
+      "enhanced_by": [
+        "explain-clearly"
+      ],
       "prerequisites": [
         "scheduled jobs",
         "read access to the watched repository"
       ],
-      "content_hash": "sha256:5d6097af1d40fbd24101e935b1e7e2e5f9f6e56e7c12e17926497972910d63b0"
+      "content_hash": "sha256:b09095ae9a497f15d7c378d0a8e5074ae8e591744094011bdd05ebc8dfe1633e"
     },
     {
       "id": "repository-analysis",
@@ -174,8 +192,11 @@
       "version": "1.0.0",
       "portability": "portable core",
       "depends_on": [],
+      "enhanced_by": [
+        "explain-clearly"
+      ],
       "prerequisites": [],
-      "content_hash": "sha256:12e0220a8c857fef9fd0535e7197e710c3724a296d19e23663a9c62f067c68d4"
+      "content_hash": "sha256:fea52f621b99b99a65ade8f936ca4fba249e7bab8b05206318e2735070fcc2c5"
     }
   ]
 }

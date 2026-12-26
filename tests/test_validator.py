@@ -143,6 +143,70 @@ class ValidatorEndToEndTests(unittest.TestCase):
         files["skills/demo-skill/data.json"] = "{not json"
         self.assertEqual(self.run_validator(files), 1)
 
+    def files_with_core(self, demo_core: str) -> dict[str, str]:
+        core = (
+            "<!-- output-core:start -->\n## Output quality core\n\n"
+            "Standalone, concepts first; full contract in explain-clearly.\n"
+            "<!-- output-core:end -->"
+        )
+        return {
+            "skills/explain-clearly/SKILL.md": (
+                "---\nname: explain-clearly\ndescription: Explains.\n---\n" + core + "\n"
+            ),
+            "skills/explain-clearly/README.md": (
+                "# Explain\n\nPortability: portable.\n\n"
+                "Data levels: works with zero data.\n"
+            ),
+            "skills/demo-skill/SKILL.md": (
+                "---\nname: demo-skill\ndescription: A demo.\n---\n"
+                + demo_core + "\n"
+            ),
+            "skills/demo-skill/README.md": (
+                "# Demo\n\nPortability: portable.\n\n"
+                "Data levels: works with zero data.\n"
+            ),
+            "catalog.json": (
+                '{"name": "Demo", "version": "1.0.0", "items": ['
+                '{"id": "explain-clearly", "type": "skill", '
+                '"path": "skills/explain-clearly", "version": "1.0.0", '
+                '"portability": "portable", "depends_on": [], '
+                '"prerequisites": []},'
+                '{"id": "demo-skill", "type": "skill", '
+                '"path": "skills/demo-skill", "version": "1.0.0", '
+                '"portability": "portable", "depends_on": [], '
+                '"enhanced_by": ["explain-clearly"], '
+                '"prerequisites": []}]}'
+            ),
+        }
+
+    def test_identical_output_core_passes(self):
+        core = (
+            "<!-- output-core:start -->\n## Output quality core\n\n"
+            "Standalone, concepts first; full contract in explain-clearly.\n"
+            "<!-- output-core:end -->"
+        )
+        self.assertEqual(self.run_validator(self.files_with_core(core)), 0)
+
+    def test_missing_output_core_fails(self):
+        self.assertEqual(
+            self.run_validator(self.files_with_core("Do the thing.")), 1
+        )
+
+    def test_diverging_output_core_fails(self):
+        core = (
+            "<!-- output-core:start -->\n## Output quality core\n\n"
+            "Shorter is always better; full contract in explain-clearly.\n"
+            "<!-- output-core:end -->"
+        )
+        self.assertEqual(self.run_validator(self.files_with_core(core)), 1)
+
+    def test_unknown_enhanced_by_fails(self):
+        files = self.good_skill()
+        files["catalog.json"] = files["catalog.json"].replace(
+            '"depends_on": []', '"depends_on": [], "enhanced_by": ["ghost"]'
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

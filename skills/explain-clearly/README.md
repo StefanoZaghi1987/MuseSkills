@@ -1,6 +1,6 @@
 # explain-clearly
 
-Explains any substantive or technical topic so you truly understand it, every time, without waiting for you to ask for clarity.
+Explains any substantive or technical topic so you truly understand it, every time, without waiting for you to ask for clarity. It also holds the output contract every other skill follows: standalone chat, gradual concepts, declared language, readable documents.
 
 ## How it works
 
@@ -11,10 +11,10 @@ flowchart TD
     C --> D[Technical depth, balanced on need and importance]
     D --> E[Verdict]
     E --> F[Decisions that remain yours]
-    B -.-> G[Deep layer document, when you want it]
+    B -.-> G[Deep document: proof and detail, appendices separate]
 ```
 
-The answer comes first. Then the logic of the thing, then how it is built. Comparisons show both logics, the concrete difference and a verdict. Every term is defined at first use and every abstract idea gets a concrete example. When you cannot evaluate a choice yourself, Muse investigates autonomously and recommends the best, cleanest and most general solution, with the evidence for it. You choose how deep to go: the short answer now, the deep layer when you want it.
+The answer comes first. Then the context from the basics, the logic of the thing, and only then how it is built, with a real deep dive after the ideas. There is no cap on themes or length: rich material gets a longer, well-structured explanation, never a denser one, and the chat message is understandable on its own without opening any document. Comparisons show both logics, the concrete difference and a verdict. Every term is defined at first use and every abstract idea gets a concrete example, with the smallest diagram or table that makes the point evident. Language follows your explicit request, then your local configuration, then the conversation: B2 English, clear correct Italian, plain native wording in any language, with a final pass against calques. Documents follow a format contract: unwrapped paragraphs, one top-level heading, a map above 300 lines, appendices as separate linked files, readable on a phone. When you cannot evaluate a choice yourself, Muse investigates autonomously and recommends the best, cleanest and most general solution, with the evidence for it.
 
 ## Data levels
 

@@ -25,3 +25,7 @@ Every instance accumulates standing rules: which calendar personal appointments 
 ```
 
 The pattern generalises; the contents are yours. The file lives in your instance, never in a public repository, and a rule corrected once should never need correcting twice.
+
+## Output quality is always on
+
+An output the user cannot follow is a failed output, however correct its content. This protection cannot wait for an install step, so the principle lives here and the executable contract lives in the explain-clearly skill: standalone chat, concepts introduced gradually before technique, no length cap that forces compression, declared language and level, readable document format, a quality gate before delivery. Every output-producing skill carries the same short core of that contract, word for word, so selective install never loses the minimum; the validator enforces the identity.

@@ -44,7 +44,7 @@ Before opening a pull request, check every changed file:
 
 ## Documentation standard
 
-Explanations are written in clear, technically correct, well-structured B2 English: short sentences, every term defined at first use, a concrete example for every abstract idea.
+Explanations are written in clear, technically correct, well-structured B2 English: short sentences, every term defined at first use, a concrete example for every abstract idea. Repository documents follow the same output contract the skills prescribe for user outputs: one unwrapped line per paragraph, one top-level heading, at most three heading levels, a map above 300 lines, appendices as separate linked files. The repository is the first example of what it prescribes.
 
 Use **Mermaid diagrams or flowcharts** wherever they make a concept, a workflow or an architecture more evident — for example the three data levels, selective install and sync, modularity, and the flow of a skill with optional modules. Mermaid is preferred because it is text: it versions, it reviews in pull requests, and GitHub renders it natively. Use **images** only where a diagram is not enough, never containing personal data, always with alternative text explaining what they show. Diagram labels use the same B2 English as the text. A diagram never replaces the explanation; it makes it evident.
 

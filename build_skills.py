@@ -19,7 +19,12 @@ Validation fails when:
   secret-shaped string;
 - a skill mentions a Muse capability (Space, messaging channel, scheduled
   job, device calendar) without declaring it in its portability label or
-  prerequisites.
+  prerequisites;
+- a skill does not carry the output quality core, word for word as written
+  in explain-clearly, between the output-core markers: selective install
+  must never lose the minimum output contract;
+- a catalog item declares an enhanced_by relation that is not a list of
+  known item ids, names itself, or duplicates a hard dependency.
 
 The denylist is a local file that is never published, because the list
 itself would contain the data it protects. Point MUSESKILLS_DENYLIST at it,
@@ -231,6 +236,49 @@ def check_skills(errors: list[str]) -> list[Path]:
     return dirs
 
 
+OUTPUT_CORE_START = "<!-- output-core:start -->"
+OUTPUT_CORE_END = "<!-- output-core:end -->"
+
+
+def extract_output_core(text: str) -> str | None:
+    start = text.find(OUTPUT_CORE_START)
+    end = text.find(OUTPUT_CORE_END)
+    if start < 0 or end < start:
+        return None
+    return text[start : end + len(OUTPUT_CORE_END)]
+
+
+def check_output_core(errors: list[str], dirs: list[Path]) -> None:
+    """Every skill carries the output quality core, identical word for word.
+
+    explain-clearly holds the full contract and is the source of the core;
+    every other skill repeats the core verbatim so selective install keeps
+    the minimum contract, and points at explain-clearly for the full text.
+    """
+    source = SKILLS_DIR / "explain-clearly" / "SKILL.md"
+    if not source.is_file():
+        return  # check_skills already reports the missing skill
+    core = extract_output_core(source.read_text(encoding="utf-8"))
+    if core is None:
+        errors.append("skills/explain-clearly/SKILL.md: output quality core markers missing")
+        return
+    if "explain-clearly" not in core:
+        errors.append("skills/explain-clearly/SKILL.md: output quality core has no pointer to the full contract")
+    for folder in dirs:
+        skill_md = folder / "SKILL.md"
+        if not skill_md.is_file():
+            continue
+        found = extract_output_core(skill_md.read_text(encoding="utf-8"))
+        rel = folder.relative_to(ROOT)
+        if found is None:
+            errors.append(f"{rel}/SKILL.md: output quality core missing")
+        elif found != core:
+            errors.append(
+                f"{rel}/SKILL.md: output quality core differs from "
+                "skills/explain-clearly/SKILL.md; the core is identical word for word"
+            )
+
+
 CATALOG_SECTIONS = {
     "skill": "skills",
     "space-template": "spaces",
@@ -333,6 +381,18 @@ def check_catalog(errors: list[str]) -> None:
         for dependency in deps:
             if dependency not in ids:
                 errors.append(f"catalog.json: {item_id!r} depends on unknown {dependency!r}")
+        enhanced = item.get("enhanced_by", [])
+        if not isinstance(enhanced, list) or item_id in enhanced:
+            errors.append(f"catalog.json: {item_id!r} enhanced_by invalid or self-reference")
+            enhanced = []
+        for enhancer in enhanced:
+            if enhancer not in ids:
+                errors.append(f"catalog.json: {item_id!r} enhanced by unknown {enhancer!r}")
+            elif enhancer in deps:
+                errors.append(
+                    f"catalog.json: {item_id!r} lists {enhancer!r} as both "
+                    "dependency and enhancement; choose one relation"
+                )
         catalogued.add(item_path)
     for section in CATALOG_SECTIONS.values():
         section_dir = ROOT / section
@@ -401,6 +461,7 @@ def main() -> int:
 
     errors: list[str] = []
     dirs = check_skills(errors)
+    check_output_core(errors, dirs)
     check_catalog(errors)
     check_json(errors)
     check_personal_data(errors)

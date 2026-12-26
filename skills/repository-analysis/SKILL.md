@@ -11,8 +11,31 @@ Read each repository read-only at its current state: default branch, issues and 
 
 Compose the analysis per configuration: a core always present (facts, ideas, direction, verdict), a comparison module only with at least two repositories, a proposals module only with a recipient. Independent analysis contains no comparison instructions.
 
-Explain concepts and logics first, technical depth after, verdict, decisions last. Propose issue text only; write nothing without explicit request.
+Propose issue text only; write nothing without explicit request. Proposed issue text instructs re-analysis from zero, not blind execution. Ideas the user already evaluated and archived are not re-proposed without genuinely new evidence.
 
-Learning loop: codify the user's corrections in local configuration with scope and undo; never weaken safety, privacy or third-party rights.
+## Delivery shape
 
-Completion: every configured repository read at a named state, every change against its baseline accounted, modules not required absent.
+Two layers, both governed by the output quality core below and, when explain-clearly is installed, by its full output contract.
+
+Chat layer, understandable on its own: what changed since the baseline first, then the general picture starting from the basics (what each repository is, what its author is trying to do, which ideas it introduces), then theme by theme the logics compared, the concrete difference, the verdict, and finally the decisions that remain the user's in order of value. No cap on themes or length: a rich analysis gets a longer, well-structured chat, never a denser one. Concepts are introduced before use, with examples; technique and proof detail follow the ideas they serve.
+
+Document layer, the deep dive: state read for every repository (commit or named state), what changed against the baseline, then component by component how each theme actually works, with evidence in the files (paths and lines), verified facts separated from interpretation, and what could not be verified declared. Comparison per theme: who does it better and why, pros and cons of both including the user's, what could be introduced into the recipient with cost and risk, what the user does not need and why, judged on their actual way of working and deliberate perimeters. Document format follows the core: unwrapped paragraphs, one top-level heading, map above 300 lines, appendices as separate linked files.
+
+Language follows the core precedence; a watch configuration may declare language and level once, so scheduled reports never ask.
+
+Learning loop: codify the user's corrections in local configuration with scope and undo; never weaken safety, privacy or third-party rights. Corrections about structure, language or density become local regression cases.
+
+Completion: every configured repository read at a named state, every change against its baseline accounted, modules not required absent, and the quality gate passed: chat standalone, concepts before technique, terms defined, language and document format per core, assembled document checked. An unreadable analysis is not complete, and a baseline never advances on it.
+
+<!-- output-core:start -->
+## Output quality core
+
+Every output this skill delivers follows this core, whether or not explain-clearly is installed; when it is installed, its full output contract governs and this core is the minimum it guarantees.
+
+- Standalone: the chat message is understandable on its own, without opening any attached document; introduce every concept before using it, logics and ideas before technique, one concrete example per abstract idea, verdict and decisions last.
+- Length serves understanding: no cap on themes, sentences or length forces compression; when material is rich, structure it by theme and write more, never denser.
+- Language: explicit request first, then local configuration, then the conversation language; ask only when genuinely ambiguous; B2 English, clear correct Italian, plain native wording in any language, with a final pass against calques, distorted terms and inconsistent terminology.
+- Documents: one unwrapped line per paragraph, one top-level heading, at most three heading levels, a map of sections and reading paths above 300 lines, appendices as separate linked files, readable on a phone.
+- Visuals: the smallest representation that makes the point evident — table, tree, flowchart, Mermaid diagram, pseudocode, or HTML where the surface supports it — beside the text it supports, never instead of the explanation.
+- Self-check before delivery: standalone chat, concepts before technique, terms defined at first use, examples present, language and format as above; rewrite what fails instead of sending it.
+<!-- output-core:end -->

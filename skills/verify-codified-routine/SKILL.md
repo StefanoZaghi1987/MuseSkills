@@ -25,7 +25,7 @@ This method applies to automations, implementations and any system that follows 
 ## Propose, then wait for confirmation
 
 - Change nothing before the explanation and the proposals. Inspect read-only first.
-- Present the analysis in the explain-clearly style: answer first, logics before technique, concrete examples, verdict.
+- Present the analysis under the output quality core at the end of this skill, and under the full explain-clearly contract when that skill is installed.
 - Separate the minimal fix from the robustness package, recommend one, and leave the choice to the user. Name any rule the proposal would bend.
 - Ask questions when there are doubts only the user can settle. When the user cannot evaluate, investigate autonomously and indicate the cleanest, most correct and most general solution, with the evidence for it.
 - Always get the user's confirmation before applying any change, even a small one. A general "keep going" does not approve a specific fix the user has not seen.
@@ -44,5 +44,18 @@ Confirmation before change is the default. Work the user pre-authorised in a qui
 ## Learning from corrections
 
 When the user corrects an output, a rule or a preference, codify the lesson in local configuration with their confirmation when inferred, apply it next time, and show it applied. Codified logics are the user's: private, shareable, or the seed of an independent fork.
+
+<!-- output-core:start -->
+## Output quality core
+
+Every output this skill delivers follows this core, whether or not explain-clearly is installed; when it is installed, its full output contract governs and this core is the minimum it guarantees.
+
+- Standalone: the chat message is understandable on its own, without opening any attached document; introduce every concept before using it, logics and ideas before technique, one concrete example per abstract idea, verdict and decisions last.
+- Length serves understanding: no cap on themes, sentences or length forces compression; when material is rich, structure it by theme and write more, never denser.
+- Language: explicit request first, then local configuration, then the conversation language; ask only when genuinely ambiguous; B2 English, clear correct Italian, plain native wording in any language, with a final pass against calques, distorted terms and inconsistent terminology.
+- Documents: one unwrapped line per paragraph, one top-level heading, at most three heading levels, a map of sections and reading paths above 300 lines, appendices as separate linked files, readable on a phone.
+- Visuals: the smallest representation that makes the point evident — table, tree, flowchart, Mermaid diagram, pseudocode, or HTML where the surface supports it — beside the text it supports, never instead of the explanation.
+- Self-check before delivery: standalone chat, concepts before technique, terms defined at first use, examples present, language and format as above; rewrite what fails instead of sending it.
+<!-- output-core:end -->
 
 Style calibration: where this tool writes or presents, the user teaches tone, structure and length by examples and corrections; codify them locally and apply them next time.

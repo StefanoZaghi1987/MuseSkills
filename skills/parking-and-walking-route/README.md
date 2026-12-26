@@ -16,6 +16,9 @@ flowchart TD
 
 Free parking is researched first from official sources, then checked on the map and Street View: real entrances, bay colours, capture dates. Every car park is classified free, mixed or paid, with area, nearby references, estimated spaces, walking time and one main warning. When a municipality publishes no parking list, a declared fallback hierarchy applies and every key fact carries a reliability level. Walking times use a realistic model, about 75 metres per minute by default and adjustable for mobility, pushchairs or steep ground, never routing-engine times. Estimated geometry is declared, never presented as verified.
 
+
+Output follows the shared output quality core: understandable on its own, concepts before technique, declared language, readable documents; the full contract lives in explain-clearly when installed.
+
 ## Data levels
 
 | Field | Class | Without it |

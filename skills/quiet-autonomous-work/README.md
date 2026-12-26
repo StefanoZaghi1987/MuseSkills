@@ -14,6 +14,9 @@ flowchart TD
 
 Before starting, Muse inventories everything the work may need and asks you everything at once. Essential work runs first, in an order that leaves a usable result. Optional candidates that would need a new approval are dropped, not chased. The closing summary names what was skipped and every autonomous decision you might want to revisit.
 
+
+Output follows the shared output quality core: understandable on its own, concepts before technique, declared language, readable documents; the full contract lives in explain-clearly when installed.
+
 ## Data levels
 
 This skill needs no personal data at any level.
