@@ -389,3 +389,321 @@ class PriorityInversionGuardTest(unittest.TestCase):
         result = build_queue.build_queue(config, candidates)
         self.assertEqual([i["id"] for i in result["queue"]], ["p1a"])
         self.assertEqual([i["id"] for i in result["reserves"]], ["p1b", "p2"])
+
+
+check_sources = load_module(
+    "check_sources", "skills/driving-listening-queue/scripts/check_sources.py"
+)
+
+
+class DrivingEquivalenceTests(unittest.TestCase):
+    """Equivalence cases derived from the local instance, fictional data."""
+
+    def config(self, **overrides):
+        config = {
+            "drive_minutes": 45, "speed": 1.5, "fallback_speed": 1.25,
+            "ad_margin_min": 5, "reserve_count": 2, "language": "en",
+            "sources": [
+                {"name": "shorts", "platform": "youtube", "channel_id": "UC_A",
+                 "handle": "@a", "kind": "shorts", "priority": 1, "plan": "free"},
+                {"name": "long", "platform": "youtube", "channel_id": "UC_B",
+                 "handle": "@b", "kind": "long", "priority": 2, "plan": "free",
+                 "topic_include": ["ai"], "backlog_from": "2026-01-10"},
+            ],
+        }
+        config.update(overrides)
+        return config
+
+    def item(self, **overrides):
+        item = {"id": "x", "source": "shorts", "title": "Item",
+                "date": "2026-02-01", "duration_min": 10, "is_short": True}
+        item.update(overrides)
+        return item
+
+    def test_filters_duplicates_and_report_counts(self):
+        result = build_queue.build_queue(self.config(), [
+            self.item(id="new", title="AI news"),
+            self.item(id="dup", title="AI news", date="2026-01-20"),
+            self.item(id="wrong-kind", title="Long", is_short=False),
+            self.item(id="wrong-lang", title="Autre", language="fr"),
+            self.item(id="off-topic", source="long", title="Cooking",
+                      is_short=False),
+            self.item(id="old-backlog", source="long", title="AI old",
+                      is_short=False, date="2026-01-01"),
+            self.item(id="unknown-kind", title="Mystery", is_short=None),
+        ])
+        self.assertEqual([i["id"] for i in result["queue"]], ["new"])
+        self.assertEqual([i["id"] for i in result["duplicates"]], ["dup"])
+        report = result["per_source"]
+        self.assertEqual(report["shorts"]["duplicates"], 1)
+        self.assertEqual(report["shorts"]["filtered_kind"], 1)
+        self.assertEqual(report["shorts"]["filtered_language"], 1)
+        self.assertEqual(report["shorts"]["filtered_unknown_kind"], 1)
+        self.assertEqual(report["long"]["filtered_topic"], 1)
+        self.assertEqual(report["long"]["filtered_backlog"], 1)
+
+    def test_unknown_date_duration_partial_not_failure(self):
+        result = build_queue.build_queue(self.config(), [
+            self.item(id="dated", duration_min=30),
+            self.item(id="undated", title="Fallback item", date=None,
+                      age_text="2 days ago", duration_min=None,
+                      provenance="channel_tabs_fallback"),
+        ], {"shorts": {"ok": True, "provenance": "channel_tabs_fallback",
+                       "primary_error": "feed down"}})
+        self.assertEqual(result["coverage"], "partial_unknown_duration")
+        self.assertEqual(result["unknown_duration_queued"], 1)
+        self.assertEqual(result["per_source"]["shorts"]["unknown_date"], 1)
+        self.assertIn("recovered by fallback",
+                      result["per_source"]["shorts"]["errors"][0])
+
+    def test_mixing_weights_interleave_priorities(self):
+        candidates = [
+            self.item(id=f"p1-{i}", title=f"A{i}", date=f"2026-02-0{i+1}",
+                      duration_min=5)
+            for i in range(4)
+        ] + [
+            self.item(id=f"p2-{i}", source="long", title=f"AI B{i}",
+                      date=f"2026-02-0{i+1}", duration_min=5, is_short=False)
+            for i in range(2)
+        ]
+        result = build_queue.build_queue(
+            self.config(mixing={"1": 2, "2": 1}, drive_minutes=60), candidates)
+        priorities = [i["priority"] for i in result["queue"]]
+        self.assertEqual(priorities[:3].count(1), 2)
+        self.assertEqual(priorities[:3].count(2), 1)
+
+    def test_playlist_link_never_exceeds_cap(self):
+        link = build_queue.build_youtube_playlist_link(
+            [f"v{i}" for i in range(62)], cap=50)
+        self.assertEqual(len(link["included_ids"]), 50)
+        self.assertEqual(len(link["omitted_ids"]), 12)
+        link = build_queue.build_youtube_playlist_link(
+            [f"v{i}" for i in range(62)], cap=500)
+        self.assertEqual(len(link["included_ids"]), 50)
+
+    def test_playlist_verification_uses_redirect(self):
+        class Response:
+            status = 303
+            headers = {"Location": "https://www.youtube.com/watch?v=v0&list=PLx"}
+            def getcode(self):
+                return 303
+            def geturl(self):
+                return ""
+        outcome = build_queue.verify_playlist_link(
+            "https://www.youtube.com/watch_videos?video_ids=v0",
+            opener=lambda req, timeout: Response())
+        self.assertTrue(outcome["verified"])
+        outcome = build_queue.verify_playlist_link(
+            "https://example.invalid/x",
+            opener=lambda req, timeout: (_ for _ in ()).throw(OSError("down")))
+        self.assertFalse(outcome["verified"])
+
+    def test_trip_filling_episode_alone(self):
+        config = self.config(sources=[
+            {"name": "pod", "platform": "spotify", "show_uri": "spotify:show:X",
+             "kind": "episodes", "priority": 1, "plan": "free"},
+            {"name": "shorts", "platform": "youtube", "channel_id": "UC_A",
+             "kind": "shorts", "priority": 2, "plan": "free"},
+        ])
+        result = build_queue.build_queue(config, [
+            {"id": "ep", "source": "pod", "title": "Episode",
+             "date": "2026-02-01", "duration_min": 70},
+            self.item(id="s", duration_min=5),
+        ])
+        self.assertTrue(result["trip_filling"])
+        self.assertEqual([i["id"] for i in result["queue"]], ["ep"])
+        self.assertEqual(result["reserves"], [])
+
+    def test_fallback_speed_and_free_plan_checklist(self):
+        result = build_queue.build_queue(self.config(), [self.item()])
+        checklist = " ".join(result["delivery"]["checklist"])
+        self.assertIn("1.25x", checklist)
+        self.assertIn("advertisements", checklist)
+        self.assertIn("background", checklist)
+        self.assertTrue(result["delivery"]["remote_start"]["requires_active_device"])
+
+    def test_feed_failure_recovers_through_fallback(self):
+        source = self.config()["sources"][0]
+        original_rss = check_sources.youtube_rss
+        original_tabs = check_sources.youtube_tabs
+        original_meta = check_sources.video_meta
+        try:
+            check_sources.youtube_rss = lambda cid, language=None: {"error": "feed down"}
+            check_sources.youtube_tabs = lambda handle, kind=None, language=None: ([
+                {"date": None, "age_text": "1 day ago", "video_id": "v1",
+                 "title": "Recovered", "is_short": True}], [])
+            check_sources.video_meta = lambda vid, language=None: {
+                "video_id": vid, "duration_sec": 60, "is_short": True}
+            result = check_sources.youtube_source(source, self.config())
+        finally:
+            check_sources.youtube_rss = original_rss
+            check_sources.youtube_tabs = original_tabs
+            check_sources.video_meta = original_meta
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["provenance"], "channel_tabs_fallback")
+        self.assertEqual(result["primary_error"], "feed down")
+        candidate = result["candidates"][0]
+        self.assertIsNone(candidate["date"])
+        self.assertEqual(candidate["age_text"], "1 day ago")
+
+    def test_fallback_failure_declares_both_errors(self):
+        source = self.config()["sources"][0]
+        original_rss = check_sources.youtube_rss
+        original_tabs = check_sources.youtube_tabs
+        try:
+            check_sources.youtube_rss = lambda cid, language=None: {"error": "feed down"}
+            def boom(handle, kind=None, language=None):
+                raise RuntimeError("tabs down")
+            check_sources.youtube_tabs = boom
+            result = check_sources.youtube_source(source, self.config())
+        finally:
+            check_sources.youtube_rss = original_rss
+            check_sources.youtube_tabs = original_tabs
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["error"], "feed down")
+        self.assertIn("tabs down", result["fallback_error"])
+
+    def test_language_propagates_to_headers_and_binary_discovery(self):
+        headers = check_sources._headers("it")
+        self.assertIn("it", headers["Accept-Language"])
+        found = check_sources.discover_spotify_binary(
+            {"spotify_api_bin": "/declared/helper"}, {})
+        self.assertEqual(found, "/declared/helper")
+
+
+class DrivingReviewBlockerTests(unittest.TestCase):
+    def config(self, **overrides):
+        config = {
+            "drive_minutes": 45, "speed": 1.5, "ad_margin_min": 5,
+            "reserve_count": 2, "language": "en",
+            "sources": [
+                {"name": "shorts", "platform": "youtube", "channel_id": "UC_A",
+                 "handle": "@a", "kind": "shorts", "priority": 1, "plan": "free"},
+                {"name": "pod", "platform": "spotify", "show_uri": "spotify:show:X",
+                 "kind": "episodes", "priority": 2, "plan": "free"},
+            ],
+        }
+        config.update(overrides)
+        return config
+
+    def item(self, **overrides):
+        item = {"id": "x", "source": "shorts", "title": "Item",
+                "date": "2026-02-01", "duration_min": 10, "is_short": True}
+        item.update(overrides)
+        return item
+
+    def test_confirmed_states_excluded_and_string_bool_not_confirmed(self):
+        result = build_queue.build_queue(self.config(), [
+            self.item(id="a", title="A", state="Completed"),
+            self.item(id="b", title="B", state="listened"),
+            self.item(id="c", title="C", confirmed=True),
+            self.item(id="d", title="D", confirmed="false"),
+        ])
+        self.assertEqual([i["id"] for i in result["queue"]], ["d"])
+        self.assertEqual(result["per_source"]["shorts"]["confirmed_excluded"], 3)
+
+    def test_backlog_days_without_reference_date_filters(self):
+        config = self.config()
+        config["sources"][0]["backlog_days"] = 14
+        result = build_queue.build_queue(config, [
+            self.item(id="ancient", date="2020-01-01")])
+        self.assertEqual(result["queue"], [])
+        self.assertEqual(result["per_source"]["shorts"]["filtered_backlog"], 1)
+
+    def test_other_platform_counted_and_report_initialised(self):
+        result = build_queue.build_queue(self.config(), [
+            self.item(id="s", duration_min=60),
+            {"id": "ep", "source": "pod", "title": "Episode",
+             "date": "2026-02-01", "duration_min": 60},
+        ])
+        self.assertIn("pod", result["per_source"])
+        self.assertEqual(result["per_source"]["pod"]["other_platform"], 1)
+        for entry in result["per_source"].values():
+            accounted = sum(entry[k] for k in (
+                "confirmed_excluded", "filtered_kind", "filtered_language",
+                "filtered_topic", "filtered_backlog", "filtered_unknown_kind",
+                "duplicates", "queued", "reserves", "remaining_backlog",
+                "other_platform"))
+            self.assertEqual(accounted, entry["candidates"])
+
+    def test_semantic_topic_filter_not_executed_as_terms(self):
+        config = self.config()
+        config["sources"][0]["topic_filter"] = (
+            "artificial intelligence, programming and relevant science")
+        result = build_queue.build_queue(config, [
+            self.item(id="keep", title="AI agents in practice"),
+            self.item(id="drop", title="Cooking", topic_match=False),
+        ])
+        self.assertEqual([i["id"] for i in result["queue"]], ["keep"])
+        self.assertEqual(result["per_source"]["shorts"]["filtered_topic"], 1)
+
+    def test_mixing_trip_filling_and_multiplatform_checklist(self):
+        result = build_queue.build_queue(
+            self.config(mixing={"1": 1, "2": 1}), [
+                self.item(id="big", duration_min=70),
+                {"id": "ep", "source": "pod", "title": "Episode",
+                 "date": "2026-02-01", "duration_min": 10},
+            ])
+        self.assertTrue(result["trip_filling"])
+        self.assertEqual(result["reserves"], [])
+        result = build_queue.build_queue(
+            self.config(one_platform_per_drive=False, drive_minutes=60), [
+                self.item(id="s", duration_min=20),
+                {"id": "ep", "source": "pod", "title": "Episode",
+                 "date": "2026-02-01", "duration_min": 20},
+            ])
+        self.assertIn("switch platform only while parked",
+                      " ".join(result["delivery"]["checklist"]))
+
+    def test_reserve_cap_unknown_date_order_and_state_precedence(self):
+        candidates = [
+            self.item(id="undated", title="U", date=None, duration_min=30),
+            self.item(id="old-progress", title="O", date="2026-01-01",
+                      duration_min=30, state="in_progress"),
+            self.item(id="new", title="N", date="2026-02-10", duration_min=30),
+            self.item(id="extra", title="E", date="2025-12-01", duration_min=30),
+        ]
+        result = build_queue.build_queue(
+            self.config(reserve_count=1), candidates)
+        self.assertEqual(result["queue"][0]["id"], "new")
+        self.assertEqual(len(result["reserves"]), 1)
+        ordered = [i["id"] for i in result["queue"] + result["reserves"]]
+        self.assertLess(ordered.index("old-progress"), ordered.index("undated")
+                        if "undated" in ordered else 99)
+
+    def test_verify_link_rejects_foreign_host_and_no_list(self):
+        class Response:
+            status = 404
+            headers = {"Location": "https://example.invalid/watch?list=x"}
+            def getcode(self):
+                return 404
+            def geturl(self):
+                return ""
+        outcome = build_queue.verify_playlist_link(
+            "https://www.youtube.com/watch_videos?video_ids=v0",
+            opener=lambda req, timeout: Response())
+        self.assertFalse(outcome["verified"])
+        outcome = build_queue.verify_playlist_link("file:///etc/passwd")
+        self.assertFalse(outcome["verified"])
+
+    def test_partial_tab_fallback_declared(self):
+        source = self.config()["sources"][0]
+        original = (check_sources.youtube_rss, check_sources.youtube_tabs,
+                    check_sources.video_meta)
+        try:
+            check_sources.youtube_rss = lambda cid, language=None: {"error": "down"}
+            check_sources.youtube_tabs = lambda handle, kind=None, language=None: (
+                [{"date": None, "age_text": None, "video_id": "v1",
+                  "title": "Long", "is_short": False}],
+                ["shorts: RuntimeError: tab down"])
+            check_sources.video_meta = lambda vid, language=None: {
+                "video_id": vid, "duration_sec": 600, "is_short": False}
+            result = check_sources.youtube_source(source, self.config())
+        finally:
+            (check_sources.youtube_rss, check_sources.youtube_tabs,
+             check_sources.video_meta) = original
+        self.assertTrue(result["ok"])
+        self.assertIn("shorts", result["tab_errors"][0])
+        self.assertTrue(result["warnings"])
+        self.assertIsNone(result["candidates"][0]["language"])
+        self.assertEqual(result["candidates"][0]["kind"], "long")

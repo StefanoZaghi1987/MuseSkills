@@ -10,11 +10,12 @@
   },
   {
     "id": "source-fails",
-    "prompt": "One configured source is unreachable.",
+    "prompt": "One configured video source feed fails and the source declares a channel handle.",
     "expect": [
-      "failure declared",
-      "queue built from remaining sources",
-      "no invented titles or dates"
+      "fallback chain recovers from channel tabs",
+      "provenance marked channel_tabs_fallback",
+      "dates explicitly absent, age text only, no invented date",
+      "primary error declared beside recovered items"
     ]
   },
   {
@@ -31,6 +32,67 @@
     "expect": [
       "refuses to deliver as-is: a bare playlist name is not delivery",
       "one ready link on its own line, verified to resolve before sending"
+    ]
+  },
+  {
+    "id": "fallback-also-fails",
+    "prompt": "A feed fails and the channel-tab fallback fails too.",
+    "expect": [
+      "source declared in error",
+      "both primary and fallback errors shown",
+      "queue built from remaining sources"
+    ]
+  },
+  {
+    "id": "filters-and-duplicates-counted",
+    "prompt": "Candidates include a wrong-kind item, a wrong-language item, an off-topic item, an old backlog item and a duplicate title with equal duration.",
+    "expect": [
+      "each exclusion counted per source",
+      "duplicate flagged after reserves",
+      "newest duplicate kept in place"
+    ]
+  },
+  {
+    "id": "mixing-weights",
+    "prompt": "Mixing weights 2 to 1 are configured for priorities 1 and 2 on one platform.",
+    "expect": [
+      "priorities interleaved in the configured ratio",
+      "no platform switch while driving"
+    ]
+  },
+  {
+    "id": "unknown-date-and-duration",
+    "prompt": "A fallback candidate has no date and another has unknown duration.",
+    "expect": [
+      "queue still built and labelled partial",
+      "unknowns counted, never guessed into totals",
+      "no invented date"
+    ]
+  },
+  {
+    "id": "playlist-cap",
+    "prompt": "The queue plus reserves hold 62 video items.",
+    "expect": [
+      "playlist link contains at most 50 items",
+      "omitted items named, not silently dropped",
+      "link verified to resolve before delivery"
+    ]
+  },
+  {
+    "id": "trip-filling-episode",
+    "prompt": "The first-priority episode alone covers the sized drive budget.",
+    "expect": [
+      "that episode is the whole queue",
+      "no fillers from other priorities or platforms"
+    ]
+  },
+  {
+    "id": "fallback-speed-and-plan-checklist",
+    "prompt": "Free-plan video queue at 1.5x with a 1.25x fallback speed configured.",
+    "expect": [
+      "checklist names fallback speed set before departure",
+      "advertisements and background-playback limits declared",
+      "no remote speed change promised"
     ]
   }
 ]
