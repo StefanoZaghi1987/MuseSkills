@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "voice-note-inbox pending request",
+  "description": "One queued Space or automation request. Recovery is idempotent: the idempotency_key is recorded in the processed registry when the request closes, so replaying it changes nothing. Unknown types are counted and escalated, never executed. scripts/register_schema.py validate_pending_request enforces the same rules in code.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "idempotency_key", "type", "card_id", "payload"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "idempotency_key": { "type": "string", "minLength": 1 },
+    "type": {
+      "enum": ["regenerate_draft", "clean_dictation", "transcribe_recorded_reply", "process_note", "process_now"]
+    },
+    "card_id": { "type": "string", "minLength": 1 },
+    "payload": {
+      "type": "object",
+      "description": "Type fields: style, included point ids and note for regenerate_draft; text for clean_dictation; audio_ref for transcribe_recorded_reply; empty or note for process_note and process_now."
+    },
+    "status": { "enum": ["pending", "failed"] },
+    "attempts": { "type": "integer", "minimum": 0 },
+    "error_kind": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$" },
+    "created_at": { "type": "string" }
+  }
+}

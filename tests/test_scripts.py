@@ -306,7 +306,14 @@ class InboxConcurrencyTests(unittest.TestCase):
             script = str(ROOT / "skills/voice-note-inbox/scripts/inbox.py")
             processes = []
             for index in range(20):
-                card = json.dumps({"sender": f"Sender {index}", "summary": "x"})
+                variants = [
+                    {"style": style, "segments": [
+                        {"kind": "opening", "text": "Hi."},
+                        {"kind": "closing", "text": "Bye."}]}
+                    for style in ("warm", "direct", "formal")]
+                card = json.dumps({"sender": f"Sender {index}",
+                                   "summary": "x",
+                                   "reply_variants": variants})
                 processes.append(
                     subprocess.Popen(
                         [sys.executable, script, "add", "-"],

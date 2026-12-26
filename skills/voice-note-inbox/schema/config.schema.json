@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "voice-note-inbox configuration",
+  "description": "Every field is optional. Language has one source of truth, in precedence order: an explicit request for one output, then this language field, then VOICE_NOTE_LANGUAGE for the scripts, then the conversation language. Omit language to follow the conversation; no language is forced. scripts/inbox.py validate-config enforces the same rules in code.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "language": {
+      "type": "string",
+      "minLength": 2,
+      "description": "Language code for summaries and drafts; omit to follow the conversation."
+    },
+    "form_of_address": {
+      "enum": ["informal", "formal", "honorific", "auto", "custom"],
+      "description": "How Muse addresses the user in languages that mark it. Levels beyond a binary: honorific sits above formal where the language has one; custom carries the user's own declared form in form_of_address_custom; auto follows the user's own usage. A sender profile may override the form used toward that sender in drafts."
+    },
+    "form_of_address_custom": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The declared custom form; required when form_of_address is custom."
+    },
+    "reply_style": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "organisation": { "type": "string" },
+        "warmth": { "type": "string" },
+        "emoji": { "type": "string" },
+        "couple_plural": { "type": "boolean" },
+        "sign_off": { "type": "string" }
+      }
+    },
+    "styles": {
+      "type": "array",
+      "description": "Exactly the three declared reply styles, in any order.",
+      "items": { "enum": ["warm", "direct", "formal"] },
+      "minItems": 3,
+      "maxItems": 3,
+      "uniqueItems": true
+    },
+    "evening_summary": { "type": "boolean" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "form_of_address": { "const": "custom" } }, "required": ["form_of_address"] },
+      "then": { "required": ["form_of_address_custom"] }
+    }
+  ]
+}

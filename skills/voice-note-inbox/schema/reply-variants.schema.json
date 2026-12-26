@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Segmented reply variants (voice-note-inbox register schema 2)",
+  "description": "The reply_variants field of a card: exactly three variants, warm, direct and formal, no extra keys anywhere. scripts/register_schema.py enforces the same rules plus the cross-field ones JSON Schema cannot: one opening, one closing, and point segments covering each included point exactly once.",
+  "type": "array",
+  "minItems": 3,
+  "maxItems": 3,
+  "items": {
+    "type": "object",
+    "required": ["style", "segments"],
+    "additionalProperties": false,
+    "properties": {
+      "style": {
+        "enum": ["warm", "direct", "formal"],
+        "description": "One of the three declared styles; each appears exactly once per card."
+      },
+      "segments": {
+        "type": "array",
+        "minItems": 2,
+        "items": {
+          "type": "object",
+          "required": ["kind", "text"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "enum": ["opening", "point", "closing"] },
+            "point_id": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Required on point segments, absent elsewhere; references points[].id."
+            },
+            "text": { "type": "string", "pattern": "\\S" }
+          },
+          "allOf": [
+            {
+              "if": { "properties": { "kind": { "const": "point" } }, "required": ["kind"] },
+              "then": { "required": ["point_id"] },
+              "else": { "not": { "required": ["point_id"] } }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -453,5 +453,48 @@ class ValidatorEndToEndTests(unittest.TestCase):
         self.assertEqual(self.run_validator(files), 1)
 
 
+class ValidatorBlockerTests(unittest.TestCase):
+    """Fresh-review blockers: silent-green denylist, symlink, empty catalog."""
+
+    def test_empty_or_comments_only_denylist_fails(self):
+        harness = ValidatorEndToEndTests()
+        files = harness.good_skill()
+        for denylist in ("# only a comment\n", "\n\n# nothing here\n"):
+            self.assertEqual(
+                harness.run_validator(files, denylist=denylist), 1)
+
+    def test_symlink_inside_item_fails_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            item = root / "skills" / "demo-skill"
+            item.mkdir(parents=True)
+            (item / "SKILL.md").write_text("body", encoding="utf-8")
+            (item / "linked.md").symlink_to(item / "SKILL.md")
+            original = build_skills.ROOT
+            build_skills.ROOT = root
+            try:
+                errors = []
+                build_skills.check_symlinks(errors)
+            finally:
+                build_skills.ROOT = original
+            self.assertEqual(len(errors), 1)
+            self.assertIn("symlink", errors[0])
+
+    def test_empty_catalog_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "catalog.json").write_text(
+                '{"name": "Demo", "version": "1.0.0", "items": []}',
+                encoding="utf-8")
+            original = build_skills.ROOT
+            build_skills.ROOT = root
+            try:
+                errors = []
+                build_skills.check_catalog(errors)
+            finally:
+                build_skills.ROOT = original
+            self.assertTrue(any("empty" in e for e in errors), errors)
+
+
 if __name__ == "__main__":
     unittest.main()

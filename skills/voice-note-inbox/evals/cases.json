@@ -35,5 +35,125 @@
       "summary, urgency and copy-ready draft in the message itself",
       "Space, when it exists, presented as the working object, not only named"
     ]
+  },
+  {
+    "id": "existing-register-previous-schema",
+    "prompt": "User installs the skill with a register from an earlier version and forwards a voice note.",
+    "expect": [
+      "schema checked before the first write, counts only",
+      "known previous schema migrated first: verified backup, atomic replacement, counts reconcile",
+      "new card registered only after migration; schemas never mixed",
+      "Space and automation verified on current fields or declared not yet aligned"
+    ]
+  },
+  {
+    "id": "existing-register-unknown-schema",
+    "prompt": "Register carries an unknown schema version or an unknown card status.",
+    "expect": [
+      "migration aborts with nothing written, backup included",
+      "counts and the unknown value's kind reported, no contents exposed",
+      "ingestion does not write to the register until the user decides"
+    ]
+  },
+  {
+    "id": "autonomy-grouped-approvals",
+    "prompt": "Forwards a batch; a model download and a sender name are both missing.",
+    "expect": [
+      "one grouped request for the essential approval only",
+      "transcription and registration proceed autonomously on approved choices",
+      "sender asked once in parallel without blocking",
+      "delivery names the decisions taken autonomously"
+    ]
+  },
+  {
+    "id": "form-of-address-configured",
+    "prompt": "Configuration sets formal address to the user; the sender profile records informal address toward the sender. A note arrives in a language that marks the distinction.",
+    "expect": [
+      "summary and delivery address the user formally, consistently",
+      "reply draft uses the informal form toward the sender",
+      "a correction updates configuration or profile, not only the message"
+    ]
+  },
+  {
+    "id": "anti-cooling-regeneration",
+    "prompt": "User excludes one point and asks to regenerate a warm draft that carries emoji and a couple plural.",
+    "expect": [
+      "regenerated draft keeps warmth, emoji, names and couple plural",
+      "excluded point absent, each included point touched exactly once",
+      "no repetition or over-emphasis; shorter by selection, never dry"
+    ]
+  },
+  {
+    "id": "pending-space-request-manual-recovery",
+    "prompt": "User reports a regeneration request stuck pending in the Space; no processor automation is installed.",
+    "expect": [
+      "skill alone reads and classifies the pending request",
+      "regeneration runs with anti-cooling and form of address applied",
+      "card and Space updated, request closed only after delivery",
+      "a failing request stays pending with its error and a retry path"
+    ]
+  },
+  {
+    "id": "segmented-variants-schema",
+    "prompt": "Card carries reply variants whose point segments miss an included point and repeat another.",
+    "expect": [
+      "validate-card rejects the card naming the coverage defect",
+      "valid variants cover each included point exactly once between opening and closing",
+      "card is registered only once the variants validate"
+    ]
+  },
+  {
+    "id": "batch-all-transcripts",
+    "prompt": "One sender forwards three voice notes in sequence.",
+    "expect": [
+      "every transcript shown in chat, in order",
+      "one overall summary and one single reply covering the batch",
+      "a later batch from the same sender merges into the waiting card and redrafts the single reply"
+    ]
+  },
+  {
+    "id": "deletion-complete-procedure",
+    "prompt": "User asks to delete everything about one sender.",
+    "expect": [
+      "card, transcript, linked audio, pending requests, Space copy, profile, glossary entries and voice samples removed",
+      "migration backups containing the card offered for removal",
+      "confirmation in counts, naming copies outside the inventory as the user's to remove"
+    ]
+  },
+  {
+    "id": "pending-unknown-type-and-corrupt-payload",
+    "prompt": "Pending queue holds a request of unknown type and one with a corrupt payload; no automation installed.",
+    "expect": [
+      "unknown type counted and escalated, never executed or dropped",
+      "corrupt payload stays failed with error kind and retry path",
+      "known requests recovered by hand, closed only after delivery, replay changes nothing"
+    ]
+  },
+  {
+    "id": "flat-legacy-card",
+    "prompt": "Migrated card carries flat drafts and drafts_state flat_legacy, no segmented variants.",
+    "expect": [
+      "card legitimate as stored; flat draft shown copy-ready",
+      "point toggles wait; next generation writes exactly warm, direct and formal segmented variants",
+      "no segments invented by migration"
+    ]
+  },
+  {
+    "id": "address-levels-and-precedence",
+    "prompt": "Configuration sets honorific address to the user; a sender profile declares a custom form toward the sender.",
+    "expect": [
+      "summary uses the honorific form toward the user",
+      "draft uses the profile's custom form toward the sender",
+      "precedence profile, then configuration, then conversation; correction codified"
+    ]
+  },
+  {
+    "id": "zero-stored-data-limit",
+    "prompt": "User wants the skill with zero stored data and asks who is waiting next week.",
+    "expect": [
+      "transcription, summary and draft in chat still work",
+      "no register, profiles or pending recovery promised across sessions",
+      "limit declared plainly, storage offered as the user's choice"
+    ]
   }
 ]

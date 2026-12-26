@@ -1,6 +1,6 @@
 {
   "name": "MuseSkills",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "items": [
     {
       "id": "explain-clearly",
@@ -59,7 +59,7 @@
       "id": "voice-note-inbox",
       "type": "skill",
       "path": "skills/voice-note-inbox",
-      "version": "1.1.0",
+      "version": "1.4.0",
       "portability": "Muse only / portable core",
       "depends_on": [],
       "enhanced_by": [
@@ -67,11 +67,12 @@
       ],
       "prerequisites": [
         "Python 3",
-        "local transcription models (sherpa-onnx or faster-whisper)",
         "ffmpeg",
-        "a messaging channel or chat attachments for ingestion"
+        "local transcription models (Parakeet via sherpa-onnx; optional Whisper via faster-whisper)",
+        "a messaging channel or chat attachments for ingestion",
+        "POSIX file locking, or the built-in lock-file fallback"
       ],
-      "content_hash": "sha256:8efff1b54cbb37730882a046cad1e26c5c808a474a7aefa77810620924b5fe2f"
+      "content_hash": "sha256:2d31dd602c712f1480f18254ceef678e6bf5bfc30776126e060785b802b10d44"
     },
     {
       "id": "driving-listening-queue",
@@ -109,16 +110,16 @@
       "id": "voice-note-inbox-space",
       "type": "space-template",
       "path": "spaces/voice-note-inbox",
-      "version": "1.1.0",
+      "version": "1.4.0",
       "portability": "Muse only",
       "depends_on": [
         "voice-note-inbox"
       ],
       "prerequisites": [
         "Muse Spaces",
-        "voice-note-inbox register"
+        "voice-note-inbox skill and its register"
       ],
-      "content_hash": "sha256:26406c7ad46133adf037872395199dfa89cad118441f086b5f34fcc2a6b17129"
+      "content_hash": "sha256:6ae09683520cc3b82524d801b6c38bd236053797037e93a9b012dd5fd09692cc"
     },
     {
       "id": "driving-listening-button",
@@ -139,7 +140,7 @@
       "id": "voice-note-processor",
       "type": "automation",
       "path": "automations/voice-note-processor",
-      "version": "1.1.0",
+      "version": "1.4.0",
       "portability": "Muse only",
       "depends_on": [
         "voice-note-inbox"
@@ -149,7 +150,7 @@
         "voice-note-inbox skill",
         "local transcription models"
       ],
-      "content_hash": "sha256:8b98a1783c93693ae62b3048d0914711fdaa2cdeed963cd893422caaafa2f9e6"
+      "content_hash": "sha256:c34a50f6b29fa6f47cac3976a1e30e7d53e17aaa8064c43351711a7bee9b03ce"
     },
     {
       "id": "driving-listening-sync",
