@@ -1,0 +1,38 @@
+{
+  "drive_minutes": 45,
+  "speed": 1.5,
+  "ad_margin_min": 5,
+  "reserve_count": 2,
+  "mixing": null,
+  "language": "en",
+  "sources": [
+    {
+      "name": "favourite-podcast",
+      "platform": "spotify",
+      "show_uri": "spotify:show:EXAMPLE",
+      "kind": "episodes",
+      "priority": 1,
+      "plan": "free",
+      "ad_margin_min": 5
+    },
+    {
+      "name": "creator-shorts",
+      "platform": "youtube",
+      "channel_id": "UC_EXAMPLE",
+      "handle": "@example",
+      "kind": "shorts",
+      "priority": 2,
+      "plan": "free"
+    },
+    {
+      "name": "creator-long",
+      "platform": "youtube",
+      "channel_id": "UC_EXAMPLE",
+      "handle": "@example",
+      "kind": "long",
+      "priority": 3,
+      "topic_filter": "topics you care about",
+      "plan": "free"
+    }
+  ]
+}

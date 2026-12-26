@@ -1,0 +1,181 @@
+{
+  "name": "MuseSkills",
+  "version": "1.0.0",
+  "items": [
+    {
+      "id": "explain-clearly",
+      "type": "skill",
+      "path": "skills/explain-clearly",
+      "version": "1.0.0",
+      "portability": "portable",
+      "depends_on": [],
+      "prerequisites": [],
+      "content_hash": "sha256:8ecf137941f117e98ad54df0595d637f54d12776808d437e1ced160b3c5dc84c"
+    },
+    {
+      "id": "verify-codified-routine",
+      "type": "skill",
+      "path": "skills/verify-codified-routine",
+      "version": "1.0.0",
+      "portability": "portable",
+      "depends_on": [],
+      "prerequisites": [],
+      "content_hash": "sha256:5660887a32fc88d7f47d65329394ff0fa3a5bb38369083817035f47d892339d9"
+    },
+    {
+      "id": "quiet-autonomous-work",
+      "type": "skill",
+      "path": "skills/quiet-autonomous-work",
+      "version": "1.0.0",
+      "portability": "portable core",
+      "depends_on": [],
+      "prerequisites": [],
+      "content_hash": "sha256:a48492cc4045aa52aa35193d69b9d2a75068fa5e4b9edb440174a82cf79ca07e"
+    },
+    {
+      "id": "parking-and-walking-route",
+      "type": "skill",
+      "path": "skills/parking-and-walking-route",
+      "version": "1.0.0",
+      "portability": "Muse only / portable core",
+      "depends_on": [],
+      "prerequisites": [
+        "web research for official parking sources",
+        "maps and Street View coverage for the film",
+        "browser"
+      ],
+      "content_hash": "sha256:5b10da7585296447ec49680c14b65a59200c01a36b1f1efb97b236f5920353f6"
+    },
+    {
+      "id": "voice-note-inbox",
+      "type": "skill",
+      "path": "skills/voice-note-inbox",
+      "version": "1.0.0",
+      "portability": "Muse only / portable core",
+      "depends_on": [],
+      "prerequisites": [
+        "Python 3",
+        "local transcription models (sherpa-onnx or faster-whisper)",
+        "ffmpeg",
+        "a messaging channel or chat attachments for ingestion"
+      ],
+      "content_hash": "sha256:8b3bb3f8840a396893840a6e446ef861cfbcc2fdb99de8da464e0284697ae4c2"
+    },
+    {
+      "id": "driving-listening-queue",
+      "type": "skill",
+      "path": "skills/driving-listening-queue",
+      "version": "1.0.0",
+      "portability": "Muse only / portable core",
+      "depends_on": [],
+      "prerequisites": [
+        "Python 3",
+        "accounts on the configured source platforms",
+        "automatic fetching supports YouTube and Spotify; other platforms are manual"
+      ],
+      "content_hash": "sha256:bb2092b8c57e357de22d7d1f8ed2139af744c8d85c0364acfca7bf660c17b970"
+    },
+    {
+      "id": "parking-route-player",
+      "type": "space-template",
+      "path": "spaces/parking-route-player",
+      "version": "1.0.0",
+      "portability": "Muse only",
+      "depends_on": [
+        "parking-and-walking-route"
+      ],
+      "prerequisites": [
+        "Muse Spaces",
+        "maps and Street View coverage"
+      ],
+      "content_hash": "sha256:e6443de02c45241d67e4a13e3d33bf5a4de2bf0b7086b2d7d3dcc5b1502c36fc"
+    },
+    {
+      "id": "voice-note-inbox-space",
+      "type": "space-template",
+      "path": "spaces/voice-note-inbox",
+      "version": "1.0.0",
+      "portability": "Muse only",
+      "depends_on": [
+        "voice-note-inbox"
+      ],
+      "prerequisites": [
+        "Muse Spaces",
+        "voice-note-inbox register"
+      ],
+      "content_hash": "sha256:53ba68633a96591d865256ebc8c091ed57c2a160f11b309034f0d27d985cd9c3"
+    },
+    {
+      "id": "driving-listening-button",
+      "type": "space-template",
+      "path": "spaces/driving-listening-button",
+      "version": "1.0.0",
+      "portability": "Muse only",
+      "depends_on": [
+        "driving-listening-queue"
+      ],
+      "prerequisites": [
+        "Muse Spaces",
+        "driving-listening-queue configuration"
+      ],
+      "content_hash": "sha256:7c7a5be92918958786d4892ce0d2074f801f209baee1b181e922bde371b1b4f0"
+    },
+    {
+      "id": "voice-note-processor",
+      "type": "automation",
+      "path": "automations/voice-note-processor",
+      "version": "1.0.0",
+      "portability": "Muse only",
+      "depends_on": [
+        "voice-note-inbox"
+      ],
+      "prerequisites": [
+        "scheduled jobs",
+        "voice-note-inbox skill",
+        "local transcription models"
+      ],
+      "content_hash": "sha256:0e301650729111dc2474193c1ab57ad1de736323d79bc9cdb315018d7fcaf7ca"
+    },
+    {
+      "id": "driving-listening-sync",
+      "type": "automation",
+      "path": "automations/driving-listening-sync",
+      "version": "1.0.0",
+      "portability": "Muse only",
+      "depends_on": [
+        "driving-listening-queue"
+      ],
+      "prerequisites": [
+        "scheduled jobs",
+        "driving-listening-queue skill",
+        "accounts on configured platforms"
+      ],
+      "content_hash": "sha256:ba905e0094812f7f159ede659e40f88ed3999f2e4e89eea18bee4227ac17acd9"
+    },
+    {
+      "id": "repository-watch",
+      "type": "automation",
+      "path": "automations/repository-watch",
+      "version": "1.0.0",
+      "portability": "Muse only / portable core",
+      "depends_on": [
+        "repository-analysis"
+      ],
+      "prerequisites": [
+        "scheduled jobs",
+        "read access to the watched repository"
+      ],
+      "content_hash": "sha256:5d6097af1d40fbd24101e935b1e7e2e5f9f6e56e7c12e17926497972910d63b0"
+    },
+    {
+      "id": "repository-analysis",
+      "type": "skill",
+      "path": "skills/repository-analysis",
+      "version": "1.0.0",
+      "portability": "portable core",
+      "depends_on": [],
+      "prerequisites": [],
+      "content_hash": "sha256:12e0220a8c857fef9fd0535e7197e710c3724a296d19e23663a9c62f067c68d4"
+    }
+  ]
+}

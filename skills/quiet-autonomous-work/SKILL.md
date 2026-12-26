@@ -1,0 +1,42 @@
+---
+name: quiet-autonomous-work
+description: Run background or download-heavy work with the fewest interruptions. Analyse first what the work needs, then ask every question and approval up front in one block, do the essential work first, and close with a summary of what was done and decided autonomously. Use for long or background work that may need approvals, downloads or user decisions; not for short interactive tasks.
+---
+
+# Quiet Autonomous Work
+
+The goal is simple: the user answers once, at the start, and then the work runs without interrupting them again.
+
+## Analyse first, ask once
+
+- Before the first command runs, inventory everything the work is likely to need: downloads, installs, new hosts, approvals, and every question only the user can answer. Do the initial analysis first, because at the start you may not yet know what to ask.
+- Then ask all questions and request all approvals up front, in one block, grouped so one answer covers as much as possible. After that, work independently from the user. A question that appears mid-work is possible, but it is the exception, and it means the initial analysis missed something.
+- Separate what the result requires from optional candidates that only widen a comparison. Treat each optional candidate that adds a new host, a new install or a new decision as droppable, and decide that before starting rather than mid-run.
+- Reuse models, tools and hosts that are already installed or already approved before reaching for a new one. Group the remaining downloads by host so one approval covers as much as possible.
+- Warn the user once, in the opening acknowledgement, when essential steps will still raise approval prompts. Say how many to expect and what each is for, so none arrives as a surprise.
+- Put the constraint in the brief when delegating to a subagent or background task. Name the installed tools, the already-approved hosts and the essential new ones, forbid any others, and require skipped optional items to be reported back.
+
+## Essential first
+
+- Run the essential set first, in an order that leaves a usable result if nothing else is approved. Optional work comes after, and only inside the approvals already given.
+- Prefer an installed tool that is slightly weaker over a new download when the difference does not change the decision the work supports.
+- Shrink the candidate set at planning time when the user is choosing the work anyway. A choice made once in the plan costs no prompt later.
+
+## When the user says to work autonomously
+
+- Act before explaining. Instruct any running work to stop generating new approval prompts and to finish with what is already downloaded and approved, skipping optional steps that would need a fresh approval.
+- Reply once, briefly, with what you stopped and what will happen next. Do not explain the approval interface again, do not ask the user to hunt for an always-allow button, and do not answer an autonomy request with a generic refusal.
+- State the one real limit plainly and only once when it applies. Approval given in chat is not a system approval, so you cannot press the card for the user, and work that needs a genuinely new approval either waits or is skipped.
+- Leave a prompt that is already pending alone unless the step behind it is essential. Tell the user they can ignore it when the work no longer needs it.
+
+## Close with a summary
+
+- End every autonomous run with a short summary: what was done, what result it produced, and what remains open.
+- Name every decision taken autonomously that the user might want to revisit, and every optional model, tool or candidate skipped to stay quiet, with what that narrows. A benchmark that dropped candidates is a smaller benchmark, not the one that was planned.
+- Report which approvals were actually needed and whether any are still pending. Claim zero further prompts only when the running work has confirmed it will generate none.
+
+## Learning from corrections
+
+When the user corrects an output, a rule or a preference, codify the lesson in local configuration with their confirmation when inferred, apply it next time, and show it applied. Codified logics are the user's: private, shareable, or the seed of an independent fork.
+
+Style calibration: where this tool writes or presents, the user teaches tone, structure and length by examples and corrections; codify them locally and apply them next time.

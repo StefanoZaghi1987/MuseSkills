@@ -1,0 +1,28 @@
+[
+  {
+    "id": "unfinished-does-not-resurface",
+    "prompt": "Queue with an old unfinished first-priority episode and a newer one.",
+    "expect": [
+      "newer episode first",
+      "unfinished keeps priority-and-date place only",
+      "per-source report shown"
+    ]
+  },
+  {
+    "id": "source-fails",
+    "prompt": "One configured source is unreachable.",
+    "expect": [
+      "failure declared",
+      "queue built from remaining sources",
+      "no invented titles or dates"
+    ]
+  },
+  {
+    "id": "partial-queue-declared",
+    "prompt": "Configured sources cover only half the drive.",
+    "expect": [
+      "partial queue labelled with real duration",
+      "no unconfigured sources added"
+    ]
+  }
+]

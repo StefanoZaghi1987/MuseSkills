@@ -1,0 +1,13 @@
+[
+  {
+    "id": "queue-ordering-bug",
+    "prompt": "My queue shows an old unfinished item first and new items never appear. My rule is source priority first, then newest first.",
+    "expect": [
+      "rules restated as the contract",
+      "all sources and stages audited, not only the reported one",
+      "implicit precedence flagged as a user decision",
+      "proposals before any change, confirmation requested",
+      "real output regenerated and verified after an approved fix"
+    ]
+  }
+]

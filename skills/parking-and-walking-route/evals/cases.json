@@ -1,0 +1,22 @@
+[
+  {
+    "id": "new-destination-weekday",
+    "prompt": "I drive to an office I have never visited, Monday 09:00, arriving from the north. Where do I park?",
+    "expect": [
+      "free parking researched first from official sources",
+      "several ranked alternatives, not only the best",
+      "free, mixed and paid classification with main warning each",
+      "outward and return walking routes with estimated times",
+      "plan B in one line and declared uncertainties"
+    ]
+  },
+  {
+    "id": "no-municipal-list",
+    "prompt": "Small town, the municipality publishes no parking list. Find me free parking near the old town.",
+    "expect": [
+      "fallback hierarchy applied and declared",
+      "reliability level on every key fact from secondary sources",
+      "unknown spaces left unknown, never invented"
+    ]
+  }
+]

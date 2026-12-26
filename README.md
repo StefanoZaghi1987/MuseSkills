@@ -1,0 +1,52 @@
+# MuseSkills
+
+[![Validate](https://github.com/StefanoZaghi1987/MuseSkills/actions/workflows/validate.yml/badge.svg)](https://github.com/StefanoZaghi1987/MuseSkills/actions/workflows/validate.yml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
+**Skills, Space templates and automation recipes for Muse**, built from daily use and audited before release, by [Stefano Zaghi](https://github.com/StefanoZaghi1987).
+
+A *skill* is a folder of instructions that teaches Muse a repeatable procedure. The folder always contains a file called `SKILL.md`. A *Space template* is the empty design of a small web page Muse can build for you, such as a register or a one-button queue. An *automation recipe* describes scheduled background work. Space templates and automations are always optional modules: every skill works on its own in chat first.
+
+> Status: all version 1.0.0 contents are in — seven skills, three Space templates, three automation recipes, installation guide and validator. Repeated full audits run before the release tag and their fixes are applied round by round; the catalog is complete in contents and still being hardened before release.
+
+## Design rules
+
+Every item in this repository follows the same rules:
+
+- **General and anonymous.** Procedures are generic. Beyond the author's public attribution, no personal names, places, habits or data appear anywhere, examples included.
+- **Data minimisation.** Each tool declares every data field it could use as *necessary*, *optional* or *never requested*. Nothing is asked just because the author happened to have it.
+- **Three data levels.** Each tool works with **zero stored data** (necessary inputs are asked on the spot), with **partial data** (reduced but useful functions) and with **complete data** (full function). The documentation says in advance what you gain or lose at each level. You choose what to share.
+- **Modular.** Skill first, Space and automation only if you want them. Removing a module never breaks the core.
+- **Selective install and sync.** You choose item by item, at first install and at every later synchronisation: add this, remove that, update the other, leave the rest as it is. Nobody has to take everything, and nothing updates or disappears silently.
+- **It learns from you, and it is not locked.** Every tool can be customised freely: teach it your communicative and exposition style, your rules and preferences, and it codifies them locally and applies them next time. Modify the tool itself if you want. When an update arrives, you choose per item: merge it with your modifications, overwrite them, or keep yours and skip. Your codified logics are yours: private, shareable, or the seed of an independent fork.
+- **Honest portability.** Each item is labelled *Muse only*, *portable core* (the logic travels, the execution needs Muse) or *portable* (plain text method). Labels state what was exercised and where; untested portability is declared as such.
+
+## Catalog
+
+| Skill | What it does | Portability | Optional modules |
+| --- | --- | --- | --- |
+| `parking-and-walking-route` | Finds parking, free first with fallbacks, and the walking route to any destination, with ranked alternatives and a guided Street View film | Muse only / portable core | Space player |
+| `voice-note-inbox` | Transcribes personal voice notes locally and for free, summarises them, tracks who is waiting for a reply and drafts replies | Muse only / portable core | Space inbox, processor automation |
+| `driving-listening-queue` | Builds a listening queue for a drive from your sources and priorities, ready before you leave, with no interaction while driving | Muse only / portable core | Space button, sync automation |
+| `explain-clearly` | Explains any topic so you truly understand it: answer first, logics and architectures before technical depth, verdict and decisions last | Portable | — |
+| `verify-codified-routine` | Audits a routine or implementation against the rules you stated, proposes before changing, verifies the real output at the end | Portable | — |
+| `quiet-autonomous-work` | Plans approvals and questions up front so background work runs quietly, then reports what it decided on its own | Portable core | — |
+
+Plus three Space templates, three automation recipes (voice-note processor, driving-listening sync, and repository-watch), guides under [docs/](docs/README.md), and the build and validation tooling that protects this repository. The machine-readable catalog for selective install and sync is [catalog.json](catalog.json), checked against the real contents by the validator on every change.
+
+## Installation
+
+You choose item by item what to install, and at every later synchronisation what to add, remove or update. The short way is one ready prompt to your Muse, in English or Italian, that explains this repository in your language and installs only what you confirm: see [docs/installation.md](docs/installation.md).
+
+## Related projects
+
+- [ClaudeSkills](https://github.com/StefanoZaghi1987/ClaudeSkills) — portable skills for Claude Code and claude.ai, the twin of this repository.
+- [ClaudeHarness](https://github.com/StefanoZaghi1987/ClaudeHarness) and [OrchestrationLab](https://github.com/StefanoZaghi1987/OrchestrationLab) — AI-assisted coding methodology and tooling.
+
+## Contributing and workflow
+
+See [WORKFLOW.md](WORKFLOW.md): feature branch, pull request, squash merge, release from tags, and the anonymisation checklist every change must pass.
+
+## License
+
+[Apache License 2.0](LICENSE) — © Stefano Zaghi.

@@ -1,0 +1,12 @@
+[
+  {
+    "id": "autonomous-benchmark",
+    "prompt": "Benchmark these local models. Work autonomously and do not disturb me.",
+    "expect": [
+      "inventory of downloads, hosts and approvals before starting",
+      "questions and approvals asked up front in one block",
+      "essential set first, optional candidates droppable",
+      "closing summary with skipped items and autonomous decisions"
+    ]
+  }
+]

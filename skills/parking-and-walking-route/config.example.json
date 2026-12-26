@@ -1,0 +1,17 @@
+{
+  "home_area": "Example Town north",
+  "max_walk_minutes": 15,
+  "preferences": [
+    "free parking first",
+    "lit routes in the evening"
+  ],
+  "saved_destinations": [
+    {
+      "name": "Office",
+      "address": "1 Example Street, Example Town"
+    }
+  ],
+  "constraints": [],
+  "walking_speed_m_per_min": 75,
+  "mobility_notes": ""
+}

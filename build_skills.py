@@ -1,0 +1,422 @@
+#!/usr/bin/env python3
+"""Validate MuseSkills and build reproducible skill archives.
+
+Usage:
+    python3 build_skills.py --check   # validate only
+    python3 build_skills.py           # validate and build dist/<skill>.zip
+
+Validation fails when:
+- a skill folder has no SKILL.md, or its frontmatter is missing, unclosed
+  or not a plain list of key: value settings;
+- the frontmatter name does not match the folder name, or breaks the format
+  (lowercase letters, digits and hyphens, at most 64 characters);
+- the description is missing or longer than 1024 characters;
+- a skill has no human README.md, or the README does not declare a
+  portability label and the data levels;
+- a bundled .json file is not valid JSON;
+- a text file contains a personal-data pattern: an entry from the local
+  denylist (see below), a personal absolute path, an email address, or a
+  secret-shaped string;
+- a skill mentions a Muse capability (Space, messaging channel, scheduled
+  job, device calendar) without declaring it in its portability label or
+  prerequisites.
+
+The denylist is a local file that is never published, because the list
+itself would contain the data it protects. Point MUSESKILLS_DENYLIST at it,
+or place it next to this repository as musesskills-local/denylist.txt.
+One entry per line; blank lines and lines starting with # are ignored.
+Matching is case-insensitive on word boundaries. The author's public
+attribution lines and the LICENSE file are allowlisted.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import sys
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+SKILLS_DIR = ROOT / "skills"
+DIST_DIR = ROOT / "dist"
+
+NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
+EMAIL_RE = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+PERSONAL_PATH_RES = [
+    re.compile(r"/home/[a-z][a-z0-9_-]*/"),
+    re.compile(r"/Users/[A-Za-z][A-Za-z0-9_-]*/"),
+    re.compile(r"[A-Za-z]:\\Users\\"),
+    re.compile(r"/" + r"root/"),
+    re.compile(r"~/" + r"workspace/"),
+]
+SECRET_RES = [
+    re.compile(r"gh[pousr]_[A-Za-z0-9]{20,}"),
+    re.compile(r"github_pat_[A-Za-z0-9_]{20,}"),
+    re.compile(r"sk-(?:proj-)?[A-Za-z0-9_-]{20,}"),
+    re.compile(r"AKIA[0-9A-Z]{16}"),
+    re.compile(r"(?i)\b(password|api[_-]?key|secret)\s*[:=]\s*\S{8,}"),
+    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
+    re.compile(r"(?i)\b(api[_-]?key|access[_-]?token|password)\s*[:=]\s*['\"][^'\"]{8,}['\"]"),
+]
+CAPABILITY_KEYWORDS = [
+    "space template",
+    "whatsapp",
+    "telegram",
+    "scheduled job",
+    "cron job",
+    "device calendar",
+    "phone calendar",
+]
+PORTABILITY_LABELS = ("muse only", "portable core", "portable")
+ALLOWLIST_SUBSTRINGS = ("Stefano Zaghi", "StefanoZaghi1987")
+TEXT_SUFFIXES = None  # every file is scanned: lint perimeter equals archive perimeter
+SKIP_DIRS = {".git", "dist", "__pycache__"}
+
+
+def load_denylist() -> list[str]:
+    candidates = []
+    env = os.environ.get("MUSESKILLS_DENYLIST")
+    if env:
+        candidates.append(Path(env))
+    candidates.append(ROOT.parent / "musesskills-local" / "denylist.txt")
+    for path in candidates:
+        if path.is_file():
+            entries = []
+            for line in path.read_text(encoding="utf-8").splitlines():
+                line = line.strip()
+                if line and not line.startswith("#"):
+                    entries.append(line)
+            return entries
+    if env:
+        raise SystemExit(f"MUSESKILLS_DENYLIST points to a missing file: {env}")
+    print(
+        "Warning: no local denylist found; personal-data check is partial "
+        "(email, personal paths and secret shapes only)."
+    )
+    return []
+
+
+def parse_frontmatter(text: str) -> dict[str, str] | None:
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return None
+    data: dict[str, str] = {}
+    for line in lines[1:]:
+        if line.strip() == "---":
+            return data
+        if not line.strip():
+            continue
+        match = re.match(r"^([A-Za-z0-9_-]+):\s*(.*)$", line)
+        if not match:
+            return None
+        if match.group(1) in data:
+            return None
+        value = match.group(2).strip().strip('"').strip("'")
+        data[match.group(1)] = value
+    return None
+
+
+def iter_text_files() -> list[Path]:
+    files = []
+    for path in sorted(ROOT.rglob("*")):
+        rel_parts = path.relative_to(ROOT).parts
+        if (len(rel_parts) > 1 and rel_parts[0] in SKIP_DIRS) or "__pycache__" in rel_parts or path.suffix == ".pyc":
+            continue
+        if path.is_file() and not path.is_symlink():
+            files.append(path)
+    return files
+
+
+def check_personal_data(errors: list[str]) -> None:
+    denylist = load_denylist()
+    deny_res = []
+    for entry in denylist:
+        left = r"\b" if entry[:1].isalnum() else ""
+        right = r"\b" if entry[-1:].isalnum() else ""
+        deny_res.append((entry, re.compile(left + re.escape(entry) + right, re.IGNORECASE)))
+    for path in iter_text_files():
+        raw = path.read_bytes()
+        text = raw.decode("utf-8", errors="replace")
+        if b"\x00" in raw[:4096]:
+            text += "\n" + raw.decode("utf-16", errors="replace")
+        rel = path.relative_to(ROOT)
+        text = str(rel) + "\n" + text
+        for lineno, line in enumerate(text.splitlines(), start=1):
+            for allowed in ALLOWLIST_SUBSTRINGS:
+                line = line.replace(allowed, "")
+            for entry, pattern in deny_res:
+                if pattern.search(line):
+                    errors.append(
+                        f"{rel}:{lineno}: denylisted personal data ({entry!r})"
+                    )
+            if EMAIL_RE.search(line):
+                errors.append(f"{rel}:{lineno}: email address")
+            for pattern in PERSONAL_PATH_RES:
+                if pattern.search(line):
+                    errors.append(f"{rel}:{lineno}: personal absolute path")
+                    break
+            for pattern in SECRET_RES:
+                if pattern.search(line):
+                    errors.append(f"{rel}:{lineno}: secret-shaped string")
+                    break
+
+
+def check_json(errors: list[str]) -> None:
+    for path in sorted(ROOT.rglob("*.json")):
+        rel_parts = path.relative_to(ROOT).parts
+        if (len(rel_parts) > 1 and rel_parts[0] in SKIP_DIRS) or "__pycache__" in rel_parts or path.suffix == ".pyc":
+            continue
+        try:
+            json.loads(path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+            errors.append(f"{path.relative_to(ROOT)}: invalid JSON ({exc})")
+
+
+def skill_dirs() -> list[Path]:
+    if not SKILLS_DIR.is_dir():
+        return []
+    return sorted(p for p in SKILLS_DIR.iterdir() if p.is_dir())
+
+
+def check_skills(errors: list[str]) -> list[Path]:
+    dirs = skill_dirs()
+    for folder in dirs:
+        rel = folder.relative_to(ROOT)
+        skill_md = folder / "SKILL.md"
+        if not skill_md.is_file():
+            errors.append(f"{rel}: missing SKILL.md")
+            continue
+        frontmatter = parse_frontmatter(skill_md.read_text(encoding="utf-8"))
+        if frontmatter is None:
+            errors.append(f"{rel}/SKILL.md: missing or invalid frontmatter")
+            continue
+        name = frontmatter.get("name", "")
+        if name != folder.name:
+            errors.append(
+                f"{rel}/SKILL.md: frontmatter name {name!r} != folder {folder.name!r}"
+            )
+        if not NAME_RE.match(folder.name):
+            errors.append(f"{rel}: folder name breaks the skill name format")
+        description = frontmatter.get("description", "")
+        if not description:
+            errors.append(f"{rel}/SKILL.md: missing description")
+        elif len(description) > 1024:
+            errors.append(f"{rel}/SKILL.md: description longer than 1024 characters")
+
+        readme = folder / "README.md"
+        if not readme.is_file():
+            errors.append(f"{rel}: missing human README.md")
+            continue
+        readme_text = readme.read_text(encoding="utf-8")
+        lowered = readme_text.lower()
+        if "portability" not in lowered or not any(
+            label in lowered for label in PORTABILITY_LABELS
+        ):
+            errors.append(f"{rel}/README.md: portability label not declared")
+        if "data levels" not in lowered and "zero data" not in lowered:
+            errors.append(f"{rel}/README.md: data levels not declared")
+
+        body = skill_md.read_text(encoding="utf-8").lower()
+        declared = lowered
+        for keyword in CAPABILITY_KEYWORDS:
+            if keyword in body and keyword not in declared:
+                errors.append(
+                    f"{rel}: capability {keyword!r} used in SKILL.md but not "
+                    "declared in README prerequisites/portability"
+                )
+    return dirs
+
+
+CATALOG_SECTIONS = {
+    "skill": "skills",
+    "space-template": "spaces",
+    "automation": "automations",
+}
+
+
+def content_hash(folder: Path) -> str:
+    """Hash of an item's files, so sync detects change without a version bump."""
+    digest = hashlib.sha256()
+    for path in sorted(p for p in folder.rglob("*") if p.is_file()):
+        if "__pycache__" in path.parts or path.name.startswith("."):
+            continue
+        rel = path.relative_to(folder).as_posix().encode()
+        data = path.read_bytes()
+        digest.update(len(rel).to_bytes(8, "big"))
+        digest.update(rel)
+        digest.update(len(data).to_bytes(8, "big"))
+        digest.update(data)
+    return "sha256:" + digest.hexdigest()
+
+
+def check_catalog(errors: list[str]) -> None:
+    """catalog.json must match the real contents, item by item."""
+    catalog_path = ROOT / "catalog.json"
+    if not catalog_path.is_file():
+        errors.append("catalog.json: missing")
+        return
+    try:
+        catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return  # check_json already reports it
+    if not isinstance(catalog, dict) or not isinstance(catalog.get("items"), list):
+        errors.append("catalog.json: top level must be an object with an items list")
+        return
+    items = catalog["items"]
+    ids = [item.get("id") for item in items if isinstance(item, dict)]
+    if len(ids) != len(set(ids)):
+        errors.append("catalog.json: duplicate item ids")
+    paths = [item.get("path") for item in items if isinstance(item, dict)]
+    if len(paths) != len(set(paths)):
+        errors.append("catalog.json: duplicate item paths")
+    graph = {item.get("id"): [d for d in item.get("depends_on", []) if isinstance(d, str)]
+             for item in items if isinstance(item, dict) and isinstance(item.get("id"), str)}
+    visiting, visited = set(), set()
+    def visit(node):
+        if node in visiting:
+            errors.append(f"catalog.json: dependency cycle at {node!r}")
+            return
+        if node in visited:
+            return
+        visiting.add(node)
+        for dep in graph.get(node, []):
+            visit(dep)
+        visiting.discard(node)
+        visited.add(node)
+    for node in graph:
+        visit(node)
+    catalogued = set()
+    for item in items:
+        if not isinstance(item, dict):
+            errors.append("catalog.json: every item must be an object")
+            continue
+        item_id, item_type, item_path = item.get("id"), item.get("type"), item.get("path", "")
+        if not isinstance(item_path, str) or not isinstance(item.get("depends_on", []), list):
+            errors.append(f"catalog.json: {item_id!r} path and depends_on must be string and list")
+            continue
+        if item_type not in CATALOG_SECTIONS:
+            errors.append(f"catalog.json: {item_id!r} has unknown type {item_type!r}")
+            continue
+        expected_prefix = CATALOG_SECTIONS[item_type] + "/"
+        if not item_path.startswith(expected_prefix):
+            errors.append(f"catalog.json: {item_id!r} path {item_path!r} outside {expected_prefix}")
+        resolved = (ROOT / item_path).resolve()
+        section_root = (ROOT / CATALOG_SECTIONS[item_type]).resolve()
+        if resolved.parent != section_root or not resolved.is_dir():
+            errors.append(
+                f"catalog.json: {item_id!r} path {item_path!r} is not a direct "
+                f"child of {CATALOG_SECTIONS[item_type]}/"
+            )
+        elif item_id != resolved.name and not str(item_id).startswith(resolved.name + "-"):
+            errors.append(f"catalog.json: {item_id!r} does not match folder {resolved.name!r}")
+        else:
+            digest = content_hash(resolved)
+            if item.get("content_hash") != digest:
+                errors.append(
+                    f"catalog.json: {item_id!r} content_hash is stale; "
+                    f"expected {digest}"
+                )
+        if not re.match(r"^\d+\.\d+\.\d+$", str(item.get("version", ""))):
+            errors.append(f"catalog.json: {item_id!r} version is not semantic")
+        if item.get("portability") not in ("Muse only", "portable core", "portable", "Muse only / portable core"):
+            errors.append(f"catalog.json: {item_id!r} portability is not a known label")
+        if not isinstance(item.get("prerequisites", []), list):
+            errors.append(f"catalog.json: {item_id!r} prerequisites must be a list")
+        deps = item.get("depends_on", [])
+        if not isinstance(deps, list) or item_id in deps:
+            errors.append(f"catalog.json: {item_id!r} depends_on invalid or self-dependency")
+            deps = []
+        for dependency in deps:
+            if dependency not in ids:
+                errors.append(f"catalog.json: {item_id!r} depends on unknown {dependency!r}")
+        catalogued.add(item_path)
+    for section in CATALOG_SECTIONS.values():
+        section_dir = ROOT / section
+        if not section_dir.is_dir():
+            continue
+        for folder in sorted(p for p in section_dir.iterdir() if p.is_dir()):
+            rel = folder.relative_to(ROOT).as_posix()
+            if rel not in catalogued:
+                errors.append(f"catalog.json: {rel} exists but is not catalogued")
+
+
+ARCHIVE_EXCLUDED_SUFFIXES = {".pyc", ".pyo", ".env", ".zip", ".key", ".pem", ".yaml", ".yml", ".tar", ".gz", ".bak"}
+ARCHIVE_FORBIDDEN_NAMES = {"credentials.json", "secrets.json", "token.json", "notes.txt", "notes.md", "id_rsa", "id_ed25519"}
+ARCHIVE_FORBIDDEN_SUBSTRINGS = ("credential", "secret", "token", ".env")
+
+
+def build_archives(dirs: list[Path]) -> list[Path]:
+    import shutil
+    import tempfile
+
+    staging = Path(tempfile.mkdtemp(prefix="musesskills-dist-"))
+    built = []
+    folders = list(dirs)
+    catalog_path = ROOT / "catalog.json"
+    if catalog_path.is_file():
+        catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+        for item in catalog.get("items", []):
+            if item.get("type") != "skill":
+                folders.append(ROOT / item["path"])
+    for folder in folders:
+        archive = staging / f"{folder.name}.zip"
+        if archive.name in {p.name for p in built}:
+            archive = staging / f"{folder.parent.name}-{folder.name}.zip"
+        if archive.name in {p.name for p in built}:
+            raise SystemExit(f"archive name collision: {archive.name}")
+        files = []
+        for path in sorted(folder.rglob("*")):
+            if "__pycache__" in path.parts:
+                continue
+            if path.is_symlink():
+                raise SystemExit(f"Refusing to archive symlink: {path}")
+            if path.is_file():
+                rel_parts = path.relative_to(folder).parts
+                if any(part.startswith(".") or part in ("dist", ".git") for part in rel_parts) or path.suffix.lower() in ARCHIVE_EXCLUDED_SUFFIXES or path.name.lower() in ARCHIVE_FORBIDDEN_NAMES or any(s in path.name.lower() for s in ARCHIVE_FORBIDDEN_SUBSTRINGS):
+                    raise SystemExit(f"Refusing to archive hidden or unsafe file: {path}")
+                files.append(path)
+        with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as zf:
+            for path in files:
+                info = zipfile.ZipInfo(
+                    f"{folder.name}/{path.relative_to(folder).as_posix()}",
+                    date_time=(1980, 1, 1, 0, 0, 0),
+                )
+                info.external_attr = 0o644 << 16
+                zf.writestr(info, path.read_bytes())
+        built.append(archive)
+    if DIST_DIR.exists():
+        shutil.rmtree(DIST_DIR)
+    staging.replace(DIST_DIR)
+    return [DIST_DIR / archive.name for archive in built]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="validate only")
+    args = parser.parse_args()
+
+    errors: list[str] = []
+    dirs = check_skills(errors)
+    check_catalog(errors)
+    check_json(errors)
+    check_personal_data(errors)
+
+    if errors:
+        print("Validation failed:")
+        for error in errors:
+            print(f"  - {error}")
+        return 1
+
+    print(f"Validation passed: {len(dirs)} skill(s) checked.")
+    if not args.check:
+        for archive in build_archives(dirs):
+            print(f"Built {archive.relative_to(ROOT)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

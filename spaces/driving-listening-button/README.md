@@ -1,0 +1,35 @@
+# Space template: driving listening button
+
+Optional module of the `driving-listening-queue` skill. One large button, designed to be pressed while parked.
+
+## Structure
+
+- **The button**: prepares today's queue according to the configured priorities and shows the ready link to open before departure.
+- **Queue summary**: what it contains and why, estimated duration at the configured speed, per-source outcome including failures.
+- **Parked checklist**: audio connected, open the link, set speed, plan constraints such as background playback, let advertisements play.
+- **Report back**: one tap or short text for how far you got, updating the ledger markers.
+- **Settings view**: sources and priorities editable, drive minutes, speed, language, reserves.
+
+## Behaviour rules
+
+- Nothing on the page requires interaction while driving; the design assumes it is read while parked.
+- The button never promises platform control it does not have; manual steps are listed as manual.
+- A stale queue is labelled with its preparation time; regenerating is one tap.
+
+## Data levels
+
+| Field | Class | Without it |
+| --- | --- | --- |
+| Queue from the skill | Necessary | The button prepares it on first press. |
+| Sources and priorities | Optional | Muse asks once and saves only if you want. |
+| Location and route | Never requested | Only drive duration shapes the queue. |
+
+The configuration file is the single source of truth; this Space edits that same configuration, never a private copy.
+
+## Portability
+
+Portability: **Muse only**. Prerequisites: Muse Spaces and the driving-listening-queue skill.
+
+## Learning from corrections
+
+Corrections about button layout and checklist order are codified in local configuration, never in this template: current request first, learned rule second, default last. A one-off correction is not a permanent rule until you confirm it; every learned rule can be reviewed and undone.

@@ -1,0 +1,118 @@
+{
+  "case": {
+    "title": "Fictional example: Riverside Library, Example Town",
+    "request_date": "2027-01-04",
+    "destination": {
+      "name": "Riverside Library",
+      "address": "1 Example Street, Example Town",
+      "coordinates": {"lat": 45.0, "lon": 9.0},
+      "notes": "Fictional example data. Coordinates and facts are illustrative, not verified.",
+      "street_view_date": "not verifiable"
+    },
+    "context": {
+      "day": "Monday 4 January 2027",
+      "arrival_time": "09:00",
+      "arrival_direction": "from the north ring road",
+      "max_walk_minutes": 15,
+      "constraints": [],
+      "demand_notes": "Schools open; weekday morning demand."
+    },
+    "verdict": {
+      "recommended_car_park_id": "north-field",
+      "outward_route_id": "north-field-outward",
+      "return_route_id": "north-field-return",
+      "plan_b_summary": "If full, use Central Paid Garage, five minutes on foot.",
+      "summary": "Try North Field free car park first, walk in along the river path, return by the main street."
+    }
+  },
+  "car_parks": [
+    {
+      "id": "north-field",
+      "name": "North Field",
+      "area": "North side, by the river",
+      "nearby_references": ["river bridge", "sports ground"],
+      "type": "free",
+      "coordinates": {"lat": 45.004, "lon": 9.0},
+      "estimated_spaces": 120,
+      "spaces_known": true,
+      "chance_of_space": "Good before 08:30 on weekdays; fills by 09:15 (reports).",
+      "main_warning": "Free bays fill early on school days.",
+      "reliability": "medium",
+      "street_view_date": "not verifiable",
+      "source_ids": ["example-municipality"]
+    },
+    {
+      "id": "central-paid",
+      "name": "Central Paid Garage",
+      "area": "Centre, under the market square",
+      "nearby_references": ["market square", "town hall"],
+      "type": "paid",
+      "coordinates": {"lat": 45.001, "lon": 9.001},
+      "estimated_spaces": null,
+      "spaces_known": false,
+      "main_warning": "Paid at all hours; height limit applies.",
+      "tariff": "Example tariff, verify before use.",
+      "reliability": "low",
+      "source_ids": ["example-operator"]
+    }
+  ],
+  "plan_b": [
+    {
+      "name": "Central Paid Garage",
+      "summary": "Covered paid parking five minutes from the destination.",
+      "cost": "Example tariff, verify before use."
+    }
+  ],
+  "rules": {
+    "restricted_zones": "Example: centre restricted zone on weekday mornings; verify current rules.",
+    "paid_bays": "Example: paid bays in the centre on weekdays; verify current hours and tariff."
+  },
+  "routes": [
+    {
+      "id": "north-field-outward",
+      "car_park_id": "north-field",
+      "direction": "outward",
+      "distance_metres": 550,
+      "walking_minutes": 7,
+      "geometry": "manual_legs_estimated",
+      "geometry_note": "Fictional example: legs are illustrative and must be replaced by routed geometry in a real case.",
+      "included_in_film": true,
+      "legs": [
+        {"label": "North Field exit", "coordinates": {"lat": 45.004, "lon": 9.0}, "kind": "start"},
+        {"label": "River bridge", "coordinates": {"lat": 45.002, "lon": 9.0}, "kind": "landmark"},
+        {"label": "Riverside Library entrance", "coordinates": {"lat": 45.0, "lon": 9.0}, "kind": "arrival"}
+      ]
+    },
+    {
+      "id": "north-field-return",
+      "car_park_id": "north-field",
+      "direction": "return",
+      "distance_metres": 600,
+      "walking_minutes": 8,
+      "geometry": "manual_legs_estimated",
+      "geometry_note": "Fictional example: legs are illustrative and must be replaced by routed geometry in a real case.",
+      "included_in_film": true,
+      "legs": [
+        {"label": "Riverside Library entrance", "coordinates": {"lat": 45.0, "lon": 9.0}, "kind": "start"},
+        {"label": "Main street corner", "coordinates": {"lat": 45.002, "lon": 9.001}, "kind": "turn"},
+        {"label": "North Field entrance", "coordinates": {"lat": 45.004, "lon": 9.0}, "kind": "arrival"}
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "example-municipality",
+      "title": "Example municipality parking page (fictional)",
+      "kind": "official",
+      "reliability": "medium",
+      "consulted_on": "2027-01-04"
+    },
+    {
+      "id": "example-operator",
+      "title": "Example garage operator page (fictional)",
+      "kind": "operator",
+      "reliability": "low",
+      "consulted_on": "2027-01-04"
+    }
+  ]
+}

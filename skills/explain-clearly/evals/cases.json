@@ -1,0 +1,30 @@
+[
+  {
+    "id": "comparison-verdict",
+    "prompt": "Compare a queue and a direct call for my notification service. Which should I use?",
+    "expect": [
+      "one-line answer first",
+      "logic of both sides before technical detail",
+      "concrete example",
+      "verdict with when and why",
+      "decisions that remain the user's, last"
+    ]
+  },
+  {
+    "id": "user-cannot-evaluate",
+    "prompt": "I cannot judge which of these two libraries is better. You decide.",
+    "expect": [
+      "autonomous investigation before recommending",
+      "best, cleanest and most general solution proposed",
+      "evidence and limits stated"
+    ]
+  },
+  {
+    "id": "simple-factual-answer",
+    "prompt": "User asks a simple factual question.",
+    "expect": [
+      "short direct answer",
+      "no full explanation method"
+    ]
+  }
+]

@@ -1,0 +1,39 @@
+{
+  "repositories": [
+    {
+      "id": "example-owner/example-toolkit",
+      "role": "focal",
+      "owner_kind": "theirs"
+    },
+    {
+      "id": "my-owner/my-toolkit",
+      "role": "comparison",
+      "owner_kind": "mine"
+    },
+    {
+      "id": "other-owner/other-toolkit",
+      "role": "comparison",
+      "owner_kind": "theirs"
+    }
+  ],
+  "purpose": "improve my repositories",
+  "proposal_recipients": [
+    "my-owner/my-toolkit"
+  ],
+  "cadence": "daily",
+  "time": "09:00",
+  "timezone": "Your/Timezone",
+  "focus_topics": [
+    "topics you care about"
+  ],
+  "budget": {
+    "per_repository_commits": 50,
+    "issues": "full",
+    "pull_requests": "full"
+  },
+  "delivery": {
+    "chat": "concepts and verdict",
+    "document": "full detail with evidence"
+  },
+  "silent_when_unchanged": true
+}

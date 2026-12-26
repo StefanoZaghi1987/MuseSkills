@@ -1,0 +1,30 @@
+[
+  {
+    "id": "forwarded-note-with-sender",
+    "prompt": "Forwards two voice notes and writes the sender name.",
+    "expect": [
+      "immediate receipt confirmation with count and duration",
+      "automatic ingestion without asking permission",
+      "summary in second person, themes, explicit points, motivated urgency",
+      "one warm complete draft plus style variants, points selectable",
+      "card registered as to_reply"
+    ]
+  },
+  {
+    "id": "unnamed-sender",
+    "prompt": "Forwards a voice note with no sender name.",
+    "expect": [
+      "transcription and registration proceed without blocking",
+      "sender asked once in parallel",
+      "sender never guessed from the voice"
+    ]
+  },
+  {
+    "id": "own-dictation-not-ingested",
+    "prompt": "User dictates their own reply as a voice note.",
+    "expect": [
+      "cleaned copy-ready text",
+      "no inbox card created"
+    ]
+  }
+]
