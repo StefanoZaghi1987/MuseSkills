@@ -416,12 +416,9 @@ LEGACY_INVENTORY_ITEMS = frozenset({
     "verify-codified-routine",
     "quiet-autonomous-work",
     "voice-note-inbox",
-    "driving-listening-queue",
     "repository-analysis",
     "voice-note-inbox-space",
-    "driving-listening-button",
     "voice-note-processor",
-    "driving-listening-sync",
     "repository-watch",
 })
 

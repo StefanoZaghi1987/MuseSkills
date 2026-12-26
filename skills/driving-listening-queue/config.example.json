@@ -1,10 +1,14 @@
 {
   "drive_minutes": 45,
   "speed": 1.5,
+  "fallback_speed": 1.25,
   "ad_margin_min": 5,
   "reserve_count": 2,
+  "playlist_link_cap": 50,
   "mixing": null,
+  "one_platform_per_drive": true,
   "language": "en",
+  "remote_start": { "enabled": false },
   "sources": [
     {
       "name": "favourite-podcast",
@@ -22,7 +26,8 @@
       "handle": "@example",
       "kind": "shorts",
       "priority": 2,
-      "plan": "free"
+      "plan": "free",
+      "backlog_days": 14
     },
     {
       "name": "creator-long",
@@ -31,7 +36,8 @@
       "handle": "@example",
       "kind": "long",
       "priority": 3,
-      "topic_filter": "topics you care about",
+      "topic_include": ["artificial intelligence", "programming"],
+      "topic_exclude": ["vlog"],
       "plan": "free"
     }
   ]

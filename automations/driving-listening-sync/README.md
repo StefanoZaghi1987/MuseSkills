@@ -13,9 +13,9 @@ Optional module of the `driving-listening-queue` skill. A scheduled synchronisat
 ## Recipe
 
 - **Cadence**: daily by default, before the usual departure time; the user chooses.
-- **Work**: fetch every configured source, update candidates, rebuild the queue with the ordering rules, and record a per-source sync report: new items, failures, filtered counts.
+- **Work**: fetch every configured source, update candidates, rebuild the queue with the ordering rules, and record a per-source sync report: new items, failures with both primary and fallback errors, fallback provenance, and filtered counts by kind, language, topic and backlog.
 - **Visibility rule**: the report is kept with the queue, so a source that silently stops delivering new items is visible at the next glance, not discovered on the road.
-- **Silence rule**: no message when nothing changed and no failure occurred. Failures are reported once, with the source named.
+- **Silence rule**: no message when nothing changed and no failure occurred. Failures are reported once, with the source named and both errors declared; a source recovered by fallback is reported as recovered, with dates explicitly absent.
 - **Ledger rule**: synchronisation never marks anything listened. Only the user's report moves markers.
 
 ## Setup choices

@@ -8,7 +8,7 @@ Some items need tools or models outside Muse. Nothing is downloaded silently: ev
 | voice-note-inbox | Whisper model (verification, optional) | Hugging Face, OpenAI Whisper via faster-whisper | MIT for Whisper weights | `scripts/setup.py --whisper` |
 | voice-note-inbox | ffmpeg | ffmpeg.org or your system package manager | LGPL/GPL depending on build | System package, verified by setup |
 | voice-note-inbox | Python libraries sherpa-onnx, faster-whisper, numpy | PyPI | Apache-2.0 / MIT / BSD | `scripts/setup.py` installs into a local environment |
-| driving-listening-queue | Spotify helper binary (optional, only for Spotify sources) | Declared by the user in configuration | Depends on the helper | Manual, declared in configuration |
+| driving-listening-queue | Spotify helper binary, bring your own: not provided by this package (optional, only for Spotify sources) | User-supplied; no origin or licence is claimed by this package | Depends on the helper the user supplies | Manual install by the user; discovery in order: declared `spotify_api_bin`, `SPOTIFY_API_BIN`, then `spotify-api` on PATH; absence is reported plainly and other sources still queue |
 | parking-and-walking-route | Maps and Street View coverage | Google Maps | Google terms | No install; coverage checked per case |
 
 ## Simplified setup cycle
