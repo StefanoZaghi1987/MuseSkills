@@ -130,7 +130,8 @@ Direct, no filler. Concepts and verdict in chat, detail in the Space when it exi
 - short ranking with area, references and walking time;
 - warnings that matter (critical hours, restricted zones, mixed bays) and plan B in one line;
 - declared uncertainties: estimates, old image dates, chance of a space from reports;
-- main sources with consultation date.
+- main sources with consultation date;
+- the Space, when built, presented as the working Space object the user can open from the message, never only named or pointed to by a path; driving-directions links as ready links, not raw coordinates to paste elsewhere.
 
 ## Learning from corrections
 
@@ -147,7 +148,8 @@ Every output delivered under this contract follows this core, whether or not the
 - Language: explicit request first, then local configuration, then the conversation language; ask only when genuinely ambiguous; B2 English, clear correct Italian, plain native wording in any language, with a final pass against calques, distorted terms and inconsistent terminology.
 - Documents: one unwrapped line per paragraph, one top-level heading, at most three heading levels, a map of sections and reading paths above 300 lines, appendices as separate linked files, readable on a phone.
 - Visuals: the smallest representation that makes the point evident — table, tree, flowchart, Mermaid diagram, pseudocode, or HTML where the surface supports it — beside the text it supports, never instead of the explanation.
-- Self-check before delivery: standalone chat, concepts before technique, terms defined at first use, examples present, language and format as above; rewrite what fails instead of sending it.
+- Delivery: every object promised to the user arrives in the native, openable form of its surface, checked before sending — a document or file as a native attachment on its own line, after verifying the file exists; a Space or page as the working Space or page object itself; a ready link verified to resolve; copy-ready text in the message or in its copy control. A raw workspace path, a bare file name or an inline link to a raw path is not delivery: delivery is complete only when the user can open the object, and download it where that makes sense, from the message or surface that promises it.
+- Self-check before delivery: standalone chat, concepts before technique, terms defined at first use, examples present, language and format as above, and every promised object in its native delivery form; rewrite what fails instead of sending it.
 <!-- output-core:end -->
 
 Style calibration: where this tool writes or presents, the user teaches tone, structure and length by examples and corrections; codify them locally and apply them next time.

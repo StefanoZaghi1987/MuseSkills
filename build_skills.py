@@ -305,6 +305,14 @@ def check_output_core(errors: list[str], dirs: list[Path]) -> None:
         return
     core = source_cores[0]
     bullets = [line for line in core.splitlines() if line.startswith("- ")]
+    delivery_line = '- Delivery: every object promised to the user arrives in the native, openable form of its surface, checked before sending — a document or file as a native attachment on its own line, after verifying the file exists; a Space or page as the working Space or page object itself; a ready link verified to resolve; copy-ready text in the message or in its copy control. A raw workspace path, a bare file name or an inline link to a raw path is not delivery: delivery is complete only when the user can open the object, and download it where that makes sense, from the message or surface that promises it.'
+    if delivery_line not in core.splitlines():
+        errors.append(
+            "skills/explain-clearly/SKILL.md: output quality core must "
+            "carry the exact delivery rule line; a core without it "
+            "promises documents it does not deliver"
+        )
+        return
     if "explain-clearly" not in core or len(bullets) < 6 or len(core) < 800:
         errors.append(
             "skills/explain-clearly/SKILL.md: output quality core is too "
@@ -335,6 +343,36 @@ def check_output_core(errors: list[str], dirs: list[Path]) -> None:
                 "prompt block, markers included, so pasting the prompt "
                 "carries it"
             )
+
+
+def check_delivery_surfaces(errors: list[str]) -> None:
+    """Space templates and automation recipes state their delivery form.
+
+    They carry no output core, so without this check their delivery
+    sections could be deleted silently and the promise would return
+    to prose only.
+    """
+    for section in ("spaces", "automations"):
+        base = ROOT / section
+        if not base.is_dir():
+            continue
+        for folder in sorted(p for p in base.iterdir() if p.is_dir()):
+            readme = folder / "README.md"
+            if not readme.is_file():
+                continue
+            text = readme.read_text(encoding="utf-8")
+            rel = readme.relative_to(ROOT).as_posix()
+            if section == "spaces" and "## Delivery" not in text:
+                errors.append(
+                    f"{rel}: Space template must carry a Delivery section "
+                    "stating the built Space is presented as the working "
+                    "object; naming it is not delivery"
+                )
+            if "is not delivery" not in text:
+                errors.append(
+                    f"{rel}: must state its native delivery form and that "
+                    "a raw path, bare name or unverified link is not delivery"
+                )
 
 
 CATALOG_SECTIONS = {
@@ -520,6 +558,7 @@ def main() -> int:
     errors: list[str] = []
     dirs = check_skills(errors)
     check_output_core(errors, dirs)
+    check_delivery_surfaces(errors)
     check_catalog(errors)
     check_json(errors)
     check_personal_data(errors)

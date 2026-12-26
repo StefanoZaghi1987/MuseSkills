@@ -33,6 +33,10 @@ One glanceable answer to "who is waiting for my reply, about what, and how urgen
 - Deletion removes card, transcript and linked audio, and confirms plainly.
 - Mobile first, large tappable controls, no horizontal overflow, captions and summaries never truncated without an expand path.
 
+## Delivery
+
+When the inbox Space is built or updated, it is presented to the user as the working Space object they can open from the message or library surface that promises it, and the builder verifies it opens before reporting it ready. Naming the Space, or pointing at a file path, is not delivery. Anything copy-ready inside it copies exactly what is shown.
+
 ## Data levels
 
 | Field | Class | Without it |

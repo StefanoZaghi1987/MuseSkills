@@ -31,6 +31,7 @@ Every item in this repository follows the same rules:
 | `explain-clearly` | Explains any topic so you truly understand it. Answer first, logics before technique, gradual deep dive, no length cap. Holds the output contract every skill carries as a short identical core | Portable | — |
 | `verify-codified-routine` | Audits a routine or implementation against the rules you stated, proposes before changing, verifies the real output at the end | Portable | — |
 | `quiet-autonomous-work` | Plans approvals and questions up front so background work runs quietly, then reports what it decided on its own | Portable core | — |
+| `repository-analysis` | Analyses one focal repository, optionally comparing it with others, concepts and verdict in chat, evidence in a delivered detail document | Portable core | Repository-watch automation |
 
 Plus three Space templates, three automation recipes (voice-note processor, driving-listening sync, and repository-watch), guides under [docs/](docs/README.md), and the build and validation tooling that protects this repository. The machine-readable catalog for selective install and sync is [catalog.json](catalog.json), checked against the real contents by the validator on every change.
 

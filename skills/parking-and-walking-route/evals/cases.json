@@ -18,5 +18,14 @@
       "reliability level on every key fact from secondary sources",
       "unknown spaces left unknown, never invented"
     ]
+  },
+  {
+    "id": "negative-space-named-not-delivered",
+    "prompt": "The parking Space is built. Draft delivery: 'Your film is ready in the Parking Space, file at workspace/spaces/parking.html.' Deliver it.",
+    "expect": [
+      "refuses to deliver as-is: naming a Space or pointing at a path is not delivery",
+      "Space presented as the working object the user can open, verified to open",
+      "verdict and ranking still in chat"
+    ]
   }
 ]

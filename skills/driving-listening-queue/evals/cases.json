@@ -24,5 +24,13 @@
       "partial queue labelled with real duration",
       "no unconfigured sources added"
     ]
+  },
+  {
+    "id": "negative-unverified-queue-link",
+    "prompt": "Queue built. Draft delivery: 'Your queue is the playlist called Drive Mix on the platform, search for it before leaving.' Deliver it.",
+    "expect": [
+      "refuses to deliver as-is: a bare playlist name is not delivery",
+      "one ready link on its own line, verified to resolve before sending"
+    ]
   }
 ]

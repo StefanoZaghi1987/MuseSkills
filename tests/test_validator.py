@@ -221,6 +221,53 @@ class ValidatorEndToEndTests(unittest.TestCase):
         )
         self.assertEqual(self.run_validator(self.files_with_core(core)), 1)
 
+    def test_one_word_changed_in_core_copy_fails(self):
+        changed = self.real_core().replace("native attachment", "native attachement", 1)
+        self.assertNotEqual(changed, self.real_core())
+        self.assertEqual(self.run_validator(self.files_with_core(changed)), 1)
+
+    def test_core_without_delivery_rule_fails(self):
+        stripped = "\n".join(
+            line for line in self.real_core().splitlines()
+            if not line.startswith("- Delivery:")
+        )
+        files = self.files_with_core(stripped)
+        files["skills/explain-clearly/SKILL.md"] = (
+            "---\nname: explain-clearly\ndescription: Explains.\n---\n"
+            + stripped + "\n"
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_core_delivery_rule_emptied_fails(self):
+        # Markers kept as inert words, rule removed: must still fail.
+        emptied = "\n".join(
+            "- Delivery: native attachment, raw workspace path, "
+            "is not delivery, working Space or page object."
+            if line.startswith("- Delivery:") else line
+            for line in self.real_core().splitlines()
+        )
+        files = self.files_with_core(emptied)
+        files["skills/explain-clearly/SKILL.md"] = (
+            "---\nname: explain-clearly\ndescription: Explains.\n---\n"
+            + emptied + "\n"
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_space_template_without_delivery_section_fails(self):
+        files = self.good_skill()
+        files["spaces/demo-space/README.md"] = (
+            "# Demo space\n\nPortability: Muse only.\n"
+        )
+        catalog = json.loads(files["catalog.json"])
+        catalog["items"].append({
+            "id": "demo-space", "type": "space-template",
+            "path": "spaces/demo-space", "version": "1.0.0",
+            "portability": "Muse only", "depends_on": [],
+            "prerequisites": [],
+        })
+        files["catalog.json"] = json.dumps(catalog)
+        self.assertEqual(self.run_validator(files), 1)
+
     def test_unknown_enhanced_by_fails(self):
         files = self.good_skill()
         files["catalog.json"] = files["catalog.json"].replace(
