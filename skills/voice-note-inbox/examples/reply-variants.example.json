@@ -1,0 +1,95 @@
+{
+  "id": "example-card",
+  "sender": "Alex",
+  "status": "to_reply",
+  "urgency": "medium",
+  "points": [
+    {
+      "id": "p1",
+      "text": "Confirm Saturday lunch",
+      "included": true
+    },
+    {
+      "id": "p2",
+      "text": "Bring the spare keys",
+      "included": true
+    },
+    {
+      "id": "p3",
+      "text": "Mention the train strike",
+      "included": false
+    }
+  ],
+  "reply_variants": [
+    {
+      "style": "warm",
+      "segments": [
+        {
+          "kind": "opening",
+          "text": "Hi Alex, thanks for the voice notes!"
+        },
+        {
+          "kind": "point",
+          "point_id": "p1",
+          "text": "Saturday lunch works for us, see you at one."
+        },
+        {
+          "kind": "point",
+          "point_id": "p2",
+          "text": "I will bring the spare keys with me."
+        },
+        {
+          "kind": "closing",
+          "text": "A warm hug, see you soon!"
+        }
+      ]
+    },
+    {
+      "style": "direct",
+      "segments": [
+        {
+          "kind": "opening",
+          "text": "Hi Alex."
+        },
+        {
+          "kind": "point",
+          "point_id": "p1",
+          "text": "Saturday lunch confirmed, one o'clock."
+        },
+        {
+          "kind": "point",
+          "point_id": "p2",
+          "text": "Spare keys: I will bring them."
+        },
+        {
+          "kind": "closing",
+          "text": "See you Saturday."
+        }
+      ]
+    },
+    {
+      "style": "formal",
+      "segments": [
+        {
+          "kind": "opening",
+          "text": "Hello Alex, thank you for your voice notes."
+        },
+        {
+          "kind": "point",
+          "point_id": "p1",
+          "text": "Saturday lunch is confirmed for one o'clock."
+        },
+        {
+          "kind": "point",
+          "point_id": "p2",
+          "text": "I will bring the spare keys with me."
+        },
+        {
+          "kind": "closing",
+          "text": "Kind regards, and see you on Saturday."
+        }
+      ]
+    }
+  ],
+  "drafts_state": "segmented"
+}

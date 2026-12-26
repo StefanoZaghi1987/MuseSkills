@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "voice-note-inbox sender profile",
+  "description": "One JSON profile per sender, in the profiles folder beside the register. Address precedence for drafts is mechanisable: this profile's form_of_address when declared and not auto, then the configuration, then the conversation's own usage. scripts/inbox.py validate-profile enforces the same rules in code.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "name_used": { "type": "string" },
+    "form_of_address": {
+      "enum": ["informal", "formal", "honorific", "auto", "custom"],
+      "description": "Form used toward this sender in drafts; overrides the configuration."
+    },
+    "form_of_address_custom": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The declared custom form; required when form_of_address is custom."
+    },
+    "register": { "type": "string" },
+    "recurring_topics": { "type": "array", "items": { "type": "string" } },
+    "reply_notes": { "type": "string" },
+    "learned_rules": { "type": "array", "items": { "type": "string" } }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "form_of_address": { "const": "custom" } }, "required": ["form_of_address"] },
+      "then": { "required": ["form_of_address_custom"] }
+    }
+  ]
+}

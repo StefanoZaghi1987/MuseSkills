@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
 """Simplified setup for voice-note-inbox external dependencies.
 
-Declares what is needed, asks before downloading, installs Python libraries
-and transcription models from Hugging Face into the local data folder, then
-verifies with a real check. Run with --check to only report what is missing.
+Declares what is needed and asks before installing anything. It installs
+the Python libraries itself; transcription model weights are downloaded
+manually from their Hugging Face model card (licence checked first),
+guided by the instructions this script prints. ``--check`` verifies
+presence only — ffmpeg on the path, libraries importable, model files
+present and non-empty. It does not prove transcription quality: that
+verification is transcribing a short real sample end to end and showing
+the result. See references/external-tools.md in this skill.
 """
 
 import argparse
@@ -46,7 +51,10 @@ def main():
     args = parser.parse_args()
     missing = check(whisper=args.whisper)
     if not missing:
-        print("voice-note-inbox setup: everything present, verified.")
+        print("voice-note-inbox setup: everything present. Presence is "
+              "verified; transcription quality is not. Transcribe a short "
+              "real sample with scripts/transcribe.py and check the "
+              "result before declaring the skill ready.")
         return 0
     print("Missing external dependencies:")
     for item in missing:
@@ -62,9 +70,11 @@ def main():
     subprocess.run([sys.executable, "-m", "pip", "install", *libraries], check=True)
     os.makedirs(MODELS_DIR, exist_ok=True)
     print(
-        "Libraries installed. Download the Parakeet model from its Hugging Face "
-        f"model card into {MODELS_DIR}, checking its licence first, then rerun "
-        "setup.py --check to verify."
+        "Libraries installed. The model weights are not downloaded by this "
+        "script: download the Parakeet model from its Hugging Face model "
+        f"card into {MODELS_DIR}, checking its licence first, then rerun "
+        "setup.py --check for presence and transcribe a short real sample "
+        "to verify quality."
     )
     return 0
 

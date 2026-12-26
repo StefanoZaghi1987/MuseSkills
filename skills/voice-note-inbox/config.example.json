@@ -1,12 +1,16 @@
 {
-  "language": "en",
+  "form_of_address": "auto",
   "reply_style": {
     "organisation": "one short paragraph per point",
     "warmth": "warm and empathetic, never dry",
-    "emoji": "a few with everyone, more with close family, neutral with friends",
+    "emoji": "as the user configures; preserved on every regeneration",
     "couple_plural": false,
     "sign_off": "a warm closing line"
   },
-  "styles": ["warm", "direct", "formal"],
+  "styles": [
+    "warm",
+    "direct",
+    "formal"
+  ],
   "evening_summary": false
 }

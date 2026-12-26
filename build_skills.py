@@ -94,6 +94,9 @@ def load_denylist() -> list[str]:
     candidates = []
     env = os.environ.get("MUSESKILLS_DENYLIST")
     if env:
+        if not Path(env).is_file():
+            raise SystemExit(
+                f"MUSESKILLS_DENYLIST points to a missing file: {env}")
         candidates.append(Path(env))
     candidates.append(ROOT.parent / "musesskills-local" / "denylist.txt")
     for path in candidates:
@@ -103,9 +106,16 @@ def load_denylist() -> list[str]:
                 line = line.strip()
                 if line and not line.startswith("#"):
                     entries.append(line)
+            if not entries:
+                # A denylist that exists but names nothing (empty, or
+                # comments only) must never pass as a green check: the
+                # personal-data lint would be silently disabled.
+                raise SystemExit(
+                    "Denylist file exists but contains no entries "
+                    "(empty or comments only); refusing to validate "
+                    "with the personal-data check disabled."
+                )
             return entries
-    if env:
-        raise SystemExit(f"MUSESKILLS_DENYLIST points to a missing file: {env}")
     print(
         "Warning: no local denylist found; personal-data check is partial "
         "(email, personal paths and secret shapes only)."
@@ -142,6 +152,20 @@ def iter_text_files() -> list[Path]:
         if path.is_file() and not path.is_symlink():
             files.append(path)
     return files
+
+
+def check_symlinks(errors: list[str]) -> None:
+    """No symlink may hide inside an item: archives refuse them, so
+    --check refuses them too instead of skipping them in the lint."""
+    for path in sorted(ROOT.rglob("*")):
+        rel_parts = path.relative_to(ROOT).parts
+        if (len(rel_parts) > 1 and rel_parts[0] in SKIP_DIRS) or "__pycache__" in rel_parts:
+            continue
+        if path.is_symlink():
+            errors.append(
+                f"{path.relative_to(ROOT)}: symlink inside the repository; "
+                "archives refuse symlinks, so validation does too"
+            )
 
 
 def check_personal_data(errors: list[str]) -> None:
@@ -415,10 +439,7 @@ LEGACY_INVENTORY_ITEMS = frozenset({
     "explain-clearly",
     "verify-codified-routine",
     "quiet-autonomous-work",
-    "voice-note-inbox",
     "repository-analysis",
-    "voice-note-inbox-space",
-    "voice-note-processor",
     "repository-watch",
 })
 
@@ -612,10 +633,16 @@ def check_catalog(errors: list[str]) -> None:
         errors.append("catalog.json: top level must be an object with an items list")
         return
     items = catalog["items"]
-    ids = [item.get("id") for item in items if isinstance(item, dict)]
+    if not items:
+        errors.append("catalog.json: items is empty; a catalog with no "
+                      "items validates nothing")
+        return
+    ids = [item.get("id") for item in items
+           if isinstance(item, dict) and isinstance(item.get("id"), str)]
     if len(ids) != len(set(ids)):
         errors.append("catalog.json: duplicate item ids")
-    paths = [item.get("path") for item in items if isinstance(item, dict)]
+    paths = [item.get("path") for item in items
+             if isinstance(item, dict) and isinstance(item.get("path"), str)]
     if len(paths) != len(set(paths)):
         errors.append("catalog.json: duplicate item paths")
     graph = {item.get("id"): [d for d in item.get("depends_on", []) if isinstance(d, str)]
@@ -762,6 +789,7 @@ def main() -> int:
     check_delivery_surfaces(errors)
     check_generalisation_method(errors, dirs)
     check_catalog(errors)
+    check_symlinks(errors)
     check_json(errors)
     check_personal_data(errors)
 
