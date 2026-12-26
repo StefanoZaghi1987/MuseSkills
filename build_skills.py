@@ -305,6 +305,20 @@ def check_output_core(errors: list[str], dirs: list[Path]) -> None:
         return
     core = source_cores[0]
     bullets = [line for line in core.splitlines() if line.startswith("- ")]
+    delivery_markers = (
+        "native attachment",
+        "raw workspace path",
+        "is not delivery",
+        "working Space or page object",
+    )
+    if any(marker not in core for marker in delivery_markers):
+        errors.append(
+            "skills/explain-clearly/SKILL.md: output quality core must "
+            "carry the delivery rule (native attachment, working Space "
+            "object, raw path is not delivery); a core without it "
+            "promises documents it does not deliver"
+        )
+        return
     if "explain-clearly" not in core or len(bullets) < 6 or len(core) < 800:
         errors.append(
             "skills/explain-clearly/SKILL.md: output quality core is too "

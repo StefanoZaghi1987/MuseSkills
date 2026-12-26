@@ -20,7 +20,7 @@ flowchart TD
 
 The scheduled `repository-watch` automation is only the trigger: cadence, baseline, silence when unchanged, delivery. This skill is the reusable core, on demand or scheduled.
 
-Delivery is two layers under the shared output quality core, and under the full explain-clearly contract when installed: a chat layer understandable on its own, starting from the basics, theme by theme, with no cap on themes or length, and a document layer with the component-by-component deep dive, file evidence, a map above 300 lines and appendices as separate linked files. Language is declared in configuration or follows the conversation. An analysis that fails the quality gate is not complete, and no baseline advances on it.
+Delivery is two layers under the shared output quality core, and under the full explain-clearly contract when installed: a chat layer understandable on its own, starting from the basics, theme by theme, with no cap on themes or length, and a document layer with the component-by-component deep dive, file evidence, a map above 300 lines and appendices as separate linked files. Language is declared in configuration or follows the conversation. The document is delivered as a native attachment the user can open and download from the message, appendices reachable from it. An analysis that fails the quality gate, or whose document is unreachable, is not complete, and no baseline advances on it.
 
 ## Data levels
 

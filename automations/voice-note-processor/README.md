@@ -15,7 +15,7 @@ Optional module of the `voice-note-inbox` skill. A scheduled check that processe
 
 - **Cadence**: every 10 minutes by default; the user chooses the interval at setup.
 - **Work**: look for pending items (forwarded notes not yet ingested, regeneration or cleaning requests from the Space, recorded replies to transcribe). Process each with the skill procedure: transcribe locally, analyse, register, update the Space.
-- **Silence rule**: when nothing is pending, send nothing. When work completes, the card itself is the report; chat delivery follows the skill procedure.
+- **Silence rule**: when nothing is pending, send nothing. When work completes, the card itself is the report; chat delivery follows the skill procedure, with the card and copy-ready drafts in the message and the Space presented as the working object the user can open, never only named.
 - **Failure rule**: a failed item stays visibly pending with its error and a retry action. Never mark processed what did not complete, and never drop an item silently.
 - **Privacy**: contents stay in the inbox register and private Space. The job reads no messaging chats and sends no messages in the user's place.
 

@@ -16,6 +16,10 @@ Optional module of the `driving-listening-queue` skill. One large button, design
 - The button never promises platform control it does not have; manual steps are listed as manual.
 - A stale queue is labelled with its preparation time; regenerating is one tap.
 
+## Delivery
+
+When the built button Space is built or updated, it is presented to the user as the working Space object they can open from the message or library surface that promises it, and the builder verifies it opens before reporting it ready. Naming the Space, or pointing at a file path, is not delivery. Anything copy-ready inside it copies exactly what is shown.
+
 ## Data levels
 
 | Field | Class | Without it |

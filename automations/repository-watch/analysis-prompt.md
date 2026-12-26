@@ -36,7 +36,7 @@ I want to truly understand, not nod along. Start from the basics: what each repo
 - Language: my explicit request first, then my local configuration, then the language I write in; ask only if genuinely ambiguous. B2 English, clear correct Italian, plain native wording in any language, technically correct, never simplified into falsehood. Final pass against calques, distorted terms and inconsistent terminology.
 - Visuals where they make a concept evident: the smallest representation that carries the point — table, tree, flowchart, Mermaid diagram, pseudocode, or HTML where the surface supports it — beside the text it supports, never instead of the explanation.
 - The document carries the complete technical detail, component by component with file evidence, what changed, what deserves my attention, and the decisions. Format: one unwrapped line per paragraph, one top-level heading, at most three heading levels, a map of sections and reading paths above 300 lines, appendices as separate linked files, readable on a phone.
-- Before delivering, check: chat standalone, concepts before technique, terms defined, examples present, language and format as above. Rewrite what fails instead of sending it.
+- Before delivering, check: chat standalone, concepts before technique, terms defined, examples present, language and format as above, and the detail document attached as a native file attachment on its own line after verifying it exists — a raw workspace path or bare file name in chat is not delivery. Rewrite what fails instead of sending it.
 
 RULES
 - Read-only on every repository. Do not modify, commit, or open issues or pull requests, unless I explicitly ask in this request.
@@ -62,7 +62,8 @@ Every output delivered under this contract follows this core, whether or not the
 - Language: explicit request first, then local configuration, then the conversation language; ask only when genuinely ambiguous; B2 English, clear correct Italian, plain native wording in any language, with a final pass against calques, distorted terms and inconsistent terminology.
 - Documents: one unwrapped line per paragraph, one top-level heading, at most three heading levels, a map of sections and reading paths above 300 lines, appendices as separate linked files, readable on a phone.
 - Visuals: the smallest representation that makes the point evident — table, tree, flowchart, Mermaid diagram, pseudocode, or HTML where the surface supports it — beside the text it supports, never instead of the explanation.
-- Self-check before delivery: standalone chat, concepts before technique, terms defined at first use, examples present, language and format as above; rewrite what fails instead of sending it.
+- Delivery: every object promised to the user arrives in the native, openable form of its surface, checked before sending — a document or file as a native attachment on its own line, after verifying the file exists; a Space or page as the working Space or page object itself; a ready link verified to resolve; copy-ready text in the message or in its copy control. A raw workspace path, a bare file name or an inline link to a raw path is not delivery: delivery is complete only when the user can open the object, and download it where that makes sense, from the message or surface that promises it.
+- Self-check before delivery: standalone chat, concepts before technique, terms defined at first use, examples present, language and format as above, and every promised object in its native delivery form; rewrite what fails instead of sending it.
 <!-- output-core:end -->
 ```
 

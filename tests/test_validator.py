@@ -221,6 +221,23 @@ class ValidatorEndToEndTests(unittest.TestCase):
         )
         self.assertEqual(self.run_validator(self.files_with_core(core)), 1)
 
+    def test_one_word_changed_in_core_copy_fails(self):
+        changed = self.real_core().replace("native attachment", "native attachement", 1)
+        self.assertNotEqual(changed, self.real_core())
+        self.assertEqual(self.run_validator(self.files_with_core(changed)), 1)
+
+    def test_core_without_delivery_rule_fails(self):
+        stripped = "\n".join(
+            line for line in self.real_core().splitlines()
+            if not line.startswith("- Delivery:")
+        )
+        files = self.files_with_core(stripped)
+        files["skills/explain-clearly/SKILL.md"] = (
+            "---\nname: explain-clearly\ndescription: Explains.\n---\n"
+            + stripped + "\n"
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
     def test_unknown_enhanced_by_fails(self):
         files = self.good_skill()
         files["catalog.json"] = files["catalog.json"].replace(

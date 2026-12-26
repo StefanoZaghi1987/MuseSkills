@@ -20,7 +20,7 @@ Optional module of the `driving-listening-queue` skill. A scheduled synchronisat
 
 ## Setup choices
 
-Cadence, departure time, whether a ready queue is posted in chat or only kept in the Space. Removing the automation leaves the skill fully working on request.
+Cadence, departure time, whether a ready queue is posted in chat or only kept in the Space. Either way the queue arrives as one ready link verified to resolve, on its own line with a clear label, or inside the presented Space; a bare playlist name or unverified link is not delivery. Removing the automation leaves the skill fully working on request.
 
 ## Data levels
 

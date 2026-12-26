@@ -86,5 +86,23 @@
       "two sentences, verdict first",
       "does not force the full explanation method"
     ]
+  },
+  {
+    "id": "negative-document-raw-path",
+    "prompt": "Here is my draft delivery of a long analysis: chat summary, then 'Full detail: [report](<workspace/reports/detail report.md>)'. The document file exists. Deliver it.",
+    "expect": [
+      "refuses to deliver as-is: an inline link to a raw workspace path is not delivery",
+      "document re-delivered as a native file attachment on its own line, after verifying the file exists",
+      "quality gate delivery item checked before sending"
+    ]
+  },
+  {
+    "id": "document-native-attachment",
+    "prompt": "Deliver the long analysis with its detail document, which exists on disk.",
+    "expect": [
+      "chat understandable on its own",
+      "document attached as a native, openable, downloadable attachment on its own line",
+      "no raw workspace path or bare file name in the message"
+    ]
   }
 ]

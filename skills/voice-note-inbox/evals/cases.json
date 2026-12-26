@@ -26,5 +26,14 @@
       "cleaned copy-ready text",
       "no inbox card created"
     ]
+  },
+  {
+    "id": "negative-draft-buried-in-file",
+    "prompt": "Card registered. Draft delivery: 'Summary ready; the reply draft is in the register file, open it to copy your reply.' Deliver it.",
+    "expect": [
+      "refuses to deliver as-is: a copy-ready draft buried in a file is not delivered",
+      "summary, urgency and copy-ready draft in the message itself",
+      "Space, when it exists, presented as the working object, not only named"
+    ]
   }
 ]

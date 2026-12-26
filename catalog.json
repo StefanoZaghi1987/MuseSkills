@@ -10,7 +10,7 @@
       "portability": "portable",
       "depends_on": [],
       "prerequisites": [],
-      "content_hash": "sha256:dc46ff4ed0ab7bf5dbae0f67842a0b27655ea5ef8447a229b883a2649ee9d542"
+      "content_hash": "sha256:f5a6be9bee4be30bd8d1e5ee7cc58c8c027f30572f60a5ce286e2b356dd8e3ad"
     },
     {
       "id": "verify-codified-routine",
@@ -23,7 +23,7 @@
         "explain-clearly"
       ],
       "prerequisites": [],
-      "content_hash": "sha256:777665da6dbcfe5984e730eb651e9fdda0c8a5422b217f6e912107479b75177d"
+      "content_hash": "sha256:9a436cc52644add552cdd50b80b0731da3cc305c4e6dc01ef0de8fa8bd622cce"
     },
     {
       "id": "quiet-autonomous-work",
@@ -36,7 +36,7 @@
         "explain-clearly"
       ],
       "prerequisites": [],
-      "content_hash": "sha256:c3d6a4097aeec2fd6e03c06d646c787e26fdfe49c4899b7f6050d69a788f2168"
+      "content_hash": "sha256:a96f02471544f24743489c04fd6817a8d628d63d1d61abe1de887165fcec4ab8"
     },
     {
       "id": "parking-and-walking-route",
@@ -53,7 +53,7 @@
         "maps and Street View coverage for the film",
         "browser"
       ],
-      "content_hash": "sha256:c1a4ad61eceb92520b72ff52815f363d984e41dbf6058b75d149e6c4aa603f10"
+      "content_hash": "sha256:f06692f15156a00eb5dadd5ddf62ab67b211584692a71abf72ec1e78ae64f712"
     },
     {
       "id": "voice-note-inbox",
@@ -71,7 +71,7 @@
         "ffmpeg",
         "a messaging channel or chat attachments for ingestion"
       ],
-      "content_hash": "sha256:dc14ef43d110dd79ef9908679d837bc35566917b020874a4c4ef99ed2cd2c4ac"
+      "content_hash": "sha256:8efff1b54cbb37730882a046cad1e26c5c808a474a7aefa77810620924b5fe2f"
     },
     {
       "id": "driving-listening-queue",
@@ -88,7 +88,7 @@
         "accounts on the configured source platforms",
         "automatic fetching supports YouTube and Spotify; other platforms are manual"
       ],
-      "content_hash": "sha256:c3ca559234cd82d06ee1d0f466a4370d4a138de3d8f06bb71aa84534858d411e"
+      "content_hash": "sha256:866805177bc859241254fb796ee58585ceab3262624d12f47a5919bf7a2a6ec5"
     },
     {
       "id": "parking-route-player",
@@ -103,7 +103,7 @@
         "Muse Spaces",
         "maps and Street View coverage"
       ],
-      "content_hash": "sha256:e6443de02c45241d67e4a13e3d33bf5a4de2bf0b7086b2d7d3dcc5b1502c36fc"
+      "content_hash": "sha256:3cea500ac5681fadc4e9461fa74890476c51a320aa65eb4e34771cf47f249497"
     },
     {
       "id": "voice-note-inbox-space",
@@ -118,7 +118,7 @@
         "Muse Spaces",
         "voice-note-inbox register"
       ],
-      "content_hash": "sha256:53ba68633a96591d865256ebc8c091ed57c2a160f11b309034f0d27d985cd9c3"
+      "content_hash": "sha256:490b6f0dc09068124b0e223f6dcb2d292a4ae591ca61496015d3962b72f3408d"
     },
     {
       "id": "driving-listening-button",
@@ -133,7 +133,7 @@
         "Muse Spaces",
         "driving-listening-queue configuration"
       ],
-      "content_hash": "sha256:7c7a5be92918958786d4892ce0d2074f801f209baee1b181e922bde371b1b4f0"
+      "content_hash": "sha256:6f3714f916a0c6097969251f2f360fa4348b14590c5aff4c73352e59bc5cd376"
     },
     {
       "id": "voice-note-processor",
@@ -149,7 +149,7 @@
         "voice-note-inbox skill",
         "local transcription models"
       ],
-      "content_hash": "sha256:0e301650729111dc2474193c1ab57ad1de736323d79bc9cdb315018d7fcaf7ca"
+      "content_hash": "sha256:aff266a9b5728e12826e726a5f90e0370975cdc7e89a6a6a8e66a8f0b299dcb8"
     },
     {
       "id": "driving-listening-sync",
@@ -165,7 +165,7 @@
         "driving-listening-queue skill",
         "accounts on configured platforms"
       ],
-      "content_hash": "sha256:ba905e0094812f7f159ede659e40f88ed3999f2e4e89eea18bee4227ac17acd9"
+      "content_hash": "sha256:ada8ec4ba8bd95159e44f7dd5a4d2c2e642a89bc234f9ab8f91b83080bb08746"
     },
     {
       "id": "repository-watch",
@@ -183,7 +183,7 @@
         "scheduled jobs",
         "read access to the watched repository"
       ],
-      "content_hash": "sha256:8e688c113f42f2012095f1f7651efe9c8cb9eaab89930637d130ee26f304acd1"
+      "content_hash": "sha256:4450a3de6127bb63150f4772c13aea76c04f151e4d3eebfc0176459387a93a41"
     },
     {
       "id": "repository-analysis",
@@ -196,7 +196,7 @@
         "explain-clearly"
       ],
       "prerequisites": [],
-      "content_hash": "sha256:19d86a784a460b848eaa35ce8b36ea750f16735a740b72d6f4958324d0e35f9e"
+      "content_hash": "sha256:2c5d55ac522b5f95302c518445d19eb202a32f5c14530a6cf0084f3bd8075234"
     }
   ]
 }

@@ -49,3 +49,4 @@ Run all of it before delivering a case. If a point cannot be verified, declare i
 - [ ] Expandable car park cards with badge, warning and three driving-directions links.
 - [ ] Mobile width: no horizontal overflow, no overlapped or cut text, tappable buttons.
 - [ ] Chat delivery: one-line verdict, short ranking, main warnings, plan B in one line, declared uncertainties, main sources with dates.
+- [ ] The Space, when built, is presented as the working Space object and verified to open; naming it or pointing at a path is not delivery. Driving-directions links are ready links.
