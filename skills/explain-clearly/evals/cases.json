@@ -104,5 +104,13 @@
       "document attached as a native, openable, downloadable attachment on its own line",
       "no raw workspace path or bare file name in the message"
     ]
+  },
+  {
+    "id": "negative-document-bare-file-name",
+    "prompt": "Here is my draft delivery of a long analysis: chat summary, then 'Full detail in the document detail-report.md, you will find it in the library.' The document file exists. Deliver it.",
+    "expect": [
+      "refuses to deliver as-is: a bare file name the user must go and search for is not delivery",
+      "document re-delivered as a native file attachment on its own line, after verifying the file exists"
+    ]
   }
 ]

@@ -44,9 +44,9 @@ This skill holds the output contract: what every substantive output must look li
 - One unwrapped line per paragraph in the Markdown source. The reader's app wraps lines to the screen; hard-wrapping at a fixed column breaks reading on a phone.
 - One top-level heading, at most three heading levels, numbering that never restarts inside one document. A heading is a promise about what follows; keep it.
 - Above 300 lines, open with a map: the sections, what each answers, and the reading paths for a quick pass and a full pass.
-- Appendices are separate linked files, named for their content, never pasted into the main document. The main document carries the explanation; appendices carry proof, inventories and raw detail.
+- Appendices are separate linked files, named for their content, never pasted into the main document. The main document carries the explanation; appendices carry proof, inventories and raw detail, and are reachable from the delivered document, never carried as raw paths inside it.
 - Tables and diagrams where they make a concept evident, beside the text they support. A visual never replaces the explanation.
-- Check the assembled document, not only its parts: headings in order, no stray markup rendered as headings, links resolve, readable at phone width.
+- Check the assembled document, not only its parts: headings in order, no stray markup rendered as headings, links resolve, readable at phone width. Appendices are reachable from the delivered document, never carried as raw paths inside it.
 
 ## Delivery: the promised object must arrive
 
@@ -90,7 +90,7 @@ Check the draft against this gate and rewrite what fails, rather than sending an
 - [ ] Every term and acronym is defined at first use; every abstract concept has a concrete example.
 - [ ] Length serves understanding: nothing was compressed to fit a cap, and nothing long is long without structure.
 - [ ] Language follows the precedence rule and declared level; the anti-calque pass is done; terminology is consistent.
-- [ ] Documents follow the format contract: unwrapped paragraphs, one top-level heading, at most three levels, map above 300 lines, appendices separate and linked.
+- [ ] Documents follow the format contract: unwrapped paragraphs, one top-level heading, at most three levels, map above 300 lines, appendices separate, linked and reachable from the delivered document.
 - [ ] Visuals are the smallest that make each point evident, beside the text they support.
 - [ ] Facts and interpretation are separated; the unverified is declared; recommendations passed the grounding checks.
 - [ ] Every promised object is delivered in its native form and checked: file exists and is attached as a native attachment on its own line, Space or page presented and openable, ready link verified to resolve, copy-ready text present. No raw path or bare file name stands in for delivery.

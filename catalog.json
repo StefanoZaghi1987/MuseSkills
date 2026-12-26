@@ -10,7 +10,7 @@
       "portability": "portable",
       "depends_on": [],
       "prerequisites": [],
-      "content_hash": "sha256:f5a6be9bee4be30bd8d1e5ee7cc58c8c027f30572f60a5ce286e2b356dd8e3ad"
+      "content_hash": "sha256:95f5c7e6ea9066e2b0709696d2e9f927cc858fb7cd1db48323bcc97af814a108"
     },
     {
       "id": "verify-codified-routine",
@@ -103,7 +103,7 @@
         "Muse Spaces",
         "maps and Street View coverage"
       ],
-      "content_hash": "sha256:3cea500ac5681fadc4e9461fa74890476c51a320aa65eb4e34771cf47f249497"
+      "content_hash": "sha256:ef86f833015c5f7daef0d8ae7678a62a6208b6ae5c56198273b077ad9f3cbfd3"
     },
     {
       "id": "voice-note-inbox-space",
@@ -118,7 +118,7 @@
         "Muse Spaces",
         "voice-note-inbox register"
       ],
-      "content_hash": "sha256:490b6f0dc09068124b0e223f6dcb2d292a4ae591ca61496015d3962b72f3408d"
+      "content_hash": "sha256:26406c7ad46133adf037872395199dfa89cad118441f086b5f34fcc2a6b17129"
     },
     {
       "id": "driving-listening-button",
@@ -133,7 +133,7 @@
         "Muse Spaces",
         "driving-listening-queue configuration"
       ],
-      "content_hash": "sha256:6f3714f916a0c6097969251f2f360fa4348b14590c5aff4c73352e59bc5cd376"
+      "content_hash": "sha256:0e3f434fbeb9532561c8749f6306c372e78f162f40649a39c4991bf4dfd8ba1e"
     },
     {
       "id": "voice-note-processor",
@@ -149,7 +149,7 @@
         "voice-note-inbox skill",
         "local transcription models"
       ],
-      "content_hash": "sha256:aff266a9b5728e12826e726a5f90e0370975cdc7e89a6a6a8e66a8f0b299dcb8"
+      "content_hash": "sha256:8b98a1783c93693ae62b3048d0914711fdaa2cdeed963cd893422caaafa2f9e6"
     },
     {
       "id": "driving-listening-sync",
