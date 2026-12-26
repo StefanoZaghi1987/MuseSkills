@@ -22,7 +22,7 @@ Not every change carries a release. A change that touches catalog items, the val
 
 - [ ] The branch starts from an up-to-date `master`; one coherent change per branch.
 - [ ] `.github/workflows/validate.yml` and `release.yml` exist on the branch, with triggers and permissions matching the Validation section below. If they are missing from `master`, restoring them is part of this change, not a later chore: documentation that claims CI runs is false while the files are absent. Their presence on `master` is then verified immediately after the merge, before any tag.
-- [ ] The pull request carries the completed template checklist and the fresh-eyes review outcome, with every blocking finding either fixed and re-verified or explicitly accepted by the maintainer in the pull request. A negative review attached and ignored does not pass.
+- [ ] The pull request carries the completed template checklist and the double review outcome — fresh-eyes, and for a generalisation also equivalence review with inventory counts (zero unclassified), executed equivalence evals or approved waivers, and the recreation-from-zero outcome per golden case — with every blocking finding either fixed and re-verified or explicitly accepted by the maintainer in the pull request. A negative review attached and ignored does not pass.
 - [ ] The validation workflow is green on the pull request itself, not only locally. Local green with no CI run is declared as such in the pull request, never presented as CI green.
 - [ ] Version decision made and written in the pull request: semantic versioning on the package, a minor bump for a new contract or capability, a patch for fixes only, a major for a breaking change. Every catalog item whose files changed since the last release moves to the new version; an unchanged item keeps its version, because the content hash is what sync compares and a version that moves without a content change teaches users to ignore versions.
 - [ ] `catalog.json` carries the new package version and item versions, with content hashes refreshed so the validator passes; the README status line and every other place that declares a version or a release state say the new truth.
@@ -53,9 +53,62 @@ python3 build_skills.py --check
 python3 -m unittest discover -s tests
 ```
 
-The build fails on malformed skill folders, invalid bundled JSON, personal-data patterns, secret-shaped strings, and Muse capabilities that are not declared in a skill's portability label and prerequisites. See `build_skills.py` for the exact rules.
+The build fails on malformed skill folders, invalid bundled JSON, personal-data patterns, secret-shaped strings, Muse capabilities that are not declared in a skill's portability label and prerequisites, a catalog that disagrees with the real contents, a broken output quality core, and a generalisation method that is not codified where it must live (method section, pull request gate, provenance inventory per catalog item). See `build_skills.py` for the exact rules.
 
-## Generalisation and anonymisation checklist
+## Generalisation: classified loss inventory, equivalence, recreation
+
+Generalising a local instance into this catalog once lost or weakened, by the analysis that prompted this method, about 45 general logics that were valid for every user: they should have been anonymised and generalised, not dropped. The cause was method, not care. Fidelity to the source was never a completion criterion. Fresh-eyes review cannot notice an absence against a source it never saw. A parity hash downstream certifies the loss instead of detecting it. The rules below close that hole. They apply to every generalisation and to every recovery of a generalisation, and their completion criteria are checkable, not aspirational.
+
+### The classified loss inventory (mandatory, before the pull request)
+
+Every element of the local source — each logic, field, check, display rule, default and behaviour — is one inventory unit, classified in exactly one class:
+
+- **Preserved**: the logic lives in the released version, with a pointer to the released section, field or check that carries it. A pointer that does not resolve is not preserved.
+- **General logic lost by error**: valid for everyone; it is recovered, anonymised and generalised, never dropped. A generalisation does not close while a unit sits in this class: it is either recovered (and moves to preserved) or reclassified below with the maintainer's explicit approval recorded.
+- **Personal or platform, correctly excluded**: personal configuration, data, style, registration metadata and instance-specific naming. The system is generalised; the values stay local.
+- **Deliberate simplification, approved trade-off**: including a weakened logic or a changed default. The trade-off and the maintainer's approval are stated; silence is not approval.
+- **Obsolete or wrong, correctly dropped**: the local element was a defect or has been superseded, and the released behaviour is the same or stricter.
+
+The complete inventory is private, kept next to the local denylist and never published, because it names the local instance. The public record is an anonymous summary in the item's provenance note: counts per class, the abandoned items named in general terms, and the recreation outcome. The validator enforces the summary's structure; the equivalence reviewer enforces its truth.
+
+**Completion criterion: zero unclassified units.** Every preserved logic points to an existing released section, every abandonment is approved, and at realignment no loss appears outside the inventory.
+
+### Equivalence evals, derived from the source
+
+Before generalising, derive evals from the local behaviour — the defects the local validator rejected, the display rules the local template enforced, the defaults the local instance relied on — anonymised with fictional data. Run them against the released version and record the outcome in the pull request. An eval written from the released behaviour certifies whatever survived, including a loss; an eval derived from the source is the one that can fail. Every equivalence has an executed eval or an explicit waiver with a reason, approved by the maintainer.
+
+### Double review gate
+
+Two reviews, both with blocking findings, neither substituting for the other:
+
+1. **Fresh-eyes review** of the released version: a reviewer without the author's context tries to refute what is there — correctness, readability, architecture, security, performance.
+2. **Equivalence review**: a reviewer who sees the local source, the classified inventory and the released version checks that the enumeration is complete, every classification is honest, every preserved pointer resolves, and no general logic is missing. Fresh eyes cannot do this; equivalence cannot replace fresh eyes.
+
+### Recreation from zero in one shot (the closing gate)
+
+The heaviest proof, and the final equivalence test: installing only the released version plus the declared personal configuration, in a clean environment with no access to the local instance, must recreate the tool with all the local instance's functionality, the same or better.
+
+- Golden cases derived from local behaviour, anonymised (fictional data, no personal traces), covering the functionality the local instance actually exercises — including the defects it rejected.
+- The recreation runs from the released version plus declared personal configuration only; the local instance is not consulted during the run.
+- The outcome is recorded pass or fail per golden case, in the pull request and in the provenance summary.
+- The generalisation is not closed until the recreation passes. A failing golden case is either a general logic to restore, a declared trade-off with maintainer approval, or a defect in the golden case, stated explicitly.
+
+The inventory classifies what the source contained; recreation tests whether the released version plus configuration is sufficient to rebuild the tool on the golden cases derived from local behaviour. Neither check alone proves that no absence exists anywhere: an inventory can miss an unenumerated unit, and finite golden cases only cover what they exercise. Used together with equivalence review, they make a silent loss much harder to ship, and recreation remains the closing gate because it is the only one that runs the released version as a stranger would install it.
+
+```mermaid
+flowchart TD
+    A[Local source] --> B[Classified loss inventory: zero unclassified]
+    B --> C[Generalise: recover general logics, exclude personal]
+    C --> D[Equivalence evals from the source, executed]
+    D --> E[Fresh-eyes review]
+    D --> F[Equivalence review: source, inventory, released]
+    E --> G[Recreation from zero: released plus declared config]
+    F --> G
+    G -- golden case fails --> C
+    G -- all pass --> H[Pull request with counts and outcomes]
+```
+
+### Anonymisation checklist
 
 Before opening a pull request, check every changed file:
 
@@ -65,7 +118,7 @@ Before opening a pull request, check every changed file:
 - [ ] Configuration is editable by the user at any time. The system is general; no personal list is hard-coded.
 - [ ] The portability label is honest and the prerequisites are declared.
 - [ ] Optional modules (Space, automation) can be removed without breaking the skill core.
-- [ ] The human README, the catalog table and the provenance note are updated.
+- [ ] The human README, the catalog table and the provenance note — including the anonymous inventory summary — are updated.
 - [ ] Validation and tests pass locally.
 
 ## Documentation standard
@@ -82,7 +135,7 @@ This repository follows the maintainer's general workflow, documented in full in
 2. **Specification** of what will exist, reviewed and approved before implementation. Small, elementary changes may skip the written specification; nothing else does.
 3. **Implementation plan**: phases, branches, verification steps and human gates, approved before code.
 4. **Implementation** on a feature branch, one coherent change at a time.
-5. **Review with fresh eyes**: a reviewer who does not share the author's context, across correctness, readability, architecture, security and performance. For a full pre-release audit, adversarial review: reviewers try to disprove, findings count only when reproduced.
+5. **Double review gate**: fresh-eyes review by a reviewer who does not share the author's context, across correctness, readability, architecture, security and performance; plus, for every generalisation, equivalence review against the local source and its classified loss inventory, closing with recreation from zero in one shot (see the generalisation section). For a full pre-release audit, adversarial review: reviewers try to disprove, findings count only when reproduced.
 6. **Human gates**: specification, plan, every pull request, release and any external sharing need the maintainer's explicit approval.
 
 Skills and agent-facing documents are written to be predictable for the agent that consumes them: sharp context pointers (the description decides when a skill fires), progressive disclosure (steps in the file, reference behind pointers), co-located concepts, and completion criteria an agent can check. The full writing method lives with the maintainer's skill fleet in ClaudeHarness; this repository applies it, it does not duplicate it.

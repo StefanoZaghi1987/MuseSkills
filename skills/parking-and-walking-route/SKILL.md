@@ -9,7 +9,7 @@ Answer one request in one go: "I need to go to a place, where do I park and how 
 
 Support files in this folder:
 
-- `references/case-schema.json` — data schema for one case: destination, car parks, plan B, rules, walking routes with legs, sources.
+- `references/case-schema.json` — data schema (version 1.1) for one case: destination, car parks, typed plan B, rules with free notes, walking routes with captioned legs, sources. New fields are optional, so older case files keep working.
 - `references/qa-checklist.md` — pre-delivery checklist, always run it.
 - `examples/example-case.json` — a filled fictional example that matches the schema.
 - `scripts/validate_case.py` — lightweight validator for a case file.
@@ -72,8 +72,9 @@ Outside the country whose rules you know, adapt sources and rules to the place: 
 - Ranking criteria, in practical order: chance of a space at arrival time, walking time, driving convenience from the arrival side, cost, route safety and lighting, ease of orientation.
 - **Practical verdict for the specific day**: which car park to try first that day at that hour, which route out and which back, and what to do if it is full, plan B in one line.
 - Every car park carries:
-  - **area plus concrete nearby references** (landmark, hospital, known building, supermarket, large roundabout, station), so both locals and strangers understand where it is;
-  - estimated spaces, type (free, mixed, paid), walking distance and time as **declared estimates**;
+  - **area plus at least two concrete nearby references** (landmark, hospital, known building, supermarket, large roundabout, station), so both locals and strangers understand where it is;
+  - estimated spaces, type (free, mixed, paid), walking distance and time as **declared estimates** — distance as an **interval** (`walking_distance_metres: [min, max]`) when it is uncertain, never a false precise figure;
+  - structured notes where they matter: `details`, `spaces_note`, `reliability_note` (why reliability is high, medium or low) and what Street View shows;
   - the **main warning** in one line, for example "free bays fill early" or "entrance from the side street";
   - **driving directions links** to the car park coordinates:
     - Google Maps: `https://www.google.com/maps/dir/?api=1&destination=LAT,LON&travelmode=driving`
@@ -98,11 +99,11 @@ Never present estimated geometry as verified, on the page or in chat.
 
 **Walking time model.** Do not use routing-engine walking times; they assume near-cycling speed. Distance comes from routing or manual legs, time from this model:
 
-- **About 75 metres per minute on the flat** (4.5 km/h): time = distance / 75.
+- **About 75 metres per minute on the flat** (4.5 km/h) by default: time = distance / 75. The speed is configurable end to end: `walking_speed_m_per_min` in the user's configuration is copied into the case as `case.walking_speed_m_per_min` when the case is built, and the validator checks times against that value, not against a fixed 75.
 - Declared corrections for steep climbs or descents, cobbles, steps, unpaved stretches: add minutes and say so in the route note.
 - Round to the minute, always with "about": 550 m is about 7 minutes, 860 m is about 12 minutes.
 
-## 6. Guided film, non-negotiable rules
+## 6. Guided film, non-negotiable rules when the film is built
 
 The full specification is the Space template. In short, because these rules cost real iterations:
 
@@ -111,14 +112,14 @@ The full specification is the Space template. In short, because these rules cost
 - **Street View anchored to the walking direction**: still, facing ahead, with "We go toward X"; a compass with a fixed red needle on the walking direction, the current view cone and true north.
 - **360-degree turns only** at start, arrival and real landmarks: 22.5-degree steps in one direction, continuous monotonic angle, clear start and end signals, final still facing ahead.
 - Normal turns: left, centre, right, centre. Straight stretches: a short glance centred on the walking direction, 0 / -35 / 0 / +35 / 0 degrees.
-- **Essential captions** (where you are, next leg, direction) **never truncated**: short text at the source, at most two wrapping lines, tappable for the full text with distances and capture date.
+- **Essential captions** (where you are, next leg, direction) **never truncated**: one `caption` per leg, **at most 90 characters** (the validator rejects longer), at most two wrapping lines, tappable for the full text with distances and capture date. Legs carry a `kind` — start, turn, landmark, crossing, **ordinary**, arrival — and routes a short `name` and `letter` for the selector.
 - **Contextual controls** per phase, secondary controls in one panel, fullscreen portrait and landscape with thin overlays, exit without losing scene, direction or speed.
 
 ## 7. Data and build
 
 1. **Live visual check first** (browser on maps and Street View), before filling the case: capture dates, bay colours, real entrances, car park existence and surface. Record the outcome in the case. If the browser is unavailable or the check fails, write "not verified" in the case and on the page. Never invent a date or a bay colour.
-2. Fill the case JSON against `references/case-schema.json`. Destination opening hours and phone in their dedicated fields, conflicting sources listed per source. Unknown spaces as `estimated_spaces: null` plus `spaces_known: false`, never invented numbers.
-3. Validate with `python3 scripts/validate_case.py <case.json>` and fix until it passes.
+2. Fill the case JSON against `references/case-schema.json`, declaring `schema_version: "1.1"`. Destination opening hours and phones in their dedicated fields, conflicting sources listed per source with a discrepancy note and days to verify. Plan B entries are typed (paid, permit, shuttle, public transport, other) with coordinates and sources where they have a place. Unknown spaces as `estimated_spaces: null` plus `spaces_known: false`, never invented numbers.
+3. Validate with `python3 scripts/validate_case.py <case.json>` and fix until it passes with **zero errors**. Warnings are counted separately and do not fail the case, but each one is either fixed or declared: placeholder `0,0` coordinates, empty required fields, a caption over 90 characters, a single nearby reference, malformed phones or hours, an unknown reliability value and outward-only routes are errors, not warnings.
 4. If the user wants the Space module, build it from the template specification plus the case file: only the data changes, not the logic. Without the module, deliver the same verdict, ranking and routes in chat with map links.
 5. Run `references/qa-checklist.md` before delivering. Declare honestly what could not be verified.
 
@@ -129,7 +130,7 @@ Direct, no filler. Concepts and verdict in chat, detail in the Space when it exi
 - verdict in one line: where to park that day, route out and back;
 - short ranking with area, references and walking time;
 - warnings that matter (critical hours, restricted zones, mixed bays) and plan B in one line;
-- declared uncertainties: estimates, old image dates, chance of a space from reports;
+- declared uncertainties: estimates and distance intervals, old image dates, chance of a space from reports, **medium or low reliability with its reason**, and **conflicting destination hours with the days to verify and the phone number**;
 - main sources with consultation date;
 - the Space, when built, presented as the working Space object the user can open from the message, never only named or pointed to by a path; driving-directions links as ready links, not raw coordinates to paste elsewhere.
 

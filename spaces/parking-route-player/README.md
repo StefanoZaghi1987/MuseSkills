@@ -16,11 +16,11 @@ Honest note: this is a specification for the builder, not extracted player code.
 
 Mobile first, contained width on desktop, no horizontal overflow, large tappable buttons.
 
-1. **First screen: practical verdict.** Where to park on the specific day, recommended route out and back, walking time and distance, main warning, plan B in one line. A clear "Watch the film" button selects the recommended route, scrolls to the player and **stays paused**.
+1. **First screen: practical verdict.** Where to park on the specific day, recommended route out and back, walking time and distance, main warning, plan B in one line. When destination opening hours conflict between sources, the verdict carries a visible warning naming the days to verify and the destination phone number; uncertainty is shown where the decision is made, not buried in a sources section. A clear "Watch the film" button selects the recommended route, scrolls to the player and **stays paused**.
 2. **Sticky navigation bar**: Verdict / Film / Car parks / Plan B. Labels never cut; it must not cover the player in fullscreen.
-3. **Film.** Route selector grouped by starting car park, not a flat list. Outward/Return switch. Player with contextual controls below.
-4. **Car parks: expandable cards in ranking order.** Closed: name, area, nearby references, spaces (or "spaces not known", never an invented number), walking distance and time, free/mixed/paid badge, main warning. Open: details, entrances, chance of a space, Street View date, three driving-directions buttons (Google Maps, Apple Maps, Waze), "Watch route" button that selects the film and scrolls to the player **without autoplay**. First card open by default, the rest closed. Estimated geometry carries a visible "estimated geometry, verify on site" note; routes excluded from the film have no film button.
-5. **Final expandable sections**: "If it is full / plan B", "Rules: restricted zones and paid bays", "Sources and image dates". Closed by default; critical warnings already sit in the verdict.
+3. **Film.** Route selector grouped by starting car park, not a flat list, each route labelled with its `letter` and short `name` when the case provides them. Outward/Return switch. Player with contextual controls below.
+4. **Car parks: expandable cards in ranking order.** Closed: name, area, at least two nearby references, spaces (or "spaces not known", never an invented number), walking distance (as an interval when the case gives one) and time, free/mixed/paid badge, main warning. Open: details, entrances, chance of a space, Street View date and what it shows, and — when reliability is **medium or low** — a visible provenance note (`reliability_note`) saying where the key fact comes from and why it is not certain, three driving-directions buttons (Google Maps, Apple Maps, Waze), "Watch route" button that selects the film and scrolls to the player **without autoplay**. First card open by default, the rest closed. Estimated geometry carries a visible "estimated geometry, verify on site" note; routes excluded from the film have no film button.
+5. **Final expandable sections**: "If it is full / plan B" (typed entries — paid, permit, shuttle, public transport — with cost, coordinates and sources where present), "Rules: restricted zones and paid bays" plus the free rule notes, "Sources and image dates". Closed by default; critical warnings already sit in the verdict.
 6. **Accordions**: short title plus subtitle on the left, chevron in a fixed right column, never under the text. Every fact in one place; internal links instead of repetition.
 
 ## Film player
@@ -57,7 +57,7 @@ On load, route change, direction change and "Watch" buttons: paused on the first
 
 ### Captions
 
-- Essential captions (where you are, next leg, direction) **never truncated with ellipsis**, in any layout: short text at the source, at most about 90 characters, at most two wrapping lines.
+- Essential captions (where you are, next leg, direction) **never truncated with ellipsis**, in any layout: the leg `caption` from the case file, at most 90 characters enforced by the validator, at most two wrapping lines.
 - Tappable caption: compact panel with full text (leg, direction, estimated distance, note, Street View capture date), closable with one tap, also in fullscreen, without covering the whole scene.
 - In fullscreen, captions are as readable as outside or more, never more cut.
 
@@ -91,7 +91,8 @@ On load, route change, direction change and "Watch" buttons: paused on the first
 - Area plus nearby references on every card, even closed.
 - Restricted-zone and paid-bay rules with hours and holidays; plan B with costs.
 - Sources with consultation date; Street View capture dates for car parks and main stretches, with a warning when old.
-- Distance and time estimates declared as estimates.
+- Distance and time estimates declared as estimates, uncertain distances shown as intervals.
+- Medium or low reliability shows its provenance note; conflicting destination hours show the verdict warning with days to verify and phone.
 
 ## Delivery
 

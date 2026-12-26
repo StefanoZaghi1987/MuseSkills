@@ -1,13 +1,39 @@
 {
+  "schema_version": "1.1",
   "case": {
     "title": "Fictional example: Riverside Library, Example Town",
     "request_date": "2027-01-04",
     "destination": {
       "name": "Riverside Library",
       "address": "1 Example Street, Example Town",
-      "coordinates": {"lat": 45.0, "lon": 9.0},
+      "coordinates": {
+        "lat": 45.0,
+        "lon": 9.0
+      },
       "notes": "Fictional example data. Coordinates and facts are illustrative, not verified.",
-      "street_view_date": "not verifiable"
+      "street_view_date": "not verifiable",
+      "phones": [
+        "+00 000 000 0000"
+      ],
+      "opening_hours": {
+        "per_source": [
+          {
+            "source": "Example library website (fictional)",
+            "source_id": "example-municipality",
+            "hours": "Mon-Fri 09:00-18:00"
+          },
+          {
+            "source": "Example town guide (fictional)",
+            "source_id": "example-operator",
+            "hours": "Mon-Fri 09:00-17:00, Sat 09:00-12:00"
+          }
+        ],
+        "discrepancy_note": "Fictional conflict: closing time differs by source. Morning opening at 09:00 is certain in both; verify Friday afternoon and Saturday by phone.",
+        "days_to_verify": [
+          "Friday afternoon",
+          "Saturday"
+        ]
+      }
     },
     "context": {
       "day": "Monday 4 January 2027",
@@ -23,49 +49,107 @@
       "return_route_id": "north-field-return",
       "plan_b_summary": "If full, use Central Paid Garage, five minutes on foot.",
       "summary": "Try North Field free car park first, walk in along the river path, return by the main street."
-    }
+    },
+    "walking_speed_m_per_min": 75
   },
   "car_parks": [
     {
       "id": "north-field",
       "name": "North Field",
       "area": "North side, by the river",
-      "nearby_references": ["river bridge", "sports ground"],
+      "nearby_references": [
+        "river bridge",
+        "sports ground"
+      ],
       "type": "free",
-      "coordinates": {"lat": 45.004, "lon": 9.0},
+      "coordinates": {
+        "lat": 45.004,
+        "lon": 9.0
+      },
       "estimated_spaces": 120,
       "spaces_known": true,
       "chance_of_space": "Good before 08:30 on weekdays; fills by 09:15 (reports).",
       "main_warning": "Free bays fill early on school days.",
       "reliability": "medium",
       "street_view_date": "not verifiable",
-      "source_ids": ["example-municipality"]
+      "source_ids": [
+        "example-municipality"
+      ],
+      "walking_distance_metres": [
+        500,
+        600
+      ],
+      "walking_minutes": 7,
+      "details": "Fictional: gravel surface, marked white bays, no height limit.",
+      "spaces_note": "Fictional capacity from the example municipality page.",
+      "reliability_note": "Medium: free status from one official page, not yet cross-checked on site.",
+      "street_view": {
+        "capture_date": "not verifiable",
+        "note": "Fictional example: bay colours not verified."
+      }
     },
     {
       "id": "central-paid",
       "name": "Central Paid Garage",
       "area": "Centre, under the market square",
-      "nearby_references": ["market square", "town hall"],
+      "nearby_references": [
+        "market square",
+        "town hall"
+      ],
       "type": "paid",
-      "coordinates": {"lat": 45.001, "lon": 9.001},
+      "coordinates": {
+        "lat": 45.001,
+        "lon": 9.001
+      },
       "estimated_spaces": null,
       "spaces_known": false,
       "main_warning": "Paid at all hours; height limit applies.",
       "tariff": "Example tariff, verify before use.",
       "reliability": "low",
-      "source_ids": ["example-operator"]
+      "source_ids": [
+        "example-operator"
+      ],
+      "walking_distance_metres": 350,
+      "walking_minutes": 5,
+      "details": "Fictional: covered garage under the square.",
+      "spaces_note": "Spaces not known; no number invented.",
+      "reliability_note": "Low: tariff and hours from one operator page only."
     }
   ],
   "plan_b": [
     {
+      "id": "central-paid-garage",
+      "type": "paid",
       "name": "Central Paid Garage",
       "summary": "Covered paid parking five minutes from the destination.",
-      "cost": "Example tariff, verify before use."
+      "cost": "Example tariff, verify before use.",
+      "coordinates": {
+        "lat": 45.001,
+        "lon": 9.001
+      },
+      "reliability": "low",
+      "source_ids": [
+        "example-operator"
+      ]
+    },
+    {
+      "id": "station-shuttle",
+      "type": "shuttle",
+      "name": "Station shuttle (fictional)",
+      "summary": "Example shuttle from the station forecourt to the library corner.",
+      "cost": "Example fare, verify before use.",
+      "reliability": "low",
+      "source_ids": [
+        "example-operator"
+      ]
     }
   ],
   "rules": {
     "restricted_zones": "Example: centre restricted zone on weekday mornings; verify current rules.",
-    "paid_bays": "Example: paid bays in the centre on weekdays; verify current hours and tariff."
+    "paid_bays": "Example: paid bays in the centre on weekdays; verify current hours and tariff.",
+    "notes": [
+      "Fictional note: market day moves the paid bays; verify the current rule before a market day."
+    ]
   },
   "routes": [
     {
@@ -78,10 +162,36 @@
       "geometry_note": "Fictional example: legs are illustrative and must be replaced by routed geometry in a real case.",
       "included_in_film": true,
       "legs": [
-        {"label": "North Field exit", "coordinates": {"lat": 45.004, "lon": 9.0}, "kind": "start"},
-        {"label": "River bridge", "coordinates": {"lat": 45.002, "lon": 9.0}, "kind": "landmark"},
-        {"label": "Riverside Library entrance", "coordinates": {"lat": 45.0, "lon": 9.0}, "kind": "arrival"}
-      ]
+        {
+          "label": "North Field exit",
+          "coordinates": {
+            "lat": 45.004,
+            "lon": 9.0
+          },
+          "kind": "start",
+          "caption": "Leave North Field toward the river bridge"
+        },
+        {
+          "label": "River bridge",
+          "coordinates": {
+            "lat": 45.002,
+            "lon": 9.0
+          },
+          "kind": "landmark",
+          "caption": "Cross the bridge, library ahead on the left"
+        },
+        {
+          "label": "Riverside Library entrance",
+          "coordinates": {
+            "lat": 45.0,
+            "lon": 9.0
+          },
+          "kind": "arrival",
+          "caption": "Arrive at the library entrance"
+        }
+      ],
+      "letter": "A",
+      "name": "River path to the library"
     },
     {
       "id": "north-field-return",
@@ -93,10 +203,36 @@
       "geometry_note": "Fictional example: legs are illustrative and must be replaced by routed geometry in a real case.",
       "included_in_film": true,
       "legs": [
-        {"label": "Riverside Library entrance", "coordinates": {"lat": 45.0, "lon": 9.0}, "kind": "start"},
-        {"label": "Main street corner", "coordinates": {"lat": 45.002, "lon": 9.001}, "kind": "turn"},
-        {"label": "North Field entrance", "coordinates": {"lat": 45.004, "lon": 9.0}, "kind": "arrival"}
-      ]
+        {
+          "label": "Riverside Library entrance",
+          "coordinates": {
+            "lat": 45.0,
+            "lon": 9.0
+          },
+          "kind": "start",
+          "caption": "Leave the library toward the main street"
+        },
+        {
+          "label": "Main street corner",
+          "coordinates": {
+            "lat": 45.002,
+            "lon": 9.001
+          },
+          "kind": "turn",
+          "caption": "Turn at the main street corner, bridge ahead"
+        },
+        {
+          "label": "North Field entrance",
+          "coordinates": {
+            "lat": 45.004,
+            "lon": 9.0
+          },
+          "kind": "arrival",
+          "caption": "Arrive back at North Field entrance"
+        }
+      ],
+      "letter": "A",
+      "name": "Main street back to North Field"
     }
   ],
   "sources": [

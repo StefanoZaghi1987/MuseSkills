@@ -7,7 +7,7 @@
 
 A *skill* is a folder of instructions that teaches Muse a repeatable procedure. The folder always contains a file called `SKILL.md`. A *Space template* is the empty design of a small web page Muse can build for you, such as a register or a one-button queue. An *automation recipe* describes scheduled background work. Space templates and automations are always optional modules: every skill works on its own in chat first.
 
-> Status: version 1.1.0 — seven skills, three Space templates, three automation recipes, installation guide and validator. The catalog in [catalog.json](catalog.json) is the machine-readable source for selective install and sync; release archives are attached to the latest GitHub Release.
+> Status: version 1.2.0 — seven skills, three Space templates, three automation recipes, installation guide and validator. The catalog in [catalog.json](catalog.json) is the machine-readable source for selective install and sync; release archives are attached to the latest GitHub Release.
 
 ## Design rules
 
@@ -19,6 +19,7 @@ Every item in this repository follows the same rules:
 - **Modular.** Skill first, Space and automation only if you want them. Removing a module never breaks the core.
 - **Selective install and sync.** You choose item by item, at first install and at every later synchronisation: add this, remove that, update the other, leave the rest as it is. Nobody has to take everything, and nothing updates or disappears silently.
 - **It learns from you, and it is not locked.** Every tool can be customised freely: teach it your communicative and exposition style, your rules and preferences, and it codifies them locally and applies them next time. Modify the tool itself if you want. When an update arrives, you choose per item: merge it with your modifications, overwrite them, or keep yours and skip. Your codified logics are yours: private, shareable, or the seed of an independent fork.
+- **Fidelity to the source.** Every generalisation carries a classified loss inventory (zero unclassified units), equivalence evals derived from the local source, a double review gate — fresh eyes plus equivalence review — and recreation from zero in one shot as the closing gate, so a general logic valid for everyone is anonymised and kept, never dropped in silence. See [WORKFLOW.md](WORKFLOW.md).
 - **Honest portability.** Each item is labelled *Muse only*, *portable core* (the logic travels, the execution needs Muse) or *portable* (plain text method). Labels state what was exercised and where; untested portability is declared as such.
 
 ## Catalog
