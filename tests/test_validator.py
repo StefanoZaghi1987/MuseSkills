@@ -82,8 +82,35 @@ class ValidatorEndToEndTests(unittest.TestCase):
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
+
+    def method_files(self, *skill_names: str) -> dict[str, str]:
+        """Minimal codified generalisation method, as the validator requires."""
+        files = {
+            "WORKFLOW.md": (
+                "# Workflow\n\nClassified loss inventory, zero unclassified, "
+                "equivalence evals, equivalence review, fresh-eyes, "
+                "recreation from zero, closing gate.\n"
+            ),
+            ".github/pull_request_template.md": (
+                "Classified loss inventory, unclassified: 0, equivalence "
+                "evals, equivalence review, recreation from zero.\n"
+            ),
+        }
+        for name in skill_names:
+            files[f"provenance/{name}/README.md"] = (
+                f"# Provenance: {name}\n\n## Generalisation inventory\n\n"
+                "- Preserved with pointer: 1\n"
+                "- Personal or platform, excluded: 0\n"
+                "- Deliberate simplification, approved trade-off: 0\n"
+                "- Obsolete, dropped: 0\n"
+                "- General logic lost, still to recover: 0\n"
+                "- Unclassified: 0\n"
+                "- Recreation from zero: passed, 1 of 1 golden cases\n"
+            )
+        return files
+
     def good_skill(self) -> dict[str, str]:
-        return {
+        files = {
             "skills/demo-skill/SKILL.md": (
                 "---\nname: demo-skill\ndescription: A demo.\n---\nDo the thing.\n"
             ),
@@ -99,6 +126,8 @@ class ValidatorEndToEndTests(unittest.TestCase):
                 '"prerequisites": []}]}'
             ),
         }
+        files.update(self.method_files("demo-skill"))
+        return files
 
     def test_good_skill_passes(self):
         files = self.good_skill()
@@ -153,7 +182,7 @@ class ValidatorEndToEndTests(unittest.TestCase):
 
     def files_with_core(self, demo_core: str) -> dict[str, str]:
         core = self.real_core()
-        return {
+        files = {
             "skills/explain-clearly/SKILL.md": (
                 "---\nname: explain-clearly\ndescription: Explains.\n---\n" + core + "\n"
             ),
@@ -182,6 +211,8 @@ class ValidatorEndToEndTests(unittest.TestCase):
                 '"prerequisites": []}]}'
             ),
         }
+        files.update(self.method_files("explain-clearly", "demo-skill"))
+        return files
 
     def test_identical_output_core_passes(self):
         self.assertEqual(
@@ -273,6 +304,152 @@ class ValidatorEndToEndTests(unittest.TestCase):
         files["catalog.json"] = files["catalog.json"].replace(
             '"depends_on": []', '"depends_on": [], "enhanced_by": ["ghost"]'
         )
+        self.assertEqual(self.run_validator(files), 1)
+
+
+
+    def inventory_note(self, unclassified=0, lost=0, recreation=True):
+        lines = [
+            "# Provenance: demo-skill",
+            "",
+            "## Generalisation inventory",
+            "",
+            "- Preserved with pointer: 3",
+            "- Personal or platform, excluded: 1",
+            "- Deliberate simplification, approved trade-off: 1",
+            "- Obsolete, dropped: 1",
+            f"- General logic lost, still to recover: {lost}",
+            f"- Unclassified: {unclassified}",
+        ]
+        if recreation:
+            lines.append("- Recreation from zero: passed, 2 of 2 golden cases")
+        return "\n".join(lines) + "\n"
+
+    def test_recorded_inventory_passes(self):
+        files = self.good_skill()
+        files["provenance/demo-skill/README.md"] = self.inventory_note()
+        self.assertEqual(self.run_validator(files), 0)
+
+    def test_unclassified_units_fail(self):
+        files = self.good_skill()
+        files["provenance/demo-skill/README.md"] = self.inventory_note(
+            unclassified=1
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_unrecovered_general_logic_fails(self):
+        files = self.good_skill()
+        files["provenance/demo-skill/README.md"] = self.inventory_note(lost=2)
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_missing_recreation_outcome_fails(self):
+        files = self.good_skill()
+        files["provenance/demo-skill/README.md"] = self.inventory_note(
+            recreation=False
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_missing_provenance_inventory_fails(self):
+        files = self.good_skill()
+        del files["provenance/demo-skill/README.md"]
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_workflow_without_recreation_gate_fails(self):
+        files = self.good_skill()
+        files["WORKFLOW.md"] = files["WORKFLOW.md"].replace(
+            "recreation from zero", "a final check"
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_pr_template_without_inventory_gate_fails(self):
+        files = self.good_skill()
+        files[".github/pull_request_template.md"] = "## Checklist\n"
+        self.assertEqual(self.run_validator(files), 1)
+
+
+
+    def test_recreation_failed_or_not_run_fails(self):
+        for outcome in ("failed, 0 of 2 golden cases", "not run", "x"):
+            files = self.good_skill()
+            files["provenance/demo-skill/README.md"] = (
+                self.inventory_note().replace(
+                    "passed, 2 of 2 golden cases", outcome
+                )
+            )
+            self.assertEqual(self.run_validator(files), 1, outcome)
+
+    def test_legacy_combined_with_counts_fails(self):
+        files = self.good_skill()
+        files["provenance/demo-skill/README.md"] = (
+            self.inventory_note(unclassified=3)
+            + "- Inventory status: legacy — not recorded.\n"
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_legacy_not_allowlisted_fails(self):
+        files = self.good_skill()
+        files["provenance/demo-skill/README.md"] = (
+            "# Provenance: demo-skill\n\n## Generalisation inventory\n\n"
+            "- Inventory status: legacy — not recorded yet.\n"
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_negated_legacy_phrase_does_not_count(self):
+        files = self.good_skill()
+        files["provenance/demo-skill/README.md"] = (
+            "# Provenance: demo-skill\n\n## Generalisation inventory\n\n"
+            "This item is not legacy and has no counts.\n"
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_duplicate_inventory_count_fails(self):
+        files = self.good_skill()
+        files["provenance/demo-skill/README.md"] = (
+            self.inventory_note() + "- Unclassified: 0\n"
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_inventory_heading_in_code_block_fails(self):
+        files = self.good_skill()
+        files["provenance/demo-skill/README.md"] = (
+            "# Provenance: demo-skill\n\n```\n"
+            + self.inventory_note().split("\n", 2)[2]
+            + "```\n"
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_counts_after_next_heading_do_not_count(self):
+        files = self.good_skill()
+        note = self.inventory_note()
+        head, counts = note.split("- Preserved", 1)
+        files["provenance/demo-skill/README.md"] = (
+            head + "## Later section\n\n- Preserved" + counts
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_all_zero_inventory_fails(self):
+        files = self.good_skill()
+        files["provenance/demo-skill/README.md"] = (
+            self.inventory_note().replace(
+                "- Preserved with pointer: 3", "- Preserved with pointer: 0"
+            )
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_missing_space_provenance_fails(self):
+        files = self.good_skill()
+        files["spaces/demo-space/README.md"] = (
+            "# Demo space\n\n## Delivery\n\n"
+            "A raw path is not delivery.\n"
+        )
+        catalog = json.loads(files["catalog.json"])
+        catalog["items"].append({
+            "id": "demo-space", "type": "space-template",
+            "path": "spaces/demo-space", "version": "1.0.0",
+            "portability": "Muse only", "depends_on": [],
+            "prerequisites": [],
+        })
+        files["catalog.json"] = json.dumps(catalog)
         self.assertEqual(self.run_validator(files), 1)
 
 

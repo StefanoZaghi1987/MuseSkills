@@ -12,3 +12,12 @@
 - [ ] Optional modules can be removed without breaking the skill core.
 - [ ] Human README, catalog table and provenance note are updated.
 - [ ] `python3 build_skills.py --check` and the tests pass locally.
+- [ ] Version decision stated: package and changed catalog items bumped, unchanged items keep their version, catalog hashes refreshed.
+
+## Generalisation gate (every generalisation or recovery; otherwise state why it does not apply)
+
+- [ ] Classified loss inventory completed against the local source, complete copy kept private next to the denylist, anonymous summary in provenance. Counts: preserved with pointer __, personal or platform excluded __, deliberate simplification with approved trade-off __, obsolete dropped __, general logic lost still to recover __, **unclassified: 0**.
+- [ ] Every preserved logic points to an existing released section; every abandonment or weakened default carries the maintainer's approval, recorded here or in the linked issue.
+- [ ] Equivalence evals derived from the source before generalisation, executed against the released version, outcome recorded here; or explicit waiver with reason and approval.
+- [ ] Double review gate: fresh-eyes outcome recorded, and equivalence review (source, inventory, released version) outcome recorded, blocking findings fixed and re-verified or explicitly accepted.
+- [ ] Recreation from zero in one shot executed in a clean environment from the released version plus declared personal configuration only, golden cases anonymised, outcome pass/fail per golden case recorded here and in provenance. The generalisation does not close until it passes.

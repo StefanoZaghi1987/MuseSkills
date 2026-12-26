@@ -1,6 +1,6 @@
 {
   "name": "MuseSkills",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "items": [
     {
       "id": "explain-clearly",
@@ -42,7 +42,7 @@
       "id": "parking-and-walking-route",
       "type": "skill",
       "path": "skills/parking-and-walking-route",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "portability": "Muse only / portable core",
       "depends_on": [],
       "enhanced_by": [
@@ -50,10 +50,10 @@
       ],
       "prerequisites": [
         "web research for official parking sources",
-        "maps and Street View coverage for the film",
-        "browser"
+        "maps and Street View coverage for the film (optional module)",
+        "browser for the live visual check and the optional film"
       ],
-      "content_hash": "sha256:f06692f15156a00eb5dadd5ddf62ab67b211584692a71abf72ec1e78ae64f712"
+      "content_hash": "sha256:5727bf9cbb315f997676abd2bcdec2536ce996eda8452a614aab56e3f8ffa8a0"
     },
     {
       "id": "voice-note-inbox",
@@ -94,7 +94,7 @@
       "id": "parking-route-player",
       "type": "space-template",
       "path": "spaces/parking-route-player",
-      "version": "1.1.0",
+      "version": "1.2.0",
       "portability": "Muse only",
       "depends_on": [
         "parking-and-walking-route"
@@ -103,7 +103,7 @@
         "Muse Spaces",
         "maps and Street View coverage"
       ],
-      "content_hash": "sha256:ef86f833015c5f7daef0d8ae7678a62a6208b6ae5c56198273b077ad9f3cbfd3"
+      "content_hash": "sha256:a7ec5f5020dc5c9864441a4ed31dcf65a7f31baa55f4ac75bb0b757c60cb1bc8"
     },
     {
       "id": "voice-note-inbox-space",

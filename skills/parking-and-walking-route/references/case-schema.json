@@ -1,29 +1,80 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "One parking-and-walking-route case: destination, ranked car parks, plan B, rules, walking routes with legs, sources. The optional Space player is built from this data; film scenes derive from route legs (map before every leg, Street View anchored to the walking direction). Filled example: examples/example-case.json (fictional).",
+  "description": "One parking-and-walking-route case, schema version 1.1: destination, ranked car parks, typed plan B, rules with free notes, walking routes with captioned legs, sources. The optional Space player is built from this data; film scenes derive from route legs (map before every leg, Street View anchored to the walking direction). Fields added in 1.1 are optional, so 1.0 case files keep working; scripts/validate_case.py enforces the strictness a schema cannot express (placeholder coordinates, non-empty required fields, outward plus return). Filled example: examples/example-case.json (fictional).",
   "type": "object",
   "additionalProperties": false,
-  "required": ["case", "car_parks", "routes", "sources"],
+  "required": [
+    "case",
+    "car_parks",
+    "routes",
+    "sources"
+  ],
   "properties": {
+    "schema_version": {
+      "type": "string",
+      "enum": [
+        "1.0",
+        "1.1"
+      ],
+      "description": "Case schema version. Absent means a pre-1.1 file; new cases declare 1.1."
+    },
     "case": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["title", "request_date", "destination", "context", "verdict"],
+      "required": [
+        "title",
+        "request_date",
+        "destination",
+        "context",
+        "verdict"
+      ],
       "properties": {
-        "title": {"type": "string", "minLength": 1},
-        "request_date": {"type": "string", "format": "date"},
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "request_date": {
+          "type": "string",
+          "format": "date"
+        },
         "destination": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["name", "address", "coordinates"],
+          "required": [
+            "name",
+            "address",
+            "coordinates"
+          ],
           "properties": {
-            "name": {"type": "string", "minLength": 1},
-            "address": {"type": "string", "minLength": 1},
-            "coordinates": {"$ref": "#/$defs/coordinates"},
-            "notes": {"type": "string"},
-            "street_view_date": {"type": "string", "description": "Capture date at the destination, or 'not verifiable'."},
-            "phones": {"type": "array", "items": {"type": "string", "minLength": 1}},
-            "website": {"type": "string", "format": "uri"},
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "address": {
+              "type": "string",
+              "minLength": 1
+            },
+            "coordinates": {
+              "$ref": "#/$defs/coordinates"
+            },
+            "notes": {
+              "type": "string"
+            },
+            "street_view_date": {
+              "type": "string",
+              "description": "Capture date at the destination, or 'not verifiable'."
+            },
+            "phones": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "website": {
+              "type": "string",
+              "format": "uri"
+            },
             "opening_hours": {
               "type": "object",
               "additionalProperties": false,
@@ -34,17 +85,37 @@
                   "items": {
                     "type": "object",
                     "additionalProperties": false,
-                    "required": ["source", "hours"],
+                    "required": [
+                      "source",
+                      "hours"
+                    ],
                     "properties": {
-                      "source": {"type": "string", "minLength": 1},
-                      "source_id": {"type": "string"},
-                      "hours": {"type": "string", "minLength": 1},
-                      "note": {"type": "string"}
+                      "source": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "source_id": {
+                        "type": "string"
+                      },
+                      "hours": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "note": {
+                        "type": "string"
+                      }
                     }
                   }
                 },
-                "discrepancy_note": {"type": "string"},
-                "days_to_verify": {"type": "array", "items": {"type": "string"}}
+                "discrepancy_note": {
+                  "type": "string"
+                },
+                "days_to_verify": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
               }
             }
           }
@@ -52,27 +123,68 @@
         "context": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["day", "arrival_direction"],
+          "required": [
+            "day",
+            "arrival_direction"
+          ],
           "properties": {
-            "day": {"type": "string", "description": "Reference day for the verdict, for example 'Monday 4 January 2027'."},
-            "arrival_time": {"type": "string"},
-            "arrival_direction": {"type": "string", "description": "Where the user drives in from, or which side."},
-            "max_walk_minutes": {"type": "number", "exclusiveMinimum": 0},
-            "constraints": {"type": "array", "items": {"type": "string"}},
-            "demand_notes": {"type": "string", "description": "Schools, events or market days that change demand that day."}
+            "day": {
+              "type": "string",
+              "description": "Reference day for the verdict, for example 'Monday 4 January 2027'."
+            },
+            "arrival_time": {
+              "type": "string"
+            },
+            "arrival_direction": {
+              "type": "string",
+              "description": "Where the user drives in from, or which side."
+            },
+            "max_walk_minutes": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "constraints": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "demand_notes": {
+              "type": "string",
+              "description": "Schools, events or market days that change demand that day."
+            }
           }
         },
         "verdict": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["recommended_car_park_id", "summary"],
+          "required": [
+            "recommended_car_park_id",
+            "summary"
+          ],
           "properties": {
-            "recommended_car_park_id": {"type": "string"},
-            "outward_route_id": {"type": "string"},
-            "return_route_id": {"type": "string"},
-            "plan_b_summary": {"type": "string"},
-            "summary": {"type": "string", "minLength": 1}
+            "recommended_car_park_id": {
+              "type": "string"
+            },
+            "outward_route_id": {
+              "type": "string"
+            },
+            "return_route_id": {
+              "type": "string"
+            },
+            "plan_b_summary": {
+              "type": "string"
+            },
+            "summary": {
+              "type": "string",
+              "minLength": 1
+            }
           }
+        },
+        "walking_speed_m_per_min": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Walking speed for time estimates, copied from the user configuration (walking_speed_m_per_min) when the case is built. Absent means the default 75 metres per minute. The validator uses this value, so a configured speed works end to end."
         }
       }
     },
@@ -82,24 +194,154 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "name", "area", "type", "coordinates", "main_warning"],
+        "required": [
+          "id",
+          "name",
+          "area",
+          "type",
+          "coordinates",
+          "main_warning"
+        ],
         "properties": {
-          "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
-          "name": {"type": "string", "minLength": 1},
-          "area": {"type": "string", "minLength": 1},
-          "nearby_references": {"type": "array", "items": {"type": "string"}},
-          "type": {"type": "string", "enum": ["free", "mixed", "paid"]},
-          "free_bays_where": {"type": "string", "description": "For mixed car parks, where the free bays are."},
-          "coordinates": {"$ref": "#/$defs/coordinates"},
-          "estimated_spaces": {"type": ["integer", "null"], "minimum": 0},
-          "spaces_known": {"type": "boolean"},
-          "chance_of_space": {"type": "string"},
-          "main_warning": {"type": "string", "minLength": 1},
-          "entrances": {"type": "string"},
-          "tariff": {"type": "string"},
-          "reliability": {"type": "string", "enum": ["high", "medium", "low"]},
-          "street_view_date": {"type": "string"},
-          "source_ids": {"type": "array", "items": {"type": "string"}}
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "area": {
+            "type": "string",
+            "minLength": 1
+          },
+          "nearby_references": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Two to four concrete nearby references (landmark, hospital, known building, supermarket, large roundabout, station). Optional only so older files keep working; new cases always give at least two."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "free",
+              "mixed",
+              "paid"
+            ]
+          },
+          "free_bays_where": {
+            "type": "string",
+            "description": "For mixed car parks, where the free bays are."
+          },
+          "coordinates": {
+            "$ref": "#/$defs/coordinates"
+          },
+          "estimated_spaces": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "spaces_known": {
+            "type": "boolean"
+          },
+          "chance_of_space": {
+            "type": "string"
+          },
+          "main_warning": {
+            "type": "string",
+            "minLength": 1
+          },
+          "entrances": {
+            "description": "Real entrances: free text, or a list of entrance descriptions when there are several.",
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1
+              }
+            ]
+          },
+          "tariff": {
+            "type": "string"
+          },
+          "reliability": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "street_view_date": {
+            "type": "string"
+          },
+          "source_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "walking_distance_metres": {
+            "description": "Walking distance from this car park to the destination: a number, or an interval [min, max] when uncertain. Display the interval, never a false precise figure.",
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            ]
+          },
+          "walking_minutes": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Walking time estimate for this car park, from the declared walking speed."
+          },
+          "details": {
+            "type": "string",
+            "description": "Structured detail note: surface, delimitations, height limits, what to expect."
+          },
+          "spaces_note": {
+            "type": "string",
+            "description": "Where the spaces figure comes from, or that spaces are not known."
+          },
+          "reliability_note": {
+            "type": "string",
+            "description": "Why reliability is high, medium or low. Shown in the Space card when reliability is medium or low, so uncertainty is visible, not buried."
+          },
+          "street_view": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "What Street View shows at this car park.",
+            "properties": {
+              "capture_date": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string",
+                "description": "Bay colours, surface, delimitations, entrances as seen."
+              }
+            }
+          }
         }
       }
     },
@@ -108,11 +350,54 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["name", "summary"],
+        "required": [
+          "name",
+          "summary"
+        ],
         "properties": {
-          "name": {"type": "string", "minLength": 1},
-          "summary": {"type": "string", "minLength": 1},
-          "cost": {"type": "string"}
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "cost": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "paid",
+              "permit",
+              "shuttle",
+              "public_transport",
+              "other"
+            ],
+            "description": "Typed plan B: paid parking, permit, shuttle, public transport, or other."
+          },
+          "coordinates": {
+            "$ref": "#/$defs/coordinates"
+          },
+          "reliability": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "source_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
         }
       }
     },
@@ -120,8 +405,20 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "restricted_zones": {"type": "string"},
-        "paid_bays": {"type": "string"}
+        "restricted_zones": {
+          "type": "string"
+        },
+        "paid_bays": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Free rule notes that fit neither restricted zones nor paid bays: market days, school terms, local exceptions."
+        }
       }
     },
     "routes": {
@@ -130,32 +427,110 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "car_park_id", "direction", "distance_metres", "walking_minutes", "geometry", "legs"],
+        "required": [
+          "id",
+          "car_park_id",
+          "direction",
+          "distance_metres",
+          "walking_minutes",
+          "geometry",
+          "legs"
+        ],
         "properties": {
-          "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
-          "car_park_id": {"type": "string"},
-          "direction": {"type": "string", "enum": ["outward", "return"]},
-          "distance_metres": {"type": "number", "exclusiveMinimum": 0},
-          "walking_minutes": {"type": "number", "exclusiveMinimum": 0},
-          "geometry": {"type": "string", "enum": ["routed", "manual_legs_estimated", "mixed"]},
-          "geometry_note": {"type": "string"},
-          "included_in_film": {"type": "boolean"},
-          "note": {"type": "string"},
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "car_park_id": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "outward",
+              "return"
+            ]
+          },
+          "distance_metres": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "walking_minutes": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "geometry": {
+            "type": "string",
+            "enum": [
+              "routed",
+              "manual_legs_estimated",
+              "mixed"
+            ]
+          },
+          "geometry_note": {
+            "type": "string"
+          },
+          "included_in_film": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string"
+          },
           "legs": {
             "type": "array",
             "minItems": 2,
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["label", "coordinates"],
+              "required": [
+                "label",
+                "coordinates"
+              ],
               "properties": {
-                "label": {"type": "string", "minLength": 1},
-                "coordinates": {"$ref": "#/$defs/coordinates"},
-                "kind": {"type": "string", "enum": ["start", "turn", "landmark", "crossing", "arrival"]},
-                "street_view_date": {"type": "string"},
-                "note": {"type": "string"}
+                "label": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "coordinates": {
+                  "$ref": "#/$defs/coordinates"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "start",
+                    "turn",
+                    "landmark",
+                    "crossing",
+                    "ordinary",
+                    "arrival"
+                  ],
+                  "description": "Ordinary legs get one close map zoom and a short glance; start, turns, landmarks and arrival get the fuller treatment."
+                },
+                "street_view_date": {
+                  "type": "string"
+                },
+                "note": {
+                  "type": "string"
+                },
+                "caption": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 90,
+                  "description": "Essential caption for this leg: where you are, next leg, direction. Hard limit 90 characters, never truncated on screen. Optional only so older files keep working; new cases give one per leg."
+                }
               }
             }
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Short route name for the selector, for example 'River path via the bridge'."
+          },
+          "letter": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 3,
+            "description": "Short selector label, for example 'A' or 'B'."
           }
         }
       }
@@ -166,14 +541,49 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "title", "consulted_on"],
+        "required": [
+          "id",
+          "title",
+          "consulted_on"
+        ],
         "properties": {
-          "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
-          "title": {"type": "string", "minLength": 1},
-          "url": {"type": "string", "format": "uri"},
-          "kind": {"type": "string", "enum": ["official", "municipal_act", "tourist_office", "operator", "map", "local_guide", "reviews", "other"]},
-          "reliability": {"type": "string", "enum": ["high", "medium", "low"]},
-          "consulted_on": {"type": "string", "format": "date"}
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "official",
+              "municipal_act",
+              "tourist_office",
+              "operator",
+              "map",
+              "local_guide",
+              "reviews",
+              "other"
+            ]
+          },
+          "reliability": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "consulted_on": {
+            "type": "string",
+            "format": "date"
+          }
         }
       }
     }
@@ -182,10 +592,21 @@
     "coordinates": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["lat", "lon"],
+      "required": [
+        "lat",
+        "lon"
+      ],
       "properties": {
-        "lat": {"type": "number", "minimum": -90, "maximum": 90},
-        "lon": {"type": "number", "minimum": -180, "maximum": 180}
+        "lat": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "lon": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        }
       }
     }
   }

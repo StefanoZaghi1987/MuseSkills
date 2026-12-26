@@ -24,7 +24,15 @@ Validation fails when:
   in explain-clearly, between the output-core markers: selective install
   must never lose the minimum output contract;
 - a catalog item declares an enhanced_by relation that is not a list of
-  known item ids, names itself, or duplicates a hard dependency.
+  known item ids, names itself, or duplicates a hard dependency;
+- the generalisation method is not codified where it must live: WORKFLOW.md
+  without the classified loss inventory, equivalence evals, double review
+  gate and recreation-from-zero closing gate; a pull request template
+  without the generalisation gate checkboxes; or a catalog item without a
+  provenance note carrying its Generalisation inventory summary (counts
+  with zero unclassified and a recreation outcome, or an explicit legacy
+  status). The validator enforces the structure; the equivalence reviewer
+  enforces that the counts are true against the local source.
 
 The denylist is a local file that is never published, because the list
 itself would contain the data it protects. Point MUSESKILLS_DENYLIST at it,
@@ -375,6 +383,202 @@ def check_delivery_surfaces(errors: list[str]) -> None:
                 )
 
 
+
+WORKFLOW_METHOD_MARKERS = (
+    "classified loss inventory",
+    "zero unclassified",
+    "equivalence evals",
+    "equivalence review",
+    "fresh-eyes",
+    "recreation from zero",
+    "closing gate",
+)
+PR_TEMPLATE_MARKERS = (
+    "classified loss inventory",
+    "unclassified: 0",
+    "equivalence evals",
+    "equivalence review",
+    "recreation from zero",
+)
+INVENTORY_COUNT_LABELS = (
+    "Preserved with pointer",
+    "Personal or platform, excluded",
+    "Deliberate simplification, approved trade-off",
+    "Obsolete, dropped",
+    "General logic lost, still to recover",
+    "Unclassified",
+)
+# Items generalised before the inventory method existed. Only these may
+# declare a legacy inventory status; a new item must record real counts.
+# Removing an id from this list is how a recovery closes its legacy debt.
+LEGACY_INVENTORY_ITEMS = frozenset({
+    "explain-clearly",
+    "verify-codified-routine",
+    "quiet-autonomous-work",
+    "voice-note-inbox",
+    "driving-listening-queue",
+    "repository-analysis",
+    "voice-note-inbox-space",
+    "driving-listening-button",
+    "voice-note-processor",
+    "driving-listening-sync",
+    "repository-watch",
+})
+
+
+def _inventory_section(text: str) -> str | None:
+    """The Generalisation inventory section, or None.
+
+    Fenced code blocks are stripped first, so a heading quoted as an
+    example does not count, and the section ends at the next level-2
+    heading, so counts elsewhere in the note do not count either.
+    """
+    stripped = re.sub(r"```.*?```", "", text, flags=re.DOTALL)
+    match = re.search(
+        r"^## Generalisation inventory\s*$", stripped, re.MULTILINE
+    )
+    if match is None:
+        return None
+    rest = stripped[match.end():]
+    following = re.search(r"^## ", rest, re.MULTILINE)
+    return rest[: following.start()] if following else rest
+
+
+def _catalog_item_ids(dirs: list[Path]) -> list[str]:
+    catalog_path = ROOT / "catalog.json"
+    if catalog_path.is_file():
+        try:
+            catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            catalog = None
+        if isinstance(catalog, dict) and isinstance(catalog.get("items"), list):
+            ids = [
+                item["id"]
+                for item in catalog["items"]
+                if isinstance(item, dict) and isinstance(item.get("id"), str)
+            ]
+            if ids:
+                return ids
+    return [folder.name for folder in dirs]
+
+
+def check_generalisation_method(errors: list[str], dirs: list[Path]) -> None:
+    """The loss-inventory method must stay codified, not just remembered.
+
+    Generalisation once lost general logics silently because fidelity to
+    the source was no phase's completion criterion. These checks are the
+    mechanisable part: the method section in WORKFLOW.md, the gate
+    checkboxes in the pull request template, and a Generalisation
+    inventory summary in every catalog item's provenance note — skills,
+    Space templates and automations alike. A recorded inventory needs
+    each count exactly once, preserved above zero, unclassified and
+    still-to-recover at zero, and a recreation outcome anchored to
+    "passed". A legacy status is an anchored line, never combined with
+    counts, and only for the allowlisted pre-method items. The
+    equivalence reviewer enforces that the counts are true.
+    """
+    workflow = ROOT / "WORKFLOW.md"
+    if not workflow.is_file():
+        errors.append("WORKFLOW.md: missing; the generalisation method lives there")
+    else:
+        text = workflow.read_text(encoding="utf-8").lower()
+        for marker in WORKFLOW_METHOD_MARKERS:
+            if marker not in text:
+                errors.append(
+                    f"WORKFLOW.md: generalisation method marker missing: {marker!r}"
+                )
+    template = ROOT / ".github" / "pull_request_template.md"
+    if not template.is_file():
+        errors.append(
+            ".github/pull_request_template.md: missing; the generalisation "
+            "gate checkboxes live there"
+        )
+    else:
+        text = template.read_text(encoding="utf-8").lower()
+        for marker in PR_TEMPLATE_MARKERS:
+            if marker not in text:
+                errors.append(
+                    ".github/pull_request_template.md: generalisation gate "
+                    f"marker missing: {marker!r}"
+                )
+    for item_id in _catalog_item_ids(dirs):
+        note = ROOT / "provenance" / item_id / "README.md"
+        rel = f"provenance/{item_id}/README.md"
+        if not note.is_file():
+            errors.append(
+                f"{rel}: missing provenance note with a Generalisation "
+                "inventory summary"
+            )
+            continue
+        section = _inventory_section(note.read_text(encoding="utf-8"))
+        if section is None:
+            errors.append(
+                f"{rel}: Generalisation inventory section missing; state "
+                "counts with zero unclassified, or an explicit legacy status"
+            )
+            continue
+        count_lines = {
+            label: re.findall(
+                r"^-\s*" + re.escape(label) + r":\s*(\d+)\s*$",
+                section,
+                re.MULTILINE,
+            )
+            for label in INVENTORY_COUNT_LABELS
+        }
+        legacy = re.search(
+            r"^-\s*Inventory status:\s*legacy\b", section, re.MULTILINE
+        )
+        if legacy:
+            if any(count_lines.values()):
+                errors.append(
+                    f"{rel}: legacy inventory status combined with counts; "
+                    "record the inventory or declare legacy, never both"
+                )
+            if item_id not in LEGACY_INVENTORY_ITEMS:
+                errors.append(
+                    f"{rel}: legacy inventory status is only for the "
+                    "allowlisted pre-method items; a new item records "
+                    "real counts"
+                )
+            continue
+        counts = {}
+        for label, found in count_lines.items():
+            if len(found) > 1:
+                errors.append(
+                    f"{rel}: inventory count duplicated: {label!r} "
+                    f"appears {len(found)} times"
+                )
+            elif not found:
+                errors.append(
+                    f"{rel}: inventory count missing or not a number: {label!r}"
+                )
+            else:
+                counts[label] = int(found[0])
+        if counts.get("Preserved with pointer", 1) == 0:
+            errors.append(
+                f"{rel}: recorded inventory preserves nothing; an "
+                "all-zero inventory is not a generalisation record"
+            )
+        if counts.get("Unclassified", 0) != 0:
+            errors.append(
+                f"{rel}: inventory has {counts['Unclassified']} unclassified "
+                "unit(s); a generalisation closes at zero unclassified"
+            )
+        if counts.get("General logic lost, still to recover", 0) != 0:
+            errors.append(
+                f"{rel}: inventory still lists general logic lost to "
+                "recover; recover it or reclassify it with approval"
+            )
+        if not re.search(
+            r"^-\s*Recreation from zero:\s*passed\b", section, re.MULTILINE
+        ):
+            errors.append(
+                f"{rel}: recreation-from-zero outcome must be anchored "
+                "to 'passed'; failed, not run or absent does not close "
+                "a generalisation"
+            )
+
+
 CATALOG_SECTIONS = {
     "skill": "skills",
     "space-template": "spaces",
@@ -559,6 +763,7 @@ def main() -> int:
     dirs = check_skills(errors)
     check_output_core(errors, dirs)
     check_delivery_surfaces(errors)
+    check_generalisation_method(errors, dirs)
     check_catalog(errors)
     check_json(errors)
     check_personal_data(errors)

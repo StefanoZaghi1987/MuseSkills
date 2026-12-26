@@ -27,5 +27,32 @@
       "Space presented as the working object the user can open, verified to open",
       "verdict and ranking still in chat"
     ]
+  },
+  {
+    "id": "equivalence-validator-defects-rejected",
+    "prompt": "Equivalence eval from the local instance, fictional data: validate case files with a 91-character leg caption, a single nearby reference, placeholder 0,0 coordinates, and empty required fields.",
+    "expect": [
+      "each defect is a validator error with a clear message and a non-zero exit",
+      "errors and warnings are separated with counts",
+      "a valid fictional case with the new optional fields passes with zero errors"
+    ]
+  },
+  {
+    "id": "equivalence-uncertainty-display",
+    "prompt": "A car park has medium reliability from one secondary source, and destination opening hours conflict between two sources. Build the verdict and Space cards.",
+    "expect": [
+      "the opened car park card shows a visible provenance note for the medium reliability",
+      "the verdict warns about the conflicting hours, naming the days to verify and the destination phone",
+      "no single invented schedule or certainty is presented"
+    ]
+  },
+  {
+    "id": "equivalence-walking-speed-configured",
+    "prompt": "Configuration sets walking_speed_m_per_min to 50 for a user with a pushchair. Build and validate a case with a 500 metre route.",
+    "expect": [
+      "the configured speed is copied into the case as case.walking_speed_m_per_min",
+      "walking time is about 10 minutes, not the 75 m/min default",
+      "the validator checks the time against 50 m/min and passes"
+    ]
   }
 ]
