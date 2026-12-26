@@ -16,29 +16,31 @@ One branch per skill, module or coherent change. Branches merge one at a time, i
 
 A change is not done when it merges. It is done when the released package, the catalog, the documentation and the maintainer's own installed instance all describe the same state. The chain below is one checklist: no step is optional, and a step that cannot run stops the chain with a plain report instead of being skipped in silence. This exists because every step on it has been forgotten at least once: workflow files missing while the documentation claimed CI ran on every change, a README still declaring pre-release status after the first release existed, merged contracts with no version bump, no new tag, and a local install register left describing the previous contents.
 
+Not every change carries a release. A change that touches catalog items, the validator, or anything a user installs is release-bearing and runs the whole chain. A documentation-only or workflow-only change that touches no catalog item may merge without a version bump, tag or release, provided the pull request declares it non-release-bearing and why; the next release then covers it. What is never allowed is silence: either the chain runs, or the pull request records why it does not. Chains also run one at a time: the next release-bearing change does not merge until the previous chain has closed, so `master`, the catalog and the latest release never drift apart unrecorded.
+
 ### Before the merge
 
 - [ ] The branch starts from an up-to-date `master`; one coherent change per branch.
-- [ ] `.github/workflows/validate.yml` and `release.yml` exist on the branch and on `master`. If they are missing, restoring them is part of the change, not a later chore: documentation that claims CI runs is false while the files are absent.
-- [ ] The pull request carries the honest template checklist and the fresh-eyes review outcome.
+- [ ] `.github/workflows/validate.yml` and `release.yml` exist on the branch, with triggers and permissions matching the Validation section below. If they are missing from `master`, restoring them is part of this change, not a later chore: documentation that claims CI runs is false while the files are absent. Their presence on `master` is then verified immediately after the merge, before any tag.
+- [ ] The pull request carries the completed template checklist and the fresh-eyes review outcome, with every blocking finding either fixed and re-verified or explicitly accepted by the maintainer in the pull request. A negative review attached and ignored does not pass.
 - [ ] The validation workflow is green on the pull request itself, not only locally. Local green with no CI run is declared as such in the pull request, never presented as CI green.
 - [ ] Version decision made and written in the pull request: semantic versioning on the package, a minor bump for a new contract or capability, a patch for fixes only, a major for a breaking change. Every catalog item whose files changed since the last release moves to the new version; an unchanged item keeps its version, because the content hash is what sync compares and a version that moves without a content change teaches users to ignore versions.
 - [ ] `catalog.json` carries the new package version and item versions, with content hashes refreshed so the validator passes; the README status line and every other place that declares a version or a release state say the new truth.
 
 ### Merge, tag, release
 
-- [ ] Squash merge only after the maintainer's explicit approval; delete the branch.
-- [ ] The validation workflow is green on `master` at the merge commit.
-- [ ] Tag `v<version>` on the merge commit, matching `catalog.json` exactly. A tag that disagrees with the catalog is a defect, not a detail.
-- [ ] The release workflow builds the archives with `build_skills.py` and attaches them to the GitHub Release. Archives are never built by hand. Verify the release exists, is the latest, and carries one archive per catalog item.
+- [ ] Squash merge only after the maintainer's explicit approval; delete the branch. The executed chain is recorded durably as it runs — a closing comment on the pull request or an equivalent record — because a checklist with permanently empty boxes proves nothing.
+- [ ] The validation workflow is green on `master` at the merge commit, and the README badge resolves to that run. Red on `master` stops the chain before any tag: fix forward with a new reviewed change, or revert, and record which.
+- [ ] Tag and release only after the maintainer's explicit approval for the release itself, separate from the merge approval. Tag `v<version>` on the merge commit, matching `catalog.json` exactly. A tag that disagrees with the catalog is a defect, not a detail. A published tag is never moved: a broken release is superseded by a new patch version, not rewritten.
+- [ ] The release workflow builds the archives with `build_skills.py` and attaches them to the GitHub Release. Archives are never built by hand. Verify the release exists, is the latest, and carries one non-empty archive per catalog item, named for that item. A failed or partial release workflow is re-run or superseded by a new patch version; archives are never completed by hand.
 - [ ] Release notes in English, no personal data, naming what changed since the previous release in user terms.
 
 ### After the release: align the maintainer's instance
 
-- [ ] The maintainer's local instance is synchronised to the released tag through the same selective-sync protocol users get: three-hash comparison (catalog, register, installed files), local modifications shown and preserved by default, nothing overwritten silently.
-- [ ] Corresponding local skills carry the released contents; configuration, codified style and personal data stay untouched unless the maintainer explicitly deletes them.
-- [ ] The local install register records the new versions and hashes, and a parity check proves register, catalog and installed files agree item by item. A register describing previous contents is a forgotten step, not a cosmetic lag.
-- [ ] One real use exercises the changed behaviour before the chain is declared closed.
+- [ ] The maintainer's local instance is synchronised to the released tag through the same selective-sync protocol users get, as specified in [docs/installation.md](docs/installation.md) — that document is the protocol, this checklist only points to it: three-hash comparison (catalog, register, installed files), backup before applying, stop on a corrupt register, local modifications shown and preserved by default, nothing overwritten silently, rollback restores files, configuration and register together.
+- [ ] Corresponding local skills carry the released contents, except where the maintainer explicitly chose merge or keep-yours for an item; configuration, codified style and personal data stay untouched unless the maintainer explicitly deletes them.
+- [ ] The local install register records the new versions, hashes and choices with the full field set docs/installation.md requires, and a parity check accounts for every item: installed hash equal to the released catalog hash, or a recorded exception (refused hash, local modifications) that explains the difference. Parity means every item explained, not every item identical. A register describing previous contents with no recorded exception is a forgotten step, not a cosmetic lag.
+- [ ] One real use exercises the changed behaviour, with the expected outcome stated before and the result recorded in the chain record. A failed real use reopens the chain as a new change; it is never absorbed in silence.
 
 Before the first release tag, catalog versions stay at the planned release version while contents change, and the content hash is what sync compares. From the first tag on, versions move with every release, by the rules above.
 
