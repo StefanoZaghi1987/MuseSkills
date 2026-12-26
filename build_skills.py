@@ -207,10 +207,110 @@ def check_json(errors: list[str]) -> None:
         rel_parts = path.relative_to(ROOT).parts
         if (len(rel_parts) > 1 and rel_parts[0] in SKIP_DIRS) or "__pycache__" in rel_parts or path.suffix == ".pyc":
             continue
+        rel = path.relative_to(ROOT)
         try:
-            json.loads(path.read_text(encoding="utf-8"))
+            data = json.loads(path.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, UnicodeDecodeError) as exc:
-            errors.append(f"{path.relative_to(ROOT)}: invalid JSON ({exc})")
+            errors.append(f"{rel}: invalid JSON ({exc})")
+            continue
+        if rel.parts[-2:] == ("evals", "cases.json"):
+            if not isinstance(data, list) or not data:
+                errors.append(f"{rel}: eval cases must be a non-empty list")
+            else:
+                ids = [case.get("id") for case in data if isinstance(case, dict)]
+                if (len(ids) != len(data)
+                        or not all(isinstance(i, str) and i.strip() for i in ids)
+                        or len(set(ids)) != len(ids)):
+                    errors.append(f"{rel}: eval case ids must be non-empty strings and unique")
+                for case in data:
+                    expect = case.get("expect") if isinstance(case, dict) else None
+                    prompt = case.get("prompt") if isinstance(case, dict) else None
+                    if (not isinstance(case, dict)
+                            or not isinstance(prompt, str) or not prompt.strip()
+                            or not isinstance(expect, list) or not expect
+                            or not all(isinstance(item, str) and item.strip()
+                                       for item in expect)):
+                        errors.append(f"{rel}: every eval case needs a prompt and non-empty expect list")
+                        break
+        if rel.as_posix() == "automations/repository-watch/config.example.json":
+            if not isinstance(data, dict):
+                errors.append(f"{rel}: top level must be an object")
+                data = {}
+            canonical = data.get("canonical_prompt", {})
+            if not isinstance(canonical, dict):
+                errors.append(f"{rel}: canonical_prompt must be an object")
+                canonical = {}
+            if canonical.get("read_each_run") is not True:
+                errors.append(f"{rel}: canonical_prompt.read_each_run must be true")
+            for key in ("canonical_prompt", "decided_boundaries_archive"):
+                section = data.get(key, {})
+                if not isinstance(section, dict):
+                    errors.append(f"{rel}: {key} must be an object")
+                    continue
+                value = section.get("path", "")
+                if (not isinstance(value, str) or not value.strip()
+                        or value != value.strip()
+                        or value.startswith(("/", "~", "./", "../"))
+                        or any(char in value for char in "\\:$%")
+                        or ".." in Path(value).parts):
+                    errors.append(f"{rel}: {key}.path must be a non-empty path inside the instance folder")
+            archive = data.get("decided_boundaries_archive", {})
+            categories = archive.get("categories", []) if isinstance(archive, dict) else []
+            expected = ["deliberate_separations", "refused_feature_classes",
+                        "declared_non_obligations", "archived_proposals_with_date"]
+            if categories != expected:
+                errors.append(f"{rel}: decided-boundaries categories must be the four typed categories")
+            entry_fields = archive.get("entry_fields") if isinstance(archive, dict) else None
+            if entry_fields != ["category", "boundary_or_proposal", "decision",
+                                "reason", "date", "reopen_condition"]:
+                errors.append(f"{rel}: decided-boundaries entry_fields are incomplete")
+            repositories = data.get("repositories")
+            if not isinstance(repositories, list) or not repositories:
+                errors.append(f"{rel}: repositories must be a non-empty list")
+            else:
+                repo_ids = [r.get("id") for r in repositories if isinstance(r, dict)]
+                roles = [r.get("role") for r in repositories if isinstance(r, dict)]
+                if (len(repo_ids) != len(repositories)
+                        or not all(isinstance(i, str) and i.strip() for i in repo_ids)
+                        or len(set(repo_ids)) != len(repo_ids)
+                        or roles.count("focal") != 1
+                        or not set(roles) <= {"focal", "comparison"}
+                        or not all(re.fullmatch(r"[\w][\w.-]*/[\w][\w.-]*", i)
+                                   and ".." not in i for i in repo_ids)
+                        or not all(r.get("owner_kind") in ("mine", "theirs")
+                                   for r in repositories if isinstance(r, dict))):
+                    errors.append(f"{rel}: repositories need unique ids, one focal, comparison roles")
+            focus = data.get("focus_topics", [])
+            if (not isinstance(focus, list)
+                    or not all(isinstance(f, str) and f.strip() == f and f
+                               for f in focus)
+                    or len(set(focus)) != len(focus)):
+                errors.append(f"{rel}: focus_topics must be unique non-empty strings")
+            recipients = data.get("proposal_recipients", [])
+            if (not isinstance(recipients, list)
+                    or not all(isinstance(r, str) and r.strip() == r and r
+                               for r in recipients)
+                    or len(set(recipients)) != len(recipients)):
+                errors.append(f"{rel}: proposal_recipients must be a list of names")
+            budget = data.get("budget", {})
+            comments = budget.get("comments", {}) if isinstance(budget, dict) else {}
+            if not isinstance(budget, dict) or not isinstance(comments, dict):
+                errors.append(f"{rel}: budget and budget.comments must be objects")
+            else:
+                cap = comments.get("max_per_repository")
+                if not isinstance(cap, int) or isinstance(cap, bool) or cap <= 0:
+                    errors.append(f"{rel}: comment cap must be a positive integer")
+                for flag in ("exclude_bots", "exclude_own_account"):
+                    if not isinstance(comments.get(flag), bool):
+                        errors.append(f"{rel}: budget.comments.{flag} must be boolean")
+            delivery = data.get("delivery")
+            if not isinstance(delivery, dict) or not delivery:
+                errors.append(f"{rel}: delivery must be a non-empty object")
+            elif not all(isinstance(v, str) and v.strip() for v in delivery.values()):
+                errors.append(f"{rel}: delivery values must be non-empty strings")
+            commits = budget.get("per_repository_commits") if isinstance(budget, dict) else None
+            if not isinstance(commits, int) or isinstance(commits, bool) or commits <= 0:
+                errors.append(f"{rel}: per_repository_commits must be a positive integer")
 
 
 def skill_dirs() -> list[Path]:
@@ -436,12 +536,38 @@ INVENTORY_COUNT_LABELS = (
 # declare a legacy inventory status; a new item must record real counts.
 # Removing an id from this list is how a recovery closes its legacy debt.
 LEGACY_INVENTORY_ITEMS = frozenset({
-    "explain-clearly",
     "verify-codified-routine",
     "quiet-autonomous-work",
-    "repository-analysis",
-    "repository-watch",
 })
+
+
+def strip_fenced_blocks(text: str) -> str:
+    """Remove fenced and indented code blocks, line by line.
+
+    A fence closes only on a line of the same character, at least as
+    long as the opening fence, with no info string. Indented code
+    lines (four spaces or a tab) are removed too, so quoted examples
+    never count as live content.
+    """
+    kept = []
+    fence_char = None
+    fence_len = 0
+    for line in text.splitlines():
+        if fence_char is None:
+            opening = re.match(r"^[ ]{0,3}(`{3,}|~{3,})(.*)$", line)
+            if opening and not (opening.group(1)[0] == "`" and "`" in opening.group(2)):
+                fence_char = opening.group(1)[0]
+                fence_len = len(opening.group(1))
+                continue
+            if line.startswith(("    ", "\t")):
+                continue
+            kept.append(line)
+        else:
+            closing = re.match(r"^[ ]{0,3}(`{3,}|~{3,})[ ]*$", line)
+            if (closing and closing.group(1)[0] == fence_char
+                    and len(closing.group(1)) >= fence_len):
+                fence_char = None
+    return "\n".join(kept)
 
 
 def _inventory_section(text: str) -> str | None:
@@ -451,7 +577,7 @@ def _inventory_section(text: str) -> str | None:
     example does not count, and the section ends at the next level-2
     heading, so counts elsewhere in the note do not count either.
     """
-    stripped = re.sub(r"```.*?```", "", text, flags=re.DOTALL)
+    stripped = re.sub(r"<!--.*?-->", "", strip_fenced_blocks(text), flags=re.DOTALL)
     match = re.search(
         r"^## Generalisation inventory\s*$", stripped, re.MULTILINE
     )
@@ -587,6 +713,13 @@ def check_generalisation_method(errors: list[str], dirs: list[Path]) -> None:
                 f"{rel}: inventory still lists general logic lost to "
                 "recover; recover it or reclassify it with approval"
             )
+        recreation_lines = re.findall(
+            r"^-\s*Recreation from zero:.*$", section, re.MULTILINE)
+        if len(recreation_lines) != 1:
+            errors.append(
+                f"{rel}: exactly one recreation-from-zero outcome line "
+                "is required"
+            )
         if not re.search(
             r"^-\s*Recreation from zero:\s*passed\b", section, re.MULTILINE
         ):
@@ -595,6 +728,51 @@ def check_generalisation_method(errors: list[str], dirs: list[Path]) -> None:
                 "to 'passed'; failed, not run or absent does not close "
                 "a generalisation"
             )
+        passed_match = None
+        if recreation_lines:
+            passed_match = re.search(r"(\d+) of (\d+)", recreation_lines[0])
+        if passed_match and (int(passed_match.group(1)) != int(passed_match.group(2))
+                             or int(passed_match.group(1)) == 0):
+            errors.append(f"{rel}: recreation numeric claim is incoherent")
+        for referenced in re.findall(r"[^\s()]*recreation-from-zero\.md", section):
+            referenced_item = referenced.split("/")[1] if referenced.startswith("provenance/") else item_id
+            if (not re.fullmatch(r"(?:provenance/[\w-]+/)?recreation-from-zero\.md", referenced)
+                    or not (item_id == referenced_item
+                            or item_id.startswith(referenced_item + "-")
+                            or item_id.split("-")[:2] == referenced_item.split("-")[:2])):
+                errors.append(
+                    f"{rel}: recreation record path is not a provenance record: {referenced}"
+                )
+                continue
+            target = ROOT / referenced if referenced.startswith("provenance/") else note.parent / referenced
+            try:
+                record = target.read_text(encoding="utf-8") if target.is_file() else ""
+            except UnicodeDecodeError:
+                record = ""
+            if not record.strip():
+                errors.append(
+                    f"{rel}: referenced recreation record missing or empty: {referenced}"
+                )
+            elif passed_match:
+                passed, total = int(passed_match.group(1)), int(passed_match.group(2))
+                unfenced = re.sub(r"<!--.*?-->", "", strip_fenced_blocks(record), flags=re.DOTALL)
+                rows = 0
+                in_table = False
+                lines = unfenced.splitlines()
+                for index, line in enumerate(lines):
+                    if (line.lstrip().startswith("|") and index + 1 < len(lines)
+                            and re.match(r"^\s*\|[\s:|-]+\|\s*$", lines[index + 1])):
+                        in_table = True
+                        continue
+                    if in_table and line.lstrip().startswith("|"):
+                        if re.search(r"\|\s*(?:passed|Pass)\b[^|]*\|?\s*$", line):
+                            rows += 1
+                    elif in_table:
+                        in_table = False
+                if passed != total or passed == 0 or rows != passed:
+                    errors.append(
+                        f"{rel}: recreation counts disagree with its record"
+                    )
 
 
 CATALOG_SECTIONS = {
@@ -608,7 +786,7 @@ def content_hash(folder: Path) -> str:
     """Hash of an item's files, so sync detects change without a version bump."""
     digest = hashlib.sha256()
     for path in sorted(p for p in folder.rglob("*") if p.is_file()):
-        if "__pycache__" in path.parts or path.name.startswith("."):
+        if "__pycache__" in path.parts or any(part.startswith(".") for part in path.relative_to(folder).parts):
             continue
         rel = path.relative_to(folder).as_posix().encode()
         data = path.read_bytes()
@@ -627,12 +805,32 @@ def check_catalog(errors: list[str]) -> None:
         return
     try:
         catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError:
+    except (json.JSONDecodeError, UnicodeDecodeError):
         return  # check_json already reports it
     if not isinstance(catalog, dict) or not isinstance(catalog.get("items"), list):
         errors.append("catalog.json: top level must be an object with an items list")
         return
     items = catalog["items"]
+    if not re.fullmatch(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)", str(catalog.get("version", ""))):
+        errors.append("catalog.json: package version is not semantic")
+    readme = ROOT / "README.md"
+    if not readme.is_file():
+        errors.append("README.md: missing; the status version lives there")
+    else:
+        try:
+            readme_text = readme.read_text(encoding="utf-8")
+            readme_text = strip_fenced_blocks(readme_text)
+            readme_text = re.sub(r"<!--.*?-->", "", readme_text, flags=re.DOTALL)
+            readme_text = re.sub(r"`[^`\n]*`", "", readme_text)
+        except UnicodeDecodeError:
+            readme_text = ""
+        matches = re.findall(r"Status: version (\d+\.\d+\.\d+)", readme_text)
+        if len(matches) != 1:
+            errors.append("README.md: exactly one status version line is required")
+        elif matches[0] != catalog.get("version"):
+            errors.append(
+                "README.md: status version disagrees with catalog.json version"
+            )
     if not items:
         errors.append("catalog.json: items is empty; a catalog with no "
                       "items validates nothing")
@@ -692,8 +890,13 @@ def check_catalog(errors: list[str]) -> None:
                     f"catalog.json: {item_id!r} content_hash is stale; "
                     f"expected {digest}"
                 )
-        if not re.match(r"^\d+\.\d+\.\d+$", str(item.get("version", ""))):
+        if not re.fullmatch(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)", str(item.get("version", ""))):
             errors.append(f"catalog.json: {item_id!r} version is not semantic")
+        elif re.match(r"^\d+\.\d+\.\d+$", str(catalog.get("version", ""))):
+            item_version = tuple(int(part) for part in str(item["version"]).split("."))
+            package_version = tuple(int(part) for part in str(catalog["version"]).split("."))
+            if item_version > package_version:
+                errors.append(f"catalog.json: {item_id!r} version is above the package version")
         if item.get("portability") not in ("Muse only", "portable core", "portable", "Muse only / portable core"):
             errors.append(f"catalog.json: {item_id!r} portability is not a known label")
         if not isinstance(item.get("prerequisites", []), list):

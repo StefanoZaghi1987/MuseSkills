@@ -4,4 +4,14 @@ Split out of the repository-watch practice so the analysis core can run on deman
 
 ## Generalisation inventory
 
-- Inventory status: legacy — not recorded when this item was first generalised. The next generalisation or recovery of this item must produce the classified loss inventory, equivalence evals, double review and recreation from zero the workflow requires, and replace this status with counts, abandoned items and the recreation outcome.
+Anonymous summary of the classified inventory for this item. The private inventory lists every unit with its pointer. The four recovered units are the canonical plain-text prompt source with propagation, issue and pull-request comments as a change signal, the typed decided-boundaries archive, and delegated technical evaluation.
+
+- Preserved with pointer: 16
+- Personal or platform, excluded: 3
+- Deliberate simplification, approved trade-off: 2
+- Obsolete, dropped: 0
+- General logic lost, still to recover: 0
+- Unclassified: 0
+- Recreation from zero: passed, 13 of 13 repository-analysis golden cases within the 28-case recovery run (recorded in provenance/repository-analysis/recreation-from-zero.md).
+
+Personal or platform, correctly excluded: repository names, focus themes, and local prompt and archive paths and values. Deliberate simplifications: writing-method detail out of perimeter, not duplicated; the repository-specific post-merge chain kept in the workflow rather than in this skill. Recreation is evidence within this inventory and these golden cases, not proof that no absence exists anywhere.

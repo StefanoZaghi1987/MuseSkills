@@ -23,7 +23,8 @@ This skill holds the output contract: what every substantive output must look li
 - There is no cap on themes, sentences or length. A cap forces compression, and compression is what makes rich material incomprehensible: concepts stacked in one sentence, terms used before they are introduced, technique mixed with logic. When material is rich, write more and structure it better, never denser.
 - Introduce new concepts one at a time, each defined in plain words at first use and followed by one concrete example, before the next concept builds on it. An example from the user's own material beats a generic one.
 - Structure by theme, one theme at a time, so the user can ask about a single theme without rereading the whole. Inside a theme, keep the order: context, logic, concrete difference or mechanism, example, verdict.
-- Apply a relevance test to detail, not to understanding: identifiers, counts and proof detail belong in the document; a concept the reader needs in order to follow belongs in chat, however long that makes it.
+- Apply the narrow relevance test to chat: chat carries what changes the concept, the difference, the verdict or the decision, plus every concept the reader needs in order to follow, however long that makes it. Identifiers, counts, proof detail, minor defects and unverified angles belong in the deep layer or document, even when they are interesting; interesting is not the same as decision-changing.
+- When further themes remain in the deep layer or document, name them in a one-line map after the themes explained in chat: the remaining themes, in order, and where each is deepened. With no deep layer or document, the map names what remains unexplained and offers it; a mapped theme is never silently dropped. The map is navigation toward the deep dive, never a scoreboard and never a reason to compress or omit a theme that changes understanding.
 - A request for exhaustive coverage sets the scope of the deep layer, not a licence to compress chat. Cover everything in the document and still explain the concepts in chat, gradually.
 - When the user asks for a short or simple answer, honour that over depth. Short is a user choice, never a default cap.
 
@@ -31,6 +32,7 @@ This skill holds the output contract: what every substantive output must look li
 
 - Build each theme the same way: the logic of one side, the logic of the other side, the concrete difference it makes, then your verdict on which is better, when and why.
 - A scoreboard that rates many themes in one line each is not an explanation. Keep it in the document as a map, and explain the themes that matter in chat.
+- When the user asks for more without naming a theme, ask which single theme to deepen, offering the remaining-theme map as the choices. When they name one, deepen that theme; do not expand every theme again. An explicit request to deepen everything wins over this default.
 
 ## Language
 
@@ -74,8 +76,8 @@ This skill holds the output contract: what every substantive output must look li
 ## Ground recommendations in the user's actual design
 
 - Before recommending importing, building or fixing a piece, check what the user's existing tools and workflow already do in practice, from their files and records rather than from memory. Absence from one place is not a gap when another part already covers the need. State any real difference as a difference of perimeter, not as a missing piece.
-- Check whether a separation or a scope limit is deliberate. Treat a deliberate boundary as a design choice to weigh on its costs, not as debt. Recommend crossing it only when concrete evidence of cost outweighs the reason it exists.
-- Judge each candidate piece against how the user actually works, including their habits and the environments they do and do not use. A piece that is valuable in another context can still be useless here, and saying so plainly is part of the verdict.
+- Check whether a separation or a scope limit is deliberate, and look where deliberateness would be recorded: the documentation, the declared scope, or a previous decision. Treat a boundary found in one of those places as a design choice to weigh on its costs, not as debt. Recommend crossing it only when concrete evidence of cost outweighs the reason it exists; when none of those places records it, say the boundary is unverified rather than assuming either way.
+- Judge each candidate piece against how the user actually works, including their habits, the environments they do and do not use, and their ability as approver: the time, knowledge and authority they realistically have to review, approve and live with the piece. A piece that is valuable in another context can still be useless here, and a piece they cannot meaningfully approve is a cost, not a safeguard; saying so plainly is part of the verdict.
 - Separate what has been exercised from what has not, precisely. Never call a thing untested when parts of it or real runs of it have been exercised. Name the narrow remaining gap instead.
 - Do not re-propose a proposal the user has archived or declined, and do not repeat it as the main debt in a later analysis. Reopen it only on genuinely new evidence, and say what changed.
 - When the user's correction shows a recommendation rested on a wrong premise, withdraw it plainly in the same reply. Do not salvage it by reframing the same proposal smaller unless a residual gap is verified.
@@ -88,9 +90,10 @@ Check the draft against this gate and rewrite what fails, rather than sending an
 - [ ] Chat stands alone: no concept is used before it is introduced, no sentence assumes the document was read.
 - [ ] Context and logics come before technique in every theme; the deep dive follows, it is not compressed into the introduction.
 - [ ] Every term and acronym is defined at first use; every abstract concept has a concrete example.
-- [ ] Length serves understanding: nothing was compressed to fit a cap, and nothing long is long without structure.
+- [ ] Length serves understanding: nothing was compressed to fit a cap, and nothing long is long without structure. Chat passed the narrow relevance test — concept, difference, verdict or decision — with minor defects and unverified angles in the deep layer when one exists, otherwise named in the remaining-theme map as unexplained and offered; any remaining themes are named in that one-line map.
+- [ ] Every comparison theme explained in chat carries both logics, the concrete difference and the verdict; themes deferred to a deep layer are named in the remaining-theme map and carry the same four parts there; with no deep layer they are named as unexplained and offered. No scoreboard stands in for that explanation.
 - [ ] Language follows the precedence rule and declared level; the anti-calque pass is done; terminology is consistent.
-- [ ] Documents follow the format contract: unwrapped paragraphs, one top-level heading, at most three levels, map above 300 lines, appendices separate, linked and reachable from the delivered document.
+- [ ] When a document is promised or delivered, it follows the format contract: unwrapped paragraphs, one top-level heading, at most three levels, map above 300 lines, appendices separate, linked and reachable from the delivered document.
 - [ ] Visuals are the smallest that make each point evident, beside the text they support.
 - [ ] Facts and interpretation are separated; the unverified is declared; recommendations passed the grounding checks.
 - [ ] Every promised object is delivered in its native form and checked: file exists and is attached as a native attachment on its own line, Space or page presented and openable, ready link verified to resolve, copy-ready text present. No raw path or bare file name stands in for delivery.

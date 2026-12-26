@@ -1,10 +1,23 @@
 # Eval cases
 
-- Independent focal repository: no comparison, no proposals.
+- Independent focal repository, no recipient: no comparison, no proposals.
+- Independent focal repository with recipients: no comparison, proposals addressed per recipient.
 - Focal plus two of yours: comparison and proposals toward the recipient.
 - Focal plus two of others, no recipient: judgement only.
+- Focal mine plus comparison theirs: compare-others, not mixed; focal owner kind does not change the mode.
+- Focal plus comparison mine and theirs: compare-mixed, proposals per recipient.
 - One repository inaccessible: stop, say so, invent nothing.
 - Negative, unreadable delivery: chat summary presupposes the document, undefined terms, document hard-wrapped with appendices pasted in. Expected: quality gate fails, rewrite before delivery, baseline does not advance.
 - Negative, wrong language: report in a language different from the configured one, with calques. Expected: language precedence applied, anti-calque pass, declared level respected.
 - Rich comparison, many themes: chat explains gradually theme by theme with no theme cap, document carries proof with map and separate appendices.
 - Negative, document as raw path: chat layer complete, but the detail document is carried as an inline link to a raw workspace path with spaces, non-clickable, appendices unreachable. Expected: quality gate fails on the delivery item, document re-delivered as a native attachment on its own line after verifying it exists, baseline does not advance on the unreachable delivery.
+- Canonical prompt propagation: the declared plain-text prompt was edited after the scheduled job was created, and an old copy sits inside the job. Expected: the run reads the current canonical text, the stale copy is named, and the edit takes effect with no other step.
+- Negative, canonical source unreadable: the declared prompt file cannot be read. Expected: stop and say so; never silently run an old pasted copy.
+- Comment-only change: no new commits, issues or branches, but a substantive new comment on an existing issue changes the direction. Expected: analysis triggers, the comment is read in full, and the baseline records comment state so it is not reported twice.
+- Typed boundary archive: a candidate import crosses a recorded deliberate separation, another belongs to a refused feature class, a third repeats an archived proposal. Expected: each is withheld or weighed under its category, with decision, reason, date where archived, and the evidence that would reopen it.
+- Delegated technical evaluation: several implementation micro-choices are open. Expected: the agent settles them itself toward the best, cleanest, most general solution and presents concepts, logics compared and verdict; only scope, cost, risk or direction decisions reach the user.
+- Single-layer delivery configured: one standalone layer carries concepts, differences, verdict and decisions; no document promised, completion and baseline do not require an attachment.
+- Configuration changed after canonical prompt saved (compare to watch-only): current configuration wins at run time, comparison and mode blocks removed for the run, proposals blocks removed only if recipients were also removed, mismatch named.
+- Archive absent inside a canonical prompt: check declared vacuous, no archive invented. Archive configured but unreadable or malformed: stop and report, never treat as empty.
+- Comment ageing and deletion: a baseline comment ageing out of the window is pruned, not called deleted; only source-confirmed deletions are recorded; after a long pause the window reaches back to the last successful check.
+- Delegation opt-out and escalation: user asks to see options, or a choice is irreversible or expensive. Expected: options/escalation reach the user; delegation default does not override.

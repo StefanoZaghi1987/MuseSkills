@@ -28,16 +28,65 @@
   ],
   "budget": {
     "per_repository_commits": 50,
-    "issues": "full",
-    "pull_requests": "full"
+    "issues": "open in full; closed in last 30 days in full",
+    "pull_requests": "open in full; closed in last 30 days in full",
+    "comments": {
+      "updated_since": "last successful baseline check or 30 days, whichever reaches further back",
+      "max_per_repository": 200,
+      "exclude_bots": false,
+      "exclude_own_account": false,
+      "baseline_state": "check time, identifiers, update times and content hashes only; ageing out pruned, not a deletion"
+    }
   },
   "delivery": {
+    "layers": "two by default; single when configured",
     "chat": "concepts and verdict",
-    "document": "full detail with evidence"
+    "document": "full detail with evidence, only when two layers configured"
   },
   "silent_when_unchanged": true,
   "output_language": {
     "language": "conversation",
     "level": "plain native wording; B2 English, clear correct Italian"
+  },
+  "canonical_prompt": {
+    "path": "my-analysis-prompt.txt",
+    "path_base": "instance configuration folder, private local storage; never a watched repository or the installed folder",
+    "format": "plain text prompt only, modules for the configured roles",
+    "read_each_run": true,
+    "propagation": "the job stores only this pointer; editing the file updates the next scheduled and on-demand run",
+    "when_absent": "bundled repository-analysis skill core, declared in the report"
+  },
+  "change_signals": [
+    "commits",
+    "issues",
+    "pull_requests",
+    "issue_comments",
+    "pull_request_comments",
+    "branches"
+  ],
+  "decided_boundaries_archive": {
+    "path": "my-decided-boundaries.md",
+    "path_base": "instance configuration folder, private local storage; one archive per watch configuration",
+    "categories": [
+      "deliberate_separations",
+      "refused_feature_classes",
+      "declared_non_obligations",
+      "archived_proposals_with_date"
+    ],
+    "entry_fields": [
+      "category",
+      "boundary_or_proposal",
+      "decision",
+      "reason",
+      "date",
+      "reopen_condition"
+    ],
+    "when_absent": "check declared vacuous"
+  },
+  "technical_evaluation": {
+    "default": "delegated: agent chooses the best, cleanest, most general solution; user reviews concepts and verdict at high level",
+    "preference": "delegated",
+    "explicit_request_for_options_wins": true,
+    "escalate": "scope, cost, risk, direction, irreversible or expensive choices"
   }
 }
