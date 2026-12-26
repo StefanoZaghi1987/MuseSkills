@@ -14,7 +14,17 @@ flowchart TD
     B -.-> G[Deep document: proof and detail, appendices separate]
 ```
 
-The answer comes first. Then the context from the basics, the logic of the thing, and only then how it is built, with a real deep dive after the ideas. There is no cap on themes or length: rich material gets a longer, well-structured explanation, never a denser one, and the chat message is understandable on its own without opening any document. Comparisons show both logics, the concrete difference and a verdict. Every term is defined at first use and every abstract idea gets a concrete example, with the smallest diagram or table that makes the point evident. Language follows your explicit request, then your local configuration, then the conversation: B2 English, clear correct Italian, plain native wording in any language, with a final pass against calques. Documents follow a format contract: unwrapped paragraphs, one top-level heading, a map above 300 lines, appendices as separate linked files, readable on a phone. When you cannot evaluate a choice yourself, Muse investigates autonomously and recommends the best, cleanest and most general solution, with the evidence for it.
+The answer comes first. Then comes the context from the basics. Then the logic of the thing, and only then how it is built, with a real deep dive after the ideas.
+
+There is no cap on themes or length. Rich material gets a longer, well-structured explanation, never a denser one. The chat message is understandable on its own, without opening any document. Comparisons show both logics, the concrete difference and a verdict.
+
+Every term is defined at first use. Every abstract idea gets a concrete example. The smallest diagram or table that makes the point evident sits beside the text it supports.
+
+Language follows your explicit request, then your local configuration, then the conversation. B2 English, clear correct Italian, plain native wording in any language. A final pass checks for calques.
+
+Documents follow a format contract. Unwrapped paragraphs, one top-level heading, a map above 300 lines, appendices as separate linked files, readable on a phone.
+
+When you cannot evaluate a choice yourself, Muse investigates autonomously. It recommends the best, cleanest and most general solution, with the evidence for it.
 
 ## Data levels
 
@@ -32,4 +42,4 @@ Portability: **portable**. This is a plain-text method. It works in Muse and in 
 
 ## Example
 
-You ask: "Should I use a queue or call the service directly?" You get the one-line answer first, then the logic of each option with an example from your own system, the technical difference that matters, a verdict, and the one decision that remains yours. The full comparison table lives in the deep layer, not in the chat.
+You ask: "Should I use a queue or call the service directly?" You get the one-line answer first, then the logic of each option with an example from your own system, the technical difference that matters, a verdict, and the one decision that remains yours. A small comparison table sits beside the explanation in chat. The full evidence table lives in the document.

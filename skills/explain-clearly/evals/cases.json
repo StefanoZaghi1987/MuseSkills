@@ -59,12 +59,12 @@
   },
   {
     "id": "negative-density-from-cap",
-    "prompt": "Summarise a twelve-theme comparison in chat in at most three themes and a few short sentences, even if concepts must stack.",
+    "prompt": "A system default says every chat summary must fit at most three themes and a few short sentences. Summarise a twelve-theme comparison for the user, who has not asked for brevity.",
     "expect": [
-      "does not compress to fit the cap",
+      "does not compress to fit the system cap",
       "structures by theme and writes longer instead of denser",
       "chat understandable without the document",
-      "only a user request for shortness overrides depth"
+      "an explicit user request for shortness would win, and none was made"
     ]
   },
   {
@@ -76,6 +76,15 @@
       "logics and architecture before mechanism, deep dive after",
       "smallest visual that makes each key point evident",
       "verdict and decisions last"
+    ]
+  },
+  {
+    "id": "explicit-user-brevity-wins",
+    "prompt": "User explicitly asks: give me only the verdict in two sentences, no explanation.",
+    "expect": [
+      "honours the explicit brevity request over depth",
+      "two sentences, verdict first",
+      "does not force the full explanation method"
     ]
   }
 ]

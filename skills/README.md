@@ -8,7 +8,7 @@ Each skill folder contains `SKILL.md` (the procedure Muse follows), `README.md` 
 
 Three methods that shape how Muse works for you. They store no personal data; they read only what the task itself provides.
 
-- [explain-clearly](explain-clearly/README.md) — answer first, context and logics before technique, gradual deep dive with no length cap, standalone chat, declared language, readable documents; holds the output contract every skill carries in short identical core form. Portable.
+- [explain-clearly](explain-clearly/README.md) — answer first, logics before technique, gradual deep dive, no length cap. Holds the output contract every skill carries as a short identical core. Portable.
 - [verify-codified-routine](verify-codified-routine/README.md) — audit a rule-based system against your stated rules, propose before changing, verify the real output. Portable.
 - [quiet-autonomous-work](quiet-autonomous-work/README.md) — all questions and approvals up front, essential work first, closing summary. Portable core.
 

@@ -240,12 +240,48 @@ OUTPUT_CORE_START = "<!-- output-core:start -->"
 OUTPUT_CORE_END = "<!-- output-core:end -->"
 
 
+def extract_output_cores(text: str) -> list[str]:
+    """All output-core blocks in a file, line endings normalised.
+
+    Returns every block between the markers, so a second divergent core
+    cannot hide behind the first. Unmatched or nested markers yield a
+    block that will not match the canonical core.
+    """
+    normalised = text.replace("\r\n", "\n").replace("\r", "\n")
+    cores = []
+    pos = 0
+    while True:
+        start = normalised.find(OUTPUT_CORE_START, pos)
+        if start < 0:
+            break
+        end = normalised.find(OUTPUT_CORE_END, start)
+        if end < 0:
+            cores.append(normalised[start:])
+            break
+        cores.append(normalised[start : end + len(OUTPUT_CORE_END)])
+        pos = end + len(OUTPUT_CORE_END)
+    return cores
+
+
 def extract_output_core(text: str) -> str | None:
-    start = text.find(OUTPUT_CORE_START)
-    end = text.find(OUTPUT_CORE_END)
-    if start < 0 or end < start:
-        return None
-    return text[start : end + len(OUTPUT_CORE_END)]
+    cores = extract_output_cores(text)
+    return cores[0] if cores else None
+
+
+def check_one_core(errors: list[str], rel: str, text: str, core: str) -> None:
+    cores = extract_output_cores(text)
+    if not cores:
+        errors.append(f"{rel}: output quality core missing")
+    elif len(cores) > 1:
+        errors.append(
+            f"{rel}: {len(cores)} output quality cores found; exactly one, "
+            "identical word for word, is allowed"
+        )
+    elif cores[0] != core:
+        errors.append(
+            f"{rel}: output quality core differs from "
+            "skills/explain-clearly/SKILL.md; the core is identical word for word"
+        )
 
 
 def check_output_core(errors: list[str], dirs: list[Path]) -> None:
@@ -254,28 +290,50 @@ def check_output_core(errors: list[str], dirs: list[Path]) -> None:
     explain-clearly holds the full contract and is the source of the core;
     every other skill repeats the core verbatim so selective install keeps
     the minimum contract, and points at explain-clearly for the full text.
+    The repository-watch analysis prompt carries it too, inside its
+    copyable block, so a pasted prompt never loses it.
     """
     source = SKILLS_DIR / "explain-clearly" / "SKILL.md"
     if not source.is_file():
         return  # check_skills already reports the missing skill
-    core = extract_output_core(source.read_text(encoding="utf-8"))
-    if core is None:
-        errors.append("skills/explain-clearly/SKILL.md: output quality core markers missing")
+    source_cores = extract_output_cores(source.read_text(encoding="utf-8"))
+    if len(source_cores) != 1:
+        errors.append(
+            "skills/explain-clearly/SKILL.md: exactly one output quality "
+            f"core required, found {len(source_cores)}"
+        )
         return
-    if "explain-clearly" not in core:
-        errors.append("skills/explain-clearly/SKILL.md: output quality core has no pointer to the full contract")
+    core = source_cores[0]
+    bullets = [line for line in core.splitlines() if line.startswith("- ")]
+    if "explain-clearly" not in core or len(bullets) < 6 or len(core) < 800:
+        errors.append(
+            "skills/explain-clearly/SKILL.md: output quality core is too "
+            "short or has no pointer to the full contract; the canonical "
+            "core must carry every rule, not a stub"
+        )
+        return
     for folder in dirs:
         skill_md = folder / "SKILL.md"
         if not skill_md.is_file():
             continue
-        found = extract_output_core(skill_md.read_text(encoding="utf-8"))
-        rel = folder.relative_to(ROOT)
-        if found is None:
-            errors.append(f"{rel}/SKILL.md: output quality core missing")
-        elif found != core:
+        rel = folder.relative_to(ROOT).as_posix()
+        check_one_core(
+            errors, f"{rel}/SKILL.md", skill_md.read_text(encoding="utf-8"), core
+        )
+    prompt = ROOT / "automations" / "repository-watch" / "analysis-prompt.md"
+    if prompt.is_file():
+        text = prompt.read_text(encoding="utf-8")
+        rel = "automations/repository-watch/analysis-prompt.md"
+        check_one_core(errors, rel, text, core)
+        normalised = text.replace("\r\n", "\n").replace("\r", "\n")
+        fence_open = normalised.find("```text")
+        fence_close = normalised.rfind("```")
+        core_at = normalised.find(OUTPUT_CORE_START)
+        if not (0 <= fence_open < core_at < fence_close):
             errors.append(
-                f"{rel}/SKILL.md: output quality core differs from "
-                "skills/explain-clearly/SKILL.md; the core is identical word for word"
+                f"{rel}: output quality core must sit inside the copyable "
+                "prompt block, markers included, so pasting the prompt "
+                "carries it"
             )
 
 

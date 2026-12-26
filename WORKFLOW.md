@@ -17,6 +17,7 @@ One branch per skill, module or coherent change. Branches merge one at a time, i
 - A release is a tag starting with `v`, for example `v1.0.0`, on `master`.
 - The release workflow builds the skill archives with `build_skills.py` and attaches them to the GitHub Release. Archives are never built by hand.
 - Release notes are in English and contain no personal data.
+- Before the first release tag, catalog versions stay at the planned release version while contents change. The content hash is what sync compares, so changes are detected without a version bump. Versions start moving at the tag.
 
 ## Validation
 

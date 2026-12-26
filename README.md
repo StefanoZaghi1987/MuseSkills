@@ -28,7 +28,7 @@ Every item in this repository follows the same rules:
 | `parking-and-walking-route` | Finds parking, free first with fallbacks, and the walking route to any destination, with ranked alternatives and a guided Street View film | Muse only / portable core | Space player |
 | `voice-note-inbox` | Transcribes personal voice notes locally and for free, summarises them, tracks who is waiting for a reply and drafts replies | Muse only / portable core | Space inbox, processor automation |
 | `driving-listening-queue` | Builds a listening queue for a drive from your sources and priorities, ready before you leave, with no interaction while driving | Muse only / portable core | Space button, sync automation |
-| `explain-clearly` | Explains any topic so you truly understand it: answer first, context and logics before technique, gradual deep dive with no length cap, standalone chat, declared language, readable documents; holds the output contract every skill carries in short identical core form | Portable | — |
+| `explain-clearly` | Explains any topic so you truly understand it. Answer first, logics before technique, gradual deep dive, no length cap. Holds the output contract every skill carries as a short identical core | Portable | — |
 | `verify-codified-routine` | Audits a routine or implementation against the rules you stated, proposes before changing, verifies the real output at the end | Portable | — |
 | `quiet-autonomous-work` | Plans approvals and questions up front so background work runs quietly, then reports what it decided on its own | Portable core | — |
 

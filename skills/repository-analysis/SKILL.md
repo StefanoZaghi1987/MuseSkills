@@ -17,9 +17,11 @@ Propose issue text only; write nothing without explicit request. Proposed issue 
 
 Two layers, both governed by the output quality core below and, when explain-clearly is installed, by its full output contract.
 
-Chat layer, understandable on its own: what changed since the baseline first, then the general picture starting from the basics (what each repository is, what its author is trying to do, which ideas it introduces), then theme by theme the logics compared, the concrete difference, the verdict, and finally the decisions that remain the user's in order of value. No cap on themes or length: a rich analysis gets a longer, well-structured chat, never a denser one. Concepts are introduced before use, with examples; technique and proof detail follow the ideas they serve.
+Chat layer, understandable on its own: the answer in one line first, then what changed since the baseline, then the context from the basics (what each repository is, what its author is trying to do, which ideas it introduces), then theme by theme the logics compared, the concrete difference, the verdict, and finally the decisions that remain the user's in order of value. No cap on themes or length: a rich analysis gets a longer, well-structured chat, never a denser one. Concepts are introduced before use, with examples; technique and proof detail follow the ideas they serve.
 
 Document layer, the deep dive: state read for every repository (commit or named state), what changed against the baseline, then component by component how each theme actually works, with evidence in the files (paths and lines), verified facts separated from interpretation, and what could not be verified declared. Comparison per theme: who does it better and why, pros and cons of both including the user's, what could be introduced into the recipient with cost and risk, what the user does not need and why, judged on their actual way of working and deliberate perimeters. Document format follows the core: unwrapped paragraphs, one top-level heading, map above 300 lines, appendices as separate linked files.
+
+Boundary between the layers: chat carries complete understanding of the picture and of the decisions; the document carries evidence and component-by-component detail. Neither layer presupposes the other, and chat does not duplicate the document's proof detail.
 
 Language follows the core precedence; a watch configuration may declare language and level once, so scheduled reports never ask.
 
@@ -30,10 +32,11 @@ Completion: every configured repository read at a named state, every change agai
 <!-- output-core:start -->
 ## Output quality core
 
-Every output this skill delivers follows this core, whether or not explain-clearly is installed; when it is installed, its full output contract governs and this core is the minimum it guarantees.
+Every output delivered under this contract follows this core, whether or not the explain-clearly skill is installed; when it is installed, its full output contract governs and this core is the minimum it guarantees.
 
 - Standalone: the chat message is understandable on its own, without opening any attached document; introduce every concept before using it, logics and ideas before technique, one concrete example per abstract idea, verdict and decisions last.
 - Length serves understanding: no cap on themes, sentences or length forces compression; when material is rich, structure it by theme and write more, never denser.
+- Precedence: an explicit user request for a different shape, length or language for one output wins over this core. A skill's own short delivery form is the chosen brevity for its context and adds structure inside this core; it never removes concept introduction, term definitions or standalone comprehension when the output explains or decides.
 - Language: explicit request first, then local configuration, then the conversation language; ask only when genuinely ambiguous; B2 English, clear correct Italian, plain native wording in any language, with a final pass against calques, distorted terms and inconsistent terminology.
 - Documents: one unwrapped line per paragraph, one top-level heading, at most three heading levels, a map of sections and reading paths above 300 lines, appendices as separate linked files, readable on a phone.
 - Visuals: the smallest representation that makes the point evident — table, tree, flowchart, Mermaid diagram, pseudocode, or HTML where the surface supports it — beside the text it supports, never instead of the explanation.

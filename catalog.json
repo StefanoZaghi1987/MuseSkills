@@ -10,7 +10,7 @@
       "portability": "portable",
       "depends_on": [],
       "prerequisites": [],
-      "content_hash": "sha256:4330728f232c8e7113c0f3936c00300eed644e016146b0655c6bf80fa3e2ff6a"
+      "content_hash": "sha256:dc46ff4ed0ab7bf5dbae0f67842a0b27655ea5ef8447a229b883a2649ee9d542"
     },
     {
       "id": "verify-codified-routine",
@@ -23,7 +23,7 @@
         "explain-clearly"
       ],
       "prerequisites": [],
-      "content_hash": "sha256:ebf737a6a3a9c17661c08eb1b7c341ef2b8ad1a44f7bd9615319a6486ef37a39"
+      "content_hash": "sha256:777665da6dbcfe5984e730eb651e9fdda0c8a5422b217f6e912107479b75177d"
     },
     {
       "id": "quiet-autonomous-work",
@@ -36,7 +36,7 @@
         "explain-clearly"
       ],
       "prerequisites": [],
-      "content_hash": "sha256:608d55ec6f2ae00a49a24ebdd4f4e5f253f5794d74edbff288d98e973d27a821"
+      "content_hash": "sha256:c3d6a4097aeec2fd6e03c06d646c787e26fdfe49c4899b7f6050d69a788f2168"
     },
     {
       "id": "parking-and-walking-route",
@@ -53,7 +53,7 @@
         "maps and Street View coverage for the film",
         "browser"
       ],
-      "content_hash": "sha256:9682479c40e655122293c81e228dc1375c68b24ba64d852fbe1f39cb0c890021"
+      "content_hash": "sha256:c1a4ad61eceb92520b72ff52815f363d984e41dbf6058b75d149e6c4aa603f10"
     },
     {
       "id": "voice-note-inbox",
@@ -71,7 +71,7 @@
         "ffmpeg",
         "a messaging channel or chat attachments for ingestion"
       ],
-      "content_hash": "sha256:c9e9a45cf2ca31f9deb0df617598195b33b8d7633f93ff553eb889a70221e8ad"
+      "content_hash": "sha256:dc14ef43d110dd79ef9908679d837bc35566917b020874a4c4ef99ed2cd2c4ac"
     },
     {
       "id": "driving-listening-queue",
@@ -88,7 +88,7 @@
         "accounts on the configured source platforms",
         "automatic fetching supports YouTube and Spotify; other platforms are manual"
       ],
-      "content_hash": "sha256:72be655bfbf83a51cfb69043c53ab844439fc70c22f751466566b246183d5125"
+      "content_hash": "sha256:c3ca559234cd82d06ee1d0f466a4370d4a138de3d8f06bb71aa84534858d411e"
     },
     {
       "id": "parking-route-player",
@@ -183,7 +183,7 @@
         "scheduled jobs",
         "read access to the watched repository"
       ],
-      "content_hash": "sha256:b09095ae9a497f15d7c378d0a8e5074ae8e591744094011bdd05ebc8dfe1633e"
+      "content_hash": "sha256:8e688c113f42f2012095f1f7651efe9c8cb9eaab89930637d130ee26f304acd1"
     },
     {
       "id": "repository-analysis",
@@ -196,7 +196,7 @@
         "explain-clearly"
       ],
       "prerequisites": [],
-      "content_hash": "sha256:fea52f621b99b99a65ade8f936ca4fba249e7bab8b05206318e2735070fcc2c5"
+      "content_hash": "sha256:19d86a784a460b848eaa35ce8b36ea750f16735a740b72d6f4958324d0e35f9e"
     }
   ]
 }

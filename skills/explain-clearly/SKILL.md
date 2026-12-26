@@ -1,6 +1,6 @@
 ---
 name: explain-clearly
-description: Explain any substantive or technical topic so the user truly understands it, and govern the quality of every output: answer first, context and logics before technique, gradual deep dive with no length cap, standalone chat, declared language and level, readable documents. Use for substantive explanations, comparisons and analyses, and as the output contract inside any other skill's delivery shape; not for simple factual answers.
+description: Explain substantive topics so the user truly understands: answer first, context and logics before technique, gradual deep dive, no length cap. Holds the output quality contract other skills carry as a core. Not for simple factual answers.
 ---
 
 # Explain Clearly
@@ -98,10 +98,11 @@ This contract applies inside every delivery shape. When another skill defines th
 <!-- output-core:start -->
 ## Output quality core
 
-Every output this skill delivers follows this core, whether or not explain-clearly is installed; when it is installed, its full output contract governs and this core is the minimum it guarantees.
+Every output delivered under this contract follows this core, whether or not the explain-clearly skill is installed; when it is installed, its full output contract governs and this core is the minimum it guarantees.
 
 - Standalone: the chat message is understandable on its own, without opening any attached document; introduce every concept before using it, logics and ideas before technique, one concrete example per abstract idea, verdict and decisions last.
 - Length serves understanding: no cap on themes, sentences or length forces compression; when material is rich, structure it by theme and write more, never denser.
+- Precedence: an explicit user request for a different shape, length or language for one output wins over this core. A skill's own short delivery form is the chosen brevity for its context and adds structure inside this core; it never removes concept introduction, term definitions or standalone comprehension when the output explains or decides.
 - Language: explicit request first, then local configuration, then the conversation language; ask only when genuinely ambiguous; B2 English, clear correct Italian, plain native wording in any language, with a final pass against calques, distorted terms and inconsistent terminology.
 - Documents: one unwrapped line per paragraph, one top-level heading, at most three heading levels, a map of sections and reading paths above 300 lines, appendices as separate linked files, readable on a phone.
 - Visuals: the smallest representation that makes the point evident — table, tree, flowchart, Mermaid diagram, pseudocode, or HTML where the surface supports it — beside the text it supports, never instead of the explanation.

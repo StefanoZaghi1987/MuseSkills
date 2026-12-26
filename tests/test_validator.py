@@ -143,12 +143,16 @@ class ValidatorEndToEndTests(unittest.TestCase):
         files["skills/demo-skill/data.json"] = "{not json"
         self.assertEqual(self.run_validator(files), 1)
 
-    def files_with_core(self, demo_core: str) -> dict[str, str]:
-        core = (
-            "<!-- output-core:start -->\n## Output quality core\n\n"
-            "Standalone, concepts first; full contract in explain-clearly.\n"
-            "<!-- output-core:end -->"
+    def real_core(self) -> str:
+        text = (ROOT / "skills/explain-clearly/SKILL.md").read_text(
+            encoding="utf-8"
         )
+        cores = build_skills.extract_output_cores(text)
+        self.assertEqual(len(cores), 1)
+        return cores[0]
+
+    def files_with_core(self, demo_core: str) -> dict[str, str]:
+        core = self.real_core()
         return {
             "skills/explain-clearly/SKILL.md": (
                 "---\nname: explain-clearly\ndescription: Explains.\n---\n" + core + "\n"
@@ -180,12 +184,29 @@ class ValidatorEndToEndTests(unittest.TestCase):
         }
 
     def test_identical_output_core_passes(self):
-        core = (
+        self.assertEqual(
+            self.run_validator(self.files_with_core(self.real_core())), 0
+        )
+
+    def test_second_divergent_core_fails(self):
+        second = (
             "<!-- output-core:start -->\n## Output quality core\n\n"
-            "Standalone, concepts first; full contract in explain-clearly.\n"
+            "Shorter is always better; full contract in explain-clearly.\n"
             "<!-- output-core:end -->"
         )
-        self.assertEqual(self.run_validator(self.files_with_core(core)), 0)
+        files = self.files_with_core(self.real_core() + "\n" + second)
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_truncated_core_fails(self):
+        truncated = (
+            "<!-- output-core:start -->\nexplain-clearly\n"
+            "<!-- output-core:end -->"
+        )
+        self.assertEqual(self.run_validator(self.files_with_core(truncated)), 1)
+
+    def test_crlf_core_passes(self):
+        crlf = self.real_core().replace("\n", "\r\n")
+        self.assertEqual(self.run_validator(self.files_with_core(crlf)), 0)
 
     def test_missing_output_core_fails(self):
         self.assertEqual(
