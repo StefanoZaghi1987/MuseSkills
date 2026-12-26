@@ -1,12 +1,12 @@
 {
   "name": "MuseSkills",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "items": [
     {
       "id": "explain-clearly",
       "type": "skill",
       "path": "skills/explain-clearly",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "portability": "portable",
       "depends_on": [],
       "prerequisites": [],
@@ -16,7 +16,7 @@
       "id": "verify-codified-routine",
       "type": "skill",
       "path": "skills/verify-codified-routine",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "portability": "portable",
       "depends_on": [],
       "enhanced_by": [
@@ -29,7 +29,7 @@
       "id": "quiet-autonomous-work",
       "type": "skill",
       "path": "skills/quiet-autonomous-work",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "portability": "portable core",
       "depends_on": [],
       "enhanced_by": [
@@ -42,7 +42,7 @@
       "id": "parking-and-walking-route",
       "type": "skill",
       "path": "skills/parking-and-walking-route",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "portability": "Muse only / portable core",
       "depends_on": [],
       "enhanced_by": [
@@ -59,7 +59,7 @@
       "id": "voice-note-inbox",
       "type": "skill",
       "path": "skills/voice-note-inbox",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "portability": "Muse only / portable core",
       "depends_on": [],
       "enhanced_by": [
@@ -77,7 +77,7 @@
       "id": "driving-listening-queue",
       "type": "skill",
       "path": "skills/driving-listening-queue",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "portability": "Muse only / portable core",
       "depends_on": [],
       "enhanced_by": [
@@ -94,7 +94,7 @@
       "id": "parking-route-player",
       "type": "space-template",
       "path": "spaces/parking-route-player",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "portability": "Muse only",
       "depends_on": [
         "parking-and-walking-route"
@@ -109,7 +109,7 @@
       "id": "voice-note-inbox-space",
       "type": "space-template",
       "path": "spaces/voice-note-inbox",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "portability": "Muse only",
       "depends_on": [
         "voice-note-inbox"
@@ -124,7 +124,7 @@
       "id": "driving-listening-button",
       "type": "space-template",
       "path": "spaces/driving-listening-button",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "portability": "Muse only",
       "depends_on": [
         "driving-listening-queue"
@@ -139,7 +139,7 @@
       "id": "voice-note-processor",
       "type": "automation",
       "path": "automations/voice-note-processor",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "portability": "Muse only",
       "depends_on": [
         "voice-note-inbox"
@@ -155,7 +155,7 @@
       "id": "driving-listening-sync",
       "type": "automation",
       "path": "automations/driving-listening-sync",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "portability": "Muse only",
       "depends_on": [
         "driving-listening-queue"
@@ -171,7 +171,7 @@
       "id": "repository-watch",
       "type": "automation",
       "path": "automations/repository-watch",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "portability": "Muse only / portable core",
       "depends_on": [
         "repository-analysis"
@@ -189,7 +189,7 @@
       "id": "repository-analysis",
       "type": "skill",
       "path": "skills/repository-analysis",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "portability": "portable core",
       "depends_on": [],
       "enhanced_by": [

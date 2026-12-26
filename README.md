@@ -7,7 +7,7 @@
 
 A *skill* is a folder of instructions that teaches Muse a repeatable procedure. The folder always contains a file called `SKILL.md`. A *Space template* is the empty design of a small web page Muse can build for you, such as a register or a one-button queue. An *automation recipe* describes scheduled background work. Space templates and automations are always optional modules: every skill works on its own in chat first.
 
-> Status: all version 1.0.0 contents are in — seven skills, three Space templates, three automation recipes, installation guide and validator. Repeated full audits run before the release tag and their fixes are applied round by round; the catalog is complete in contents and still being hardened before release.
+> Status: version 1.1.0 — seven skills, three Space templates, three automation recipes, installation guide and validator. The catalog in [catalog.json](catalog.json) is the machine-readable source for selective install and sync; release archives are attached to the latest GitHub Release.
 
 ## Design rules
 
