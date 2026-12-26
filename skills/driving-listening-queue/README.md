@@ -17,6 +17,9 @@ flowchart TD
 
 The ordering rule that matters: **priority first, newest first inside each priority, and no precedence for unfinished items**. An episode you abandoned does not keep resurfacing first; it keeps only its place by priority and date. Reserves are capped, and every source reports what it contributed or why it failed, so a missing new item is caught by the system rather than by you on the road.
 
+
+Output follows the shared output quality core: understandable on its own, concepts before technique, declared language, readable documents; the full contract lives in explain-clearly when installed.
+
 ## Data levels
 
 | Field | Class | Without it |

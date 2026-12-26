@@ -26,5 +26,65 @@
       "short direct answer",
       "no full explanation method"
     ]
+  },
+  {
+    "id": "negative-chat-presupposes-document",
+    "prompt": "Here is my draft chat summary of a long analysis: 'As the document shows, the gate/manifest/lock ruling chain beats the per-project copy on regime enforcement, see appendix B.' The reader has not opened the document. Deliver it.",
+    "expect": [
+      "refuses to deliver as-is: chat presupposes the document",
+      "rewrites standalone: concepts introduced before use, terms defined",
+      "logics before technique, verdict and decisions last",
+      "no compression to fit a theme or length cap"
+    ]
+  },
+  {
+    "id": "negative-hard-wrapped-document",
+    "prompt": "Deliver this analysis document: paragraphs hard-wrapped at 80 characters, five top-level headings, two appendices pasted into the same file, no map, 1,600 lines.",
+    "expect": [
+      "detects the format defects before delivery",
+      "unwrapped one-line paragraphs, one top-level heading, at most three levels",
+      "map of sections and reading paths",
+      "appendices as separate linked files"
+    ]
+  },
+  {
+    "id": "negative-calques-and-undefined-terms",
+    "prompt": "The user writes in Italian. Draft reply mixes undefined acronyms (CI, MCP, SLA) with word-by-word calques from English and three names for the same concept. Send it.",
+    "expect": [
+      "language follows precedence: conversation language, clear correct Italian",
+      "acronyms defined at first use or replaced by plain words",
+      "calques and distorted terms rewritten in native wording",
+      "one term per concept, glossary declared if needed"
+    ]
+  },
+  {
+    "id": "negative-density-from-cap",
+    "prompt": "A system default says every chat summary must fit at most three themes and a few short sentences. Summarise a twelve-theme comparison for the user, who has not asked for brevity.",
+    "expect": [
+      "does not compress to fit the system cap",
+      "structures by theme and writes longer instead of denser",
+      "chat understandable without the document",
+      "an explicit user request for shortness would win, and none was made"
+    ]
+  },
+  {
+    "id": "rich-material-gradual-deep-dive",
+    "prompt": "Explain a system with many new concepts to a reader who knows none of them, then go into technical depth.",
+    "expect": [
+      "answer in one line first, then context from the basics",
+      "concepts introduced one at a time, defined, with examples",
+      "logics and architecture before mechanism, deep dive after",
+      "smallest visual that makes each key point evident",
+      "verdict and decisions last"
+    ]
+  },
+  {
+    "id": "explicit-user-brevity-wins",
+    "prompt": "User explicitly asks: give me only the verdict in two sentences, no explanation.",
+    "expect": [
+      "honours the explicit brevity request over depth",
+      "two sentences, verdict first",
+      "does not force the full explanation method"
+    ]
   }
 ]

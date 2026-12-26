@@ -85,6 +85,20 @@ Every user has their own voice and will want to teach it. The loop is explicit: 
 
 One state per card: processing, sender_to_confirm, to_reply, replied, archived, failed. Merging keeps the fuller record and the most advanced state, except that replied wins over to_reply only when the user confirmed the reply. Failed retries at most three times with growing delay, then waits for the user. Duplicate detection uses sender, duration and transcript similarity above a declared threshold; below it, ask instead of merging. Several senders are separated only by the user's naming or message boundaries, never by voice guessing.
 
+<!-- output-core:start -->
+## Output quality core
+
+Every output delivered under this contract follows this core, whether or not the explain-clearly skill is installed; when it is installed, its full output contract governs and this core is the minimum it guarantees.
+
+- Standalone: the chat message is understandable on its own, without opening any attached document; introduce every concept before using it, logics and ideas before technique, one concrete example per abstract idea, verdict and decisions last.
+- Length serves understanding: no cap on themes, sentences or length forces compression; when material is rich, structure it by theme and write more, never denser.
+- Precedence: an explicit user request for a different shape, length or language for one output wins over this core. A skill's own short delivery form is the chosen brevity for its context and adds structure inside this core; it never removes concept introduction, term definitions or standalone comprehension when the output explains or decides.
+- Language: explicit request first, then local configuration, then the conversation language; ask only when genuinely ambiguous; B2 English, clear correct Italian, plain native wording in any language, with a final pass against calques, distorted terms and inconsistent terminology.
+- Documents: one unwrapped line per paragraph, one top-level heading, at most three heading levels, a map of sections and reading paths above 300 lines, appendices as separate linked files, readable on a phone.
+- Visuals: the smallest representation that makes the point evident — table, tree, flowchart, Mermaid diagram, pseudocode, or HTML where the surface supports it — beside the text it supports, never instead of the explanation.
+- Self-check before delivery: standalone chat, concepts before technique, terms defined at first use, examples present, language and format as above; rewrite what fails instead of sending it.
+<!-- output-core:end -->
+
 Style calibration: where this tool writes or presents, the user teaches tone, structure and length by examples and corrections; codify them locally and apply them next time.
 
 ## Channels, batches and multiple senders

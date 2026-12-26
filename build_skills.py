@@ -19,7 +19,12 @@ Validation fails when:
   secret-shaped string;
 - a skill mentions a Muse capability (Space, messaging channel, scheduled
   job, device calendar) without declaring it in its portability label or
-  prerequisites.
+  prerequisites;
+- a skill does not carry the output quality core, word for word as written
+  in explain-clearly, between the output-core markers: selective install
+  must never lose the minimum output contract;
+- a catalog item declares an enhanced_by relation that is not a list of
+  known item ids, names itself, or duplicates a hard dependency.
 
 The denylist is a local file that is never published, because the list
 itself would contain the data it protects. Point MUSESKILLS_DENYLIST at it,
@@ -231,6 +236,107 @@ def check_skills(errors: list[str]) -> list[Path]:
     return dirs
 
 
+OUTPUT_CORE_START = "<!-- output-core:start -->"
+OUTPUT_CORE_END = "<!-- output-core:end -->"
+
+
+def extract_output_cores(text: str) -> list[str]:
+    """All output-core blocks in a file, line endings normalised.
+
+    Returns every block between the markers, so a second divergent core
+    cannot hide behind the first. Unmatched or nested markers yield a
+    block that will not match the canonical core.
+    """
+    normalised = text.replace("\r\n", "\n").replace("\r", "\n")
+    cores = []
+    pos = 0
+    while True:
+        start = normalised.find(OUTPUT_CORE_START, pos)
+        if start < 0:
+            break
+        end = normalised.find(OUTPUT_CORE_END, start)
+        if end < 0:
+            cores.append(normalised[start:])
+            break
+        cores.append(normalised[start : end + len(OUTPUT_CORE_END)])
+        pos = end + len(OUTPUT_CORE_END)
+    return cores
+
+
+def extract_output_core(text: str) -> str | None:
+    cores = extract_output_cores(text)
+    return cores[0] if cores else None
+
+
+def check_one_core(errors: list[str], rel: str, text: str, core: str) -> None:
+    cores = extract_output_cores(text)
+    if not cores:
+        errors.append(f"{rel}: output quality core missing")
+    elif len(cores) > 1:
+        errors.append(
+            f"{rel}: {len(cores)} output quality cores found; exactly one, "
+            "identical word for word, is allowed"
+        )
+    elif cores[0] != core:
+        errors.append(
+            f"{rel}: output quality core differs from "
+            "skills/explain-clearly/SKILL.md; the core is identical word for word"
+        )
+
+
+def check_output_core(errors: list[str], dirs: list[Path]) -> None:
+    """Every skill carries the output quality core, identical word for word.
+
+    explain-clearly holds the full contract and is the source of the core;
+    every other skill repeats the core verbatim so selective install keeps
+    the minimum contract, and points at explain-clearly for the full text.
+    The repository-watch analysis prompt carries it too, inside its
+    copyable block, so a pasted prompt never loses it.
+    """
+    source = SKILLS_DIR / "explain-clearly" / "SKILL.md"
+    if not source.is_file():
+        return  # check_skills already reports the missing skill
+    source_cores = extract_output_cores(source.read_text(encoding="utf-8"))
+    if len(source_cores) != 1:
+        errors.append(
+            "skills/explain-clearly/SKILL.md: exactly one output quality "
+            f"core required, found {len(source_cores)}"
+        )
+        return
+    core = source_cores[0]
+    bullets = [line for line in core.splitlines() if line.startswith("- ")]
+    if "explain-clearly" not in core or len(bullets) < 6 or len(core) < 800:
+        errors.append(
+            "skills/explain-clearly/SKILL.md: output quality core is too "
+            "short or has no pointer to the full contract; the canonical "
+            "core must carry every rule, not a stub"
+        )
+        return
+    for folder in dirs:
+        skill_md = folder / "SKILL.md"
+        if not skill_md.is_file():
+            continue
+        rel = folder.relative_to(ROOT).as_posix()
+        check_one_core(
+            errors, f"{rel}/SKILL.md", skill_md.read_text(encoding="utf-8"), core
+        )
+    prompt = ROOT / "automations" / "repository-watch" / "analysis-prompt.md"
+    if prompt.is_file():
+        text = prompt.read_text(encoding="utf-8")
+        rel = "automations/repository-watch/analysis-prompt.md"
+        check_one_core(errors, rel, text, core)
+        normalised = text.replace("\r\n", "\n").replace("\r", "\n")
+        fence_open = normalised.find("```text")
+        fence_close = normalised.rfind("```")
+        core_at = normalised.find(OUTPUT_CORE_START)
+        if not (0 <= fence_open < core_at < fence_close):
+            errors.append(
+                f"{rel}: output quality core must sit inside the copyable "
+                "prompt block, markers included, so pasting the prompt "
+                "carries it"
+            )
+
+
 CATALOG_SECTIONS = {
     "skill": "skills",
     "space-template": "spaces",
@@ -333,6 +439,18 @@ def check_catalog(errors: list[str]) -> None:
         for dependency in deps:
             if dependency not in ids:
                 errors.append(f"catalog.json: {item_id!r} depends on unknown {dependency!r}")
+        enhanced = item.get("enhanced_by", [])
+        if not isinstance(enhanced, list) or item_id in enhanced:
+            errors.append(f"catalog.json: {item_id!r} enhanced_by invalid or self-reference")
+            enhanced = []
+        for enhancer in enhanced:
+            if enhancer not in ids:
+                errors.append(f"catalog.json: {item_id!r} enhanced by unknown {enhancer!r}")
+            elif enhancer in deps:
+                errors.append(
+                    f"catalog.json: {item_id!r} lists {enhancer!r} as both "
+                    "dependency and enhancement; choose one relation"
+                )
         catalogued.add(item_path)
     for section in CATALOG_SECTIONS.values():
         section_dir = ROOT / section
@@ -401,6 +519,7 @@ def main() -> int:
 
     errors: list[str] = []
     dirs = check_skills(errors)
+    check_output_core(errors, dirs)
     check_catalog(errors)
     check_json(errors)
     check_personal_data(errors)

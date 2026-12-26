@@ -35,5 +35,9 @@
     "chat": "concepts and verdict",
     "document": "full detail with evidence"
   },
-  "silent_when_unchanged": true
+  "silent_when_unchanged": true,
+  "output_language": {
+    "language": "conversation",
+    "level": "plain native wording; B2 English, clear correct Italian"
+  }
 }

@@ -17,6 +17,9 @@ flowchart TD
 
 Your rules are the contract. The analysis covers the whole pipeline, not only the part you reported, because a silent failure in one source hides the next missing item. Nothing changes before you see the analysis and confirm the proposal. After the fix, the real output is regenerated and checked against your rules with concrete items.
 
+
+Output follows the shared output quality core: understandable on its own, concepts before technique, declared language, readable documents; the full contract lives in explain-clearly when installed.
+
 ## Data levels
 
 This skill needs no personal data at any level.

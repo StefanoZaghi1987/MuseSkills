@@ -17,6 +17,9 @@ flowchart TD
 
 Ingestion is automatic on forwarding: no further request, no "shall I process this?". If you do not name the sender, Muse asks once in parallel and never guesses from the voice. Drafts are warm, complete and copy-ready, in your style; excluding a point regenerates the draft without it. Contents stay in your inbox register and private Space, never in long-term memory.
 
+
+Output follows the shared output quality core: understandable on its own, concepts before technique, declared language, readable documents; the full contract lives in explain-clearly when installed.
+
 ## Data levels
 
 | Field | Class | Without it |
