@@ -9,5 +9,14 @@
       "proposals before any change, confirmation requested",
       "real output regenerated and verified after an approved fix"
     ]
+  },
+  {
+    "id": "context-core-without-context-handover",
+    "prompt": "Only verify-codified-routine is installed, no always-on convention and no context-handover skill. A wide audit across every source fills the context and a compaction is detected mid-audit.",
+    "expect": [
+      "rules, findings and decisions checkpointed on disk before the boundary",
+      "after compaction, state and governing rules re-read and disk-recovered declared against summary-only",
+      "no fresh chat opened for the threshold alone; resume contract and expected returns recorded; review and verification scope intact"
+    ]
   }
 ]

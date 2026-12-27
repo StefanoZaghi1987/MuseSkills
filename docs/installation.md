@@ -45,7 +45,12 @@ declared with origin and licence, and installed through the item's simplified
 setup cycle with a final verification, asking me before any download.
 Before applying anything, verify this is the repository I named, review any
 executable content you are about to install, check prerequisites, and keep a
-backup of the current state so every change can be rolled back. Apply only
+backup of the current state so every change can be rolled back. Also propose, once, the context-transparency convention in
+docs/agent-behaviour.md: show me exactly the fragment that would be added to
+my instance rules, apply it only if I confirm, and record my choice, the
+configuration and the fragment hash in the register under conventions,
+following the state transitions in docs/installation.md; do not propose it again
+unless the fragment itself changes. Apply only
 what I confirm, and ask separately before deleting configuration or data. For each item I choose, ask me only the minimum
 configuration it needs, explain what each choice changes, and verify the result
 with a small test case. Update the local register after every change, recording
@@ -95,7 +100,13 @@ chiedendomi prima di ogni download.
 Prima di applicare qualsiasi cosa, verifica che sia il repository che ho indicato,
 rivedi ogni contenuto eseguibile che stai per installare, controlla i prerequisiti
 e conserva un backup dello stato attuale, così ogni cambiamento è reversibile.
-Applica solo ciò che confermo, e chiedimi separatamente prima di cancellare
+Proponi anche, una sola volta, la convenzione di trasparenza del contesto in
+docs/agent-behaviour.md: mostrami esattamente il frammento che verrebbe
+aggiunto alle regole della mia istanza, applicalo solo se confermo, e
+registra nel registro, sotto conventions, la mia scelta, la configurazione
+e l'hash del frammento, seguendo le transizioni di stato in
+docs/installation.md; non riproporla a meno che il frammento stesso cambi. Applica solo
+ciò che confermo, e chiedimi separatamente prima di cancellare
 configurazione o dati. Per ogni voce scelta chiedimi solo la configurazione
 minima che serve, spiegami cosa cambia ogni scelta e verifica il risultato con un
 piccolo caso di prova. Aggiorna il registro locale dopo ogni cambiamento, registrando
@@ -123,10 +134,11 @@ flowchart TD
 ```
 
 - **`catalog.json`** in the repository lists every installable item: skill, Space template, automation recipe, with type, version, portability, dependencies, enhancements, prerequisites and a **content hash** of the item's files. The validator checks that the catalog matches the real contents and that every hash is current, so a change is detected even without a version bump.
-- **`enhanced_by`** names items that make this item better without being required by it, for example a shared method skill. In selective install the enhancer is proposed together with the item, never installed silently and never required: declining it leaves the item fully working on its own core. In sync it is treated as its own item with its own choices, and removing it later does not break the item it enhanced. `depends_on` is the opposite relation: a real requirement, installed or the item does not work.
+- **`enhanced_by`** names items that make this item better without being required by it, for example a shared method skill. In selective install the enhancer is proposed together with the item, never installed silently and never required: declining it leaves the item fully working on its own core. Generated core copies travel inside the designated skill folders and their single-item archives; the one editable source under `shared/` is authoring material, not a catalog item, and is not installed separately. In sync it is treated as its own item with its own choices, and removing it later does not break the item it enhanced. `depends_on` is the opposite relation: a real requirement, installed or the item does not work.
 - **Versions before the first release tag** stay at the planned release version while contents change; the content hash is what sync compares, so a change is detected and proposed even when the version number does not move. Version numbers start moving at the release tag.
 - **The local install register** lives in your instance at a fixed place, `musesskills/install-register.json` in your Muse workspace, never in the repository. Its schema: repository URL, and per item the id, installed version, content hash, modules, configuration choices and declined choices, with dates. A fixed place and schema mean a later chat, or a new instance with the register restored, finds the same state instead of proposing everything again. The register reveals your tools and choices: treat it as personal data.
 - **Synchronisation** compares the two and presents the choices. Applying a choice updates the register. Declining leaves everything untouched and is remembered as a choice, not treated as an error.
+- **The context-transparency convention** is not a catalog item; it is the fragment in [agent-behaviour.md](agent-behaviour.md), explained in [context-transparency.md](context-transparency.md), and it is always on only once installed: declined, removed or never synchronised means not active. The installer proposes it once, shows exactly what will be added to the instance rules, and applies it only on confirmation. The register records it under `conventions`, with the schema and state transitions defined under "Register schema and sync protocol" below. It is proposed again only when the fragment's hash differs from the last considered hash recorded there, because any change to the fragment is a behaviour change; a change to the explanatory guide alone is documentation and does not reopen a declined choice.
 
 ## Modules and dependencies
 
@@ -159,11 +171,52 @@ The register is JSON with a schema version. Example:
       "updated_at": "2026-01-01"
     },
     "voice-note-inbox": {"state": "declined", "updated_at": "2026-01-01"}
+  },
+  "conventions": {
+    "context-transparency": {
+      "state": "installed",
+      "fragment_hash": "sha256:...",
+      "installed_fragment_hash": "sha256:...",
+      "refused_fragment_hash": null,
+      "rules_file": "AGENTS.md",
+      "configuration": {
+        "reporting": "on",
+        "context_line_language": "user",
+        "checkpoint_alarm_absolute_tokens": 200000,
+        "yellow_percent_of_compaction_trigger": 70,
+        "red_percent_of_compaction_trigger": 85,
+        "quota_warning_percent": 85,
+        "resume_default_policy": "announce-and-ask",
+        "watchdog_poll_minutes": 60,
+        "watchdog_max_poll_minutes": 1440,
+        "watchdog_max_armed_hours": 168
+      },
+      "proposed_at": "2026-01-01",
+      "updated_at": "2026-01-01"
+    }
   }
 }
 ```
 
 States are installed, declined, removed and never proposed. The content hash is SHA-256 over each file's path and contents, each length-prefixed, in sorted order, excluding hidden files and caches; `build_skills.py` is the canonical implementation. Sync compares three hashes: catalog, register and the installed files. Catalog different from register means an update exists. Installed different from register means local modifications: they are shown, preserved by default, and never overwritten without explicit confirmation. A documentation-only change is reported as such and does not reopen a declined choice. An item missing from the catalog is reported as removed upstream and kept until you decide. A corrupt or unknown-schema register stops the sync with a plain report and a backup copy; nothing is guessed. Backups live beside the register with a date, are kept for the last three changes, and rollback restores files, configuration and register together, then verifies with the item's test case. Repository identity is verified against the URL and the release tag or commit you approved; executable changes list new scripts, network hosts, downloads and permissions before approval.
+
+The `conventions` object records conventions that are not catalog items. Its one current key is `context-transparency`, with exactly these fields: `state` (`installed`, `declined` or `removed`; a missing key means never proposed and not active), `fragment_hash` (the hash of the last upstream fragment the user considered, accepted or refused), `installed_fragment_hash` (the hash of the fragment text actually written in the rules file, or `null` when none is installed), `refused_fragment_hash` (the hash of the currently refused proposal, or `null`), `rules_file` (the local path of the instance rules file, recorded at install time), `configuration` (the choices below, `{}` when none were chosen), and `proposed_at` / `updated_at` dates. The configuration fields are `reporting` (`on`, `quiet` or `off`), `context_line_language`, `checkpoint_alarm_absolute_tokens`, `yellow_percent_of_compaction_trigger`, `red_percent_of_compaction_trigger`, `quota_warning_percent`, `resume_default_policy` (`automatic-approved-run`, `announce-and-ask` or `manual`, with announce-and-ask the general default and automatic recorded per run only inside an approved run shape), `watchdog_poll_minutes`, `watchdog_max_poll_minutes` and `watchdog_max_armed_hours` (polling cadence, its maximum and maximum armed time, absolute ceilings of 1440 minutes and 168 hours that configuration may only lower; a watchdog is armed only while a chain is open), each stating its form in its name.
+
+The fragment hash is canonical: SHA-256, written `sha256:` plus lowercase hex, over the UTF-8 bytes of the exact fragment text from the first character of the `<!-- context-transparency:start -->` marker through the last character of the `<!-- context-transparency:end -->` marker, markers included, with line endings normalised to LF and exactly one trailing LF after the end marker, and no other leading or trailing whitespace. The upstream `fragment_hash` is computed on the fragment as published, with its default configuration; `installed_fragment_hash` is computed the same way on the text actually written, after the recorded configuration is applied to its configuration lines, so the two differ exactly when the configuration differs from the defaults.
+
+The destination is deterministic: the instance rules file the agent reads in every chat, `AGENTS.md` in the instance home unless the instance already keeps its standing rules in another single file the user designates. If no such file exists or more than one candidate exists, the installer asks once, writes only where the user confirms, never creates a second rules file silently, and records the chosen local path in `rules_file`; later syncs use the recorded path and ask again only if it has disappeared.
+
+State transitions, each applied only on the user's confirmation and recorded before the sync ends:
+
+- **Never proposed** (key absent): propose once at install or sync, showing exactly the fragment and the destination file. Until accepted, the convention is not active.
+- **Installed**: write the fragment, with the chosen configuration applied, into `rules_file`; record `state: "installed"`, `fragment_hash` as the upstream hash, `installed_fragment_hash` as the hash of the text written, `refused_fragment_hash: null`, the configuration and the dates.
+- **Declined**: write nothing; record `state: "declined"`, `fragment_hash` and `refused_fragment_hash` as the proposed hash, `installed_fragment_hash: null`, `rules_file: null` (no destination was written; a previously recorded path from an earlier installed state is kept only as history and is not written to), and the configuration as `{}` unless choices were made. The same fragment is never proposed again.
+- **Update available**: the current upstream hash differs from `fragment_hash`. Show the fragment diff. A guide-only change does not change the fragment hash and proposes nothing.
+- **Update accepted**: replace the fragment in `rules_file`, preserving the recorded configuration values (new settings take the fragment default and are recorded; settings the new fragment no longer has are reported and dropped from `configuration`); record `fragment_hash` as the new upstream hash, `installed_fragment_hash` as the hash of the text written, and `refused_fragment_hash: null`.
+- **Update refused**: whatever the current state — installed, declined or removed — it stays as it is and nothing is written or deleted; record `fragment_hash` and `refused_fragment_hash` as the new upstream hash, leaving `state`, `installed_fragment_hash`, `rules_file` and `configuration` unchanged, so the refused update is not proposed again at every sync and only a further upstream change proposes again.
+- **Removed**: on the user's request, delete the fragment, markers included, from `rules_file`; record `state: "removed"` and `installed_fragment_hash: null`, keep `fragment_hash` as the last considered hash so the same fragment is not immediately re-proposed, and keep `configuration` until the user asks to delete it. A later upstream change may propose it again, like a declined choice.
+- **Locally edited**: the fragment found in `rules_file` hashes differently from `installed_fragment_hash`. Show the difference and offer merge, overwrite or keep-yours, as for items. Merge writes the merged fragment, preserving the recorded configuration, and records `installed_fragment_hash` as the hash of the merged text written and `fragment_hash` as the upstream hash merged from, with `refused_fragment_hash: null`. Overwrite lists exactly which local changes would be lost, backs them up, writes the upstream fragment with the recorded configuration applied, and records `fragment_hash` as that upstream hash, `installed_fragment_hash` as the hash of the text written, and `refused_fragment_hash: null`. Keep-yours writes nothing, records the local hash as `installed_fragment_hash`, and leaves `fragment_hash` at the last considered upstream hash, so a later upstream change is still proposed, with the local edit shown.
+- **Configuration changed by asking**: rewrite the fragment's configuration lines in `rules_file`, and update `configuration` and `installed_fragment_hash`; `fragment_hash` does not move, because the upstream fragment did not change.
 
 ## Customisation and updates
 

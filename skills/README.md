@@ -6,11 +6,12 @@ Each skill folder contains `SKILL.md` (the procedure Muse follows), `README.md` 
 
 ## Method skills
 
-Three methods that shape how Muse works for you. They store no personal data; they read only what the task itself provides.
+Four methods that shape how Muse works for you. They store no personal data; they read only what the task itself provides.
 
 - [explain-clearly](explain-clearly/README.md) — answer first, logics before technique, gradual deep dive, no length cap. Holds the output contract every skill carries as a short identical core. Portable.
-- [verify-codified-routine](verify-codified-routine/README.md) — audit a rule-based system against your stated rules, propose before changing, verify the real output. Portable.
-- [quiet-autonomous-work](quiet-autonomous-work/README.md) — all questions and approvals up front, essential work first, closing summary. Portable core.
+- [verify-codified-routine](verify-codified-routine/README.md) — audit a rule-based system against your stated rules, propose before changing, verify the real output. Portable core. Long-work skill: carries the generated context core copy.
+- [quiet-autonomous-work](quiet-autonomous-work/README.md) — all questions and approvals up front, essential work first, closing summary. Portable core. Long-work skill: carries the generated context core copy.
+- [context-handover](context-handover/README.md) — three meters measured and reported, state checkpointed on disk, resume contract and expected returns recorded, managed compaction by default, fresh chat only by decision test and visibility protocol. Carries the generated context core copy from the one editable source. Muse only for meters and chat mechanics, portable core for the logic.
 
 ## Everyday life
 
@@ -20,8 +21,8 @@ Three methods that shape how Muse works for you. They store no personal data; th
 
 ## Precedence matrix
 
-Execution: domain skill procedure first, verify-codified-routine governs confirmation, quiet-autonomous-work governs approvals and interruptions, explain-clearly governs presentation inside every delivery shape; a domain shape adds structure, it never replaces standalone comprehension, language or document format. Consent hierarchy in verify wins over quiet batching. Current user request wins over learned rules, which win over defaults.
+Execution: domain skill procedure first, verify-codified-routine governs confirmation, quiet-autonomous-work governs approvals and interruptions, context-handover governs meters, checkpointing, resumption, compaction and hand-over in long work (the short generated context core travels inside quiet-autonomous-work, verify-codified-routine and repository-analysis, so selective install never loses the minimum), explain-clearly governs presentation inside every delivery shape; a domain shape adds structure, it never replaces standalone comprehension, language or document format. Consent hierarchy in verify wins over quiet batching. Current user request wins over learned rules, which win over defaults.
 
 ## Repositories
 
-- `repository-analysis` — analyse one focal repository, alone or compared with one or more repositories yours or anyone else's; the scheduled `repository-watch` automation is its trigger module.
+- `repository-analysis` — analyse one focal repository, alone or compared with one or more repositories yours or anyone else's; the scheduled `repository-watch` automation is its trigger module. Long-work skill: carries the generated context core copy.

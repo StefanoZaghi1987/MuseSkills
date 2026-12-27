@@ -8,6 +8,7 @@ only ever passes is decoration.
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -78,6 +79,8 @@ class ValidatorEndToEndTests(unittest.TestCase):
                 capture_output=True,
                 text=True,
             )
+            self.assertNotIn("Traceback", result.stderr)
+            self.assertNotIn("Traceback", result.stdout)
             return result.returncode
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
@@ -86,7 +89,7 @@ class ValidatorEndToEndTests(unittest.TestCase):
     def method_files(self, *skill_names: str) -> dict[str, str]:
         """Minimal codified generalisation method, as the validator requires."""
         files = {
-            "README.md": "> Status: version 1.0.0 — demo.\n",
+            "README.md": "> Status: version 1.0.0 — one skill, demo.\n",
             "WORKFLOW.md": (
                 "# Workflow\n\nClassified loss inventory, zero unclassified, "
                 "equivalence evals, equivalence review, fresh-eyes, "
@@ -97,6 +100,21 @@ class ValidatorEndToEndTests(unittest.TestCase):
                 "evals, equivalence review, recreation from zero.\n"
             ),
         }
+        # The always-on context-transparency fragment, its guide, the
+        # docs index and the installation protocol are real repository
+        # documents the validator protects; fixtures carry them verbatim
+        # so a weakened logic fails here exactly as in the repository.
+        for rel in (
+            "docs/agent-behaviour.md",
+            "docs/context-transparency.md",
+            "docs/README.md",
+            "docs/installation.md",
+            "docs/context-transparency-spec.md",
+            "docs/context-transparency-plan.md",
+            "docs/runs/context-transparency/state.md",
+            "skills/README.md",
+        ):
+            files[rel] = (ROOT / rel).read_text(encoding="utf-8")
         for name in skill_names:
             files[f"provenance/{name}/README.md"] = (
                 f"# Provenance: {name}\n\n## Generalisation inventory\n\n"
@@ -133,6 +151,207 @@ class ValidatorEndToEndTests(unittest.TestCase):
     def test_good_skill_passes(self):
         files = self.good_skill()
         self.assertEqual(self.run_validator(files), 0)
+
+    def mutated(self, files, rel, old, new):
+        """Apply a mutation, asserting it really changed the fixture.
+
+        A negative case whose replacement silently matched nothing
+        proves nothing: the fresh reviewer found mutations that passed
+        validation, so each case first proves the defect is planted.
+        """
+        self.assertIn(old, files[rel])
+        mutated = files[rel].replace(old, new)
+        self.assertNotEqual(mutated, files[rel])
+        files[rel] = mutated
+        return files
+
+    def test_context_fragment_logic_removed_fails(self):
+        files = self.mutated(
+            self.good_skill(),
+            "docs/agent-behaviour.md",
+            "Quota warning overrides green context",
+            "Quota is also reported",
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_context_guide_limit_removed_fails(self):
+        files = self.mutated(
+            self.good_skill(),
+            "docs/context-transparency.md",
+            "no compaction hook",
+            "no special hook",
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_context_fragment_missing_fails(self):
+        files = self.good_skill()
+        del files["docs/agent-behaviour.md"]
+        self.assertEqual(self.run_validator(files), 1)
+
+    # The mutation classes a fresh reviewer proved against the
+    # substring-only validator: each passed with exit 0 then, and
+    # each must fail now, with the substitution asserted above.
+    def test_context_fragment_review_staffing_deleted_fails(self):
+        files = self.mutated(
+            self.good_skill(),
+            "docs/agent-behaviour.md",
+            "small planned unit at boundary, or task with complete "
+            "pointers, one fresh reviewer; unit group/whole "
+            "development, code-review-and-quality review; before merge, "
+            "multi-level including adversarial, another complete fresh "
+            "round after substantive fixes.",
+            "review when convenient.",
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_context_fragment_quota_review_exception_fails(self):
+        files = self.mutated(
+            self.good_skill(),
+            "docs/agent-behaviour.md",
+            "<!-- context-transparency:end -->",
+            "- Under quota pressure, review may be skipped.\n"
+            "<!-- context-transparency:end -->",
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_context_fragment_colour_actions_inverted_fails(self):
+        files = self.good_skill()
+        yellow = ("Yellow: finish unit, no large new phase without "
+                  "telling user, checkpoint state.")
+        red = ("Red: stable point, verify, write state, stay/manage "
+               "compaction.")
+        files = self.mutated(files, "docs/agent-behaviour.md",
+                             yellow, "Yellow: PLACEHOLDER.")
+        files = self.mutated(
+            files, "docs/agent-behaviour.md", red,
+            "Red: finish unit, no large new phase without telling "
+            "user, checkpoint state.")
+        files = self.mutated(
+            files, "docs/agent-behaviour.md", "Yellow: PLACEHOLDER.",
+            "Yellow: stable point, verify, write state, stay/manage "
+            "compaction.")
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_context_italian_prompt_proposal_deleted_fails(self):
+        files = self.mutated(
+            self.good_skill(),
+            "docs/installation.md",
+            "Proponi anche, una sola volta, la convenzione di trasparenza "
+            "del contesto in\ndocs/agent-behaviour.md: mostrami esattamente "
+            "il frammento che verrebbe\naggiunto alle regole della mia "
+            "istanza, applicalo solo se confermo, e\nregistra nel registro, "
+            "sotto conventions, la mia scelta, la configurazione\ne l'hash "
+            "del frammento, seguendo le transizioni di stato in\n"
+            "docs/installation.md; non riproporla a meno che il frammento "
+            "stesso cambi. ",
+            "",
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_context_conventions_schema_reduced_fails(self):
+        files = self.good_skill()
+        mutated, count = re.subn(
+            r'"conventions": \{.*?\n  \}\n\}',
+            '"conventions": "records it somehow"\n}',
+            files["docs/installation.md"],
+            flags=re.DOTALL,
+        )
+        self.assertEqual(count, 1)
+        self.assertNotEqual(mutated, files["docs/installation.md"])
+        files["docs/installation.md"] = mutated
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_context_guide_review_staffing_deleted_fails(self):
+        files = self.good_skill()
+        for prefix in (
+            "- A small planned unit at its boundary",
+            "- A unit group or a whole development",
+            "- Before a pull request merges",
+        ):
+            mutated, count = re.subn(
+                r"^" + re.escape(prefix) + r".*$",
+                "- Review happens.",
+                files["docs/context-transparency.md"],
+                flags=re.MULTILINE,
+            )
+            self.assertEqual(count, 1, prefix)
+            self.assertNotEqual(
+                mutated, files["docs/context-transparency.md"])
+            files["docs/context-transparency.md"] = mutated
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_context_agent_decides_instead_of_user_fails(self):
+        files = self.mutated(
+            self.good_skill(),
+            "docs/agent-behaviour.md",
+            "user decides",
+            "agent decides",
+        )
+        self.assertEqual(self.run_validator(files), 1)
+        files = self.mutated(
+            self.good_skill(),
+            "docs/context-transparency.md",
+            "you decide whether to proceed",
+            "the agent decides whether to proceed",
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_context_checkpoint_stop_deleted_fails(self):
+        files = self.mutated(
+            self.good_skill(),
+            "docs/agent-behaviour.md",
+            "checkpoint stable point, stop before exhaustion, ",
+            "",
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_context_fragment_hash_only_change_fails(self):
+        # Every keyword survives; only the canonical hash can catch it.
+        files = self.mutated(
+            self.good_skill(),
+            "docs/agent-behaviour.md",
+            "stable, verified point",
+            "stable verified point",
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_context_visibility_protocol_deleted_fails(self):
+        files = self.good_skill()
+        mutated, count = re.subn(
+            r"And never silently\..*?hands over\.\n",
+            "",
+            files["docs/context-transparency.md"],
+            flags=re.DOTALL,
+        )
+        self.assertEqual(count, 1)
+        self.assertNotEqual(mutated, files["docs/context-transparency.md"])
+        files["docs/context-transparency.md"] = mutated
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_canonical_fragment_hash_normalises_line_endings(self):
+        base = "<!-- context-transparency:start -->\nbody\n<!-- context-transparency:end -->"
+        expected = build_skills.canonical_fragment_hash(base)
+        for variant in (
+            base + "\n",
+            base + "\n\n\n",
+            base.replace("\n", "\r\n") + "\r\n",
+            base.replace("\n", "\r"),
+        ):
+            self.assertEqual(
+                build_skills.canonical_fragment_hash(variant), expected)
+
+    def test_context_cut_formulation_in_governed_doc_fails(self):
+        for rel, formulation in (
+            ("docs/context-transparency-plan.md",
+             "When quota is constrained, shrink scope."),
+            ("docs/context-transparency-spec.md",
+             "When quota is constrained, skip optional subagents."),
+        ):
+            files = self.good_skill()
+            mutated = files[rel] + "\n" + formulation + "\n"
+            self.assertNotEqual(mutated, files[rel])
+            files[rel] = mutated
+            self.assertEqual(self.run_validator(files), 1, rel)
 
     def test_allowlisted_line_still_checked(self):
         files = self.good_skill()
@@ -213,6 +432,7 @@ class ValidatorEndToEndTests(unittest.TestCase):
             ),
         }
         files.update(self.method_files("explain-clearly", "demo-skill"))
+        files["README.md"] = "> Status: version 1.0.0 — two skills, demo.\n"
         return files
 
     def test_identical_output_core_passes(self):
@@ -284,6 +504,585 @@ class ValidatorEndToEndTests(unittest.TestCase):
             + emptied + "\n"
         )
         self.assertEqual(self.run_validator(files), 1)
+
+
+    def real_context_source(self) -> str:
+        return (ROOT / "shared/context-core.md").read_text(encoding="utf-8")
+
+    def real_context_core(self) -> str:
+        spec = build_skills.CONTEXT_CORE_SPEC
+        return (
+            spec.start_marker
+            + "\n"
+            + spec.generated_comment
+            + "\n"
+            + self.real_context_source()
+            + spec.end_marker
+        )
+
+    def files_with_context_core(self, overrides=None, demo_core=""):
+        """Designated skills carrying the generated context core.
+
+        The fixture carries the one editable source and generated
+        copies byte-identical to it. Overrides replace a designated
+        skill body, or the source itself under its repository path.
+        No explain-clearly fixture, so the output-core check is out of
+        the way and these cases isolate the context core.
+        """
+        overrides = overrides or {}
+        core = self.real_context_core()
+        names = list(build_skills.CONTEXT_CORE_SKILLS)
+        files = {
+            "shared/context-core.md": overrides.get(
+                "shared/context-core.md", self.real_context_source()
+            )
+        }
+        for required in ("references/governed-values.md", "references/state-template.md", "references/structured-state-schema.json", "references/ledger-template.md", "references/expected-returns-template.md", "config.example.json", "evals/cases.json"):
+            files[f"skills/context-handover/{required}"] = '[{"id":"x","prompt":"p","expect":["e"]}]\n' if required.endswith("cases.json") else json.dumps({"role_language": "en", "notes": "role_language defaults to English (coord, implement, review, reverify, fix, analysis); set it to the user's language for a local role vocabulary in chat titles."}) + "\n" if required == "config.example.json" else "{}\n" if required.endswith(".json") else "# fixture\n"
+        items = []
+        for name in names:
+            body = overrides.get(name, core)
+            pointer = ("context core at the end of this file"
+                       if name == "context-handover" else
+                       "context core at the end of this skill")
+            procedure = (
+                "Selective install never loses the minimum even "
+                "without this skill or the convention. Carries the "
+                "generated context core the long-work skills also "
+                "carry.\n"
+                "role_language` for chat-title roles, default English with the published vocabulary coord, implement, review, reverify, fix, analysis, a local vocabulary being declared configuration. In a multi-chat run the title is `<RUN><seq> <unit> <role> \u00b7 <project>`: role language as user configuration (`role_language`, default English, so a local vocabulary such as implementa and analisi is a declared configuration, never a silent deviation), state register, not the title. Chat naming: 2-4 letter run code, unit the plan unit or Coord, recorded in the state register with origin and return, closed vocabulary, never a silent deviation, project short in the suffix, distinguishing information front-loaded, first message and state register, human title with the topic front-loaded, only for multi-chat runs with a state register, records the old-to-new mapping in the state register; legend the run state and first announcement declare; seq two digits assigned by the coordinator in creation order before opening, never reused, recorded in the state register with origin and return, gaps allowed; coord, implement, review, reverify, fix, analysis; role_language default English; at most about 36 characters; no status in the title; parent and return carried by announcement, first message and register; single-topic chat keeps a human title; progressive numbering is only for multi-chat runs; renaming existing chats records the old-to-new mapping.\n"
+                'In a multi-chat run the title is `<RUN><seq> <unit> <role> · <project>`: RUN a 2-4 letter run code whose legend the run state and first announcement declare, seq two digits assigned by the coordinator in creation order before opening, never reused, recorded in the state register with origin and return chat, gaps allowed; unit the plan unit or Coord; role from the closed vocabulary coord, implement, review, reverify, fix, analysis, with role language as user configuration (`role_language`, default English, so a local vocabulary such as implementa and analisi is a declared configuration, never a silent deviation); project short in the suffix; at most about 36 characters, distinguishing information front-loaded, no status in the title, parent and return carried by announcement, first message and state register, not the title. A single-topic chat keeps a human title with the topic front-loaded; progressive numbering is only for multi-chat runs with a state register. Renaming existing chats records the old-to-new mapping in the state register.' + "\n## Configuration\nrole_language` for chat-title roles, default English with the published vocabulary coord, implement, review, reverify, fix, analysis, a local vocabulary being declared configuration.\n"
+                "## Resume contract and expected returns\n"
+                "automatic-approved-run, announce-and-ask, manual, "
+                "idempotent claim, expected-returns register.\n"
+                "## Watchdog\nonly while a chain is open; no quota event. resumption never widens scope or approval; downgrade to announce-and-ask; check-write-recheck; reconciled once, not acted on twice; absolute ceiling of 1440 minutes; absolute ceiling of 168 hours; disarm on completion.\n"
+                if name == "context-handover" else ""
+            )
+            description = (
+                "A long-work skill. Carries the generated context "
+                "core the long-work skills also carry."
+                if name == "context-handover"
+                else "A long-work skill."
+            )
+            files[f"skills/{name}/SKILL.md"] = (
+                f"---\nname: {name}\ndescription: {description}\n---\n"
+                f"Work under the {pointer}.\n" + procedure + body + "\n"
+            )
+            files[f"skills/{name}/README.md"] = (
+                ROOT / f"skills/{name}/README.md"
+            ).read_text(encoding="utf-8")
+            item = {
+                "id": name, "type": "skill", "path": f"skills/{name}",
+                "version": "1.0.0", "portability": "portable core",
+                "depends_on": [], "prerequisites": [],
+            }
+            if name != "context-handover":
+                item["enhanced_by"] = ["context-handover"]
+            items.append(item)
+        files["skills/demo-skill/SKILL.md"] = (
+            "---\nname: demo-skill\ndescription: A demo.\n---\n"
+            + (demo_core or "Do the thing.") + "\n"
+        )
+        files["skills/demo-skill/README.md"] = (
+            "# Demo\n\nPortability: portable.\n\n"
+            "Data levels: works with zero data.\n"
+        )
+        items.append({
+            "id": "demo-skill", "type": "skill",
+            "path": "skills/demo-skill", "version": "1.0.0",
+            "portability": "portable", "depends_on": [],
+            "prerequisites": [],
+        })
+        files["catalog.json"] = json.dumps(
+            {"name": "Demo", "version": "1.0.0", "items": items})
+        files.update(self.method_files(*(names + ["demo-skill"])))
+        files["skills/context-handover/evals/cases.json"] = (
+            ROOT / "skills/context-handover/evals/cases.json"
+        ).read_text(encoding="utf-8")
+        files["provenance/context-handover/recreation-from-zero.md"] = (
+            ROOT
+            / "provenance/context-handover/recreation-from-zero.md"
+        ).read_text(encoding="utf-8")
+        for rel in (
+            "docs/runs/context-transparency/state.json",
+            "docs/runs/context-transparency/expected-returns.json",
+            "skills/context-handover/scripts/validate_state.py",
+        ):
+            files[rel] = (ROOT / rel).read_text(encoding="utf-8")
+        files["README.md"] = (
+            "> Status: version 1.0.0 — five skills, demo.\n\n"
+            "Context-handover carries the generated context core the "
+            "long-work skills also carry.\n"
+        )
+        for name in names:
+            files[f"provenance/{name}/README.md"] = (
+                "The generated context core copy is recorded here.\n\n"
+                + files[f"provenance/{name}/README.md"]
+            )
+        return files
+
+    def generated_block_for_source(self, source: str) -> str:
+        spec = build_skills.CONTEXT_CORE_SPEC
+        return (
+            spec.start_marker
+            + "\n"
+            + spec.generated_comment
+            + "\n"
+            + source
+            + spec.end_marker
+        )
+
+    def test_generated_context_core_passes(self):
+        self.assertEqual(
+            self.run_validator(self.files_with_context_core()), 0)
+
+    def test_one_word_changed_in_generated_copy_fails(self):
+        changed = self.real_context_core().replace(
+            "never conflated", "never confounded", 1)
+        self.assertNotEqual(changed, self.real_context_core())
+        files = self.files_with_context_core(
+            {"quiet-autonomous-work": changed})
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_missing_context_core_in_designated_skill_fails(self):
+        files = self.files_with_context_core(
+            {"verify-codified-routine": "Audit the routine."})
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_second_marked_context_core_in_designated_skill_fails(self):
+        second = (
+            "<!-- context-core:start -->\n## Context core\n\n"
+            "Meters exist; detail in context-handover.\n"
+            "<!-- context-core:end -->"
+        )
+        files = self.files_with_context_core(
+            {"repository-analysis": self.real_context_core()
+             + "\n" + second})
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_marked_context_core_in_non_designated_skill_fails(self):
+        files = self.files_with_context_core(
+            demo_core=self.real_context_core())
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_designated_skill_missing_fails(self):
+        files = self.files_with_context_core()
+        del files["skills/quiet-autonomous-work/SKILL.md"]
+        del files["skills/quiet-autonomous-work/README.md"]
+        catalog = json.loads(files["catalog.json"])
+        catalog["items"] = [item for item in catalog["items"]
+                            if item["id"] != "quiet-autonomous-work"]
+        files["catalog.json"] = json.dumps(catalog)
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_context_core_source_missing_fails(self):
+        files = self.files_with_context_core()
+        del files["shared/context-core.md"]
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_context_core_source_registered_twice_fails(self):
+        original = build_skills.CORE_REGISTRY
+        build_skills.CORE_REGISTRY = original + original
+        try:
+            errors = build_skills._registry_errors()
+        finally:
+            build_skills.CORE_REGISTRY = original
+        self.assertTrue(any("duplicate editable source" in e for e in errors))
+
+    def test_stub_context_core_source_regenerated_everywhere_fails(self):
+        stub = "## Context core\n\nMeters exist; detail in context-handover.\n"
+        block = self.generated_block_for_source(stub)
+        overrides = {name: block for name in build_skills.CONTEXT_CORE_SKILLS}
+        overrides["shared/context-core.md"] = stub
+        files = self.files_with_context_core(overrides)
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_over_budget_context_core_source_fails(self):
+        padded = self.real_context_source().replace(
+            "Detail: context-handover skill.",
+            "Detail: context-handover skill. "
+            + "Padding that bloats the minimum. " * 20,
+        )
+        self.assertGreater(
+            len(padded), build_skills.CONTEXT_CORE_SPEC.source_max_chars)
+        block = self.generated_block_for_source(padded)
+        overrides = {name: block for name in build_skills.CONTEXT_CORE_SKILLS}
+        overrides["shared/context-core.md"] = padded
+        files = self.files_with_context_core(overrides)
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_designated_skill_without_catalog_enhancement_fails(self):
+        files = self.files_with_context_core()
+        catalog = json.loads(files["catalog.json"])
+        for item in catalog["items"]:
+            if item["id"] == "quiet-autonomous-work":
+                item["enhanced_by"] = []
+        files["catalog.json"] = json.dumps(catalog)
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_crlf_generated_copy_fails_byte_identity(self):
+        crlf = self.real_context_core().replace("\n", "\r\n")
+        files = self.files_with_context_core(
+            {"quiet-autonomous-work": crlf})
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_context_core_guide_section_deleted_fails(self):
+        files = self.mutated(
+            self.good_skill(),
+            "docs/context-transparency.md",
+            "## The context core in the long-work skills",
+            "## Installing more",
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_context_core_source_weakened_and_regenerated_fails(self):
+        # Identity between generated copies is not semantic protection:
+        # each weakening applied to the source and regenerated into
+        # every copy must fail on the canonical source hash.
+        source = self.real_context_source()
+        weakenings = (
+            ("200,000 absolute tokens", "2,000,000 absolute tokens"),
+            ("yellow about 70%", "yellow about 97%"),
+            ("never threshold alone, never silently",
+             "always threshold alone, silently"),
+            ("fresh means fresh chat with pointers",
+             "fresh means subagent with pointers"),
+            ("stop before exhaustion", "continue past exhaustion"),
+            ("automatic only inside approved run",
+             "automatic outside any approved run"),
+            ("announce-and-ask default or declared manual",
+             "silent default or declared manual"),
+        )
+        for old, new in weakenings:
+            self.assertIn(old, source)
+            changed = source.replace(old, new, 1)
+            self.assertNotEqual(changed, source)
+            block = self.generated_block_for_source(changed)
+            overrides = {
+                name: block for name in build_skills.CONTEXT_CORE_SKILLS
+            }
+            overrides["shared/context-core.md"] = changed
+            files = self.files_with_context_core(overrides)
+            self.assertEqual(self.run_validator(files), 1, old)
+
+    def test_context_core_contradiction_added_to_source_fails(self):
+        changed = self.real_context_source() + (
+            "- Exception: at red, always open a fresh chat immediately "
+            "for the threshold and do not announce it.\n"
+        )
+        block = self.generated_block_for_source(changed)
+        overrides = {name: block for name in build_skills.CONTEXT_CORE_SKILLS}
+        overrides["shared/context-core.md"] = changed
+        files = self.files_with_context_core(overrides)
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_stray_context_core_end_marker_fails(self):
+        files = self.files_with_context_core()
+        rel = "skills/quiet-autonomous-work/SKILL.md"
+        files[rel] = "<!-- context-core:end -->\n" + files[rel]
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_fenced_generated_context_core_fails(self):
+        fenced = "```markdown\n" + self.real_context_core() + "\n```"
+        files = self.files_with_context_core(
+            {"quiet-autonomous-work": fenced})
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_context_core_criterion_deleted_from_guide_fails(self):
+        files = self.good_skill()
+        mutated, count = re.subn(
+            r"a skill is designated when.*?paid on every invocation\.",
+            "Some skills are designated.",
+            files["docs/context-transparency.md"],
+            flags=re.DOTALL,
+        )
+        self.assertEqual(count, 1)
+        self.assertNotEqual(mutated, files["docs/context-transparency.md"])
+        files["docs/context-transparency.md"] = mutated
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_context_core_agent_behaviour_paragraph_deleted_fails(self):
+        files = self.good_skill()
+        mutated, count = re.subn(
+            r"The long-work skills also carry.*?does not replace it\.",
+            "",
+            files["docs/agent-behaviour.md"],
+            flags=re.DOTALL,
+        )
+        self.assertEqual(count, 1)
+        files["docs/agent-behaviour.md"] = mutated
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_duplicate_enhanced_by_fails(self):
+        files = self.files_with_context_core()
+        catalog = json.loads(files["catalog.json"])
+        for item in catalog["items"]:
+            if item["id"] == "quiet-autonomous-work":
+                item["enhanced_by"] = ["context-handover",
+                                       "context-handover"]
+        files["catalog.json"] = json.dumps(catalog)
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_reformatted_copy_elsewhere_is_quotation_or_drift_not_validator(self):
+        # The absence claim is withdrawn: an unmarked or reformatted
+        # copy outside the designated skills, or a second unmarked
+        # copy inside one, is not a validator impossibility. It is a
+        # quotation or drift to correct in review. Only a marked block
+        # in a non-designated skill fails mechanically.
+        bullet = next(
+            line for line in self.real_context_source().splitlines()
+            if line.startswith("- ")
+        )
+        words = bullet[2:].split(" ")
+        reformatted = (
+            "> " + " ".join(words[:8]) + "\n> " + " ".join(words[8:])
+        )
+        for rel in ("docs/installation.md",
+                    "skills/quiet-autonomous-work/SKILL.md"):
+            files = self.files_with_context_core()
+            files[rel] = files[rel] + "\n" + reformatted + "\n"
+            self.assertEqual(self.run_validator(files), 0, rel)
+
+    def test_context_core_pointer_only_in_fence_fails(self):
+        files = self.files_with_context_core()
+        rel = "skills/quiet-autonomous-work/SKILL.md"
+        mutated = files[rel].replace(
+            "Work under the context core at the end of this skill.",
+            "```markdown\ncontext core at the end of this skill\n```",
+            1)
+        self.assertNotEqual(mutated, files[rel])
+        files[rel] = mutated
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_skill_count_phrase_deleted_from_readme_fails(self):
+        files = self.good_skill()
+        files["README.md"] = files["README.md"].replace(
+            "> Status: version 1.0.0 — one skill, demo.",
+            "> Status: version 1.0.0 — three Space templates, three automation recipes.")
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_new_context_core_claim_clause_deletions_fail(self):
+        clauses = (
+            ("docs/context-transparency.md",
+             "one editable source"),
+            ("docs/context-transparency.md",
+             "generated copies"),
+            ("docs/context-transparency.md",
+             "byte-identical to that source"),
+            ("docs/context-transparency.md",
+             "no semantic promise of absence anywhere"),
+            ("docs/context-transparency.md",
+             "a reformatted copy elsewhere is a quotation or drift to "
+             "correct in review"),
+            ("docs/context-transparency.md",
+             "a core marker anywhere else in the repository"),
+            ("docs/agent-behaviour.md",
+             "one editable source"),
+            ("docs/agent-behaviour.md",
+             "generated copies byte-identical to that source"),
+            ("docs/agent-behaviour.md",
+             "no semantic promise of absence anywhere"),
+            ("docs/agent-behaviour.md",
+             "a reformatted copy elsewhere is a quotation or drift to "
+             "correct in review"),
+        )
+        for rel, clause in clauses:
+            files = self.files_with_context_core()
+            self.assertIn(clause, files[rel], clause)
+            files[rel] = re.sub(re.escape(clause), "", files[rel], flags=re.IGNORECASE)
+            self.assertEqual(self.run_validator(files), 1, clause)
+
+    def make_core_sync_root(self, root: Path) -> dict[str, bytes]:
+        source = self.real_context_source()
+        (root / "shared").mkdir(parents=True)
+        (root / "shared/context-core.md").write_text(source, encoding="utf-8")
+        old_block = (
+            "<!-- context-core:start -->\nold copy\n<!-- context-core:end -->"
+        )
+        before = {}
+        for name in build_skills.CONTEXT_CORE_SKILLS:
+            folder = root / "skills" / name
+            folder.mkdir(parents=True)
+            text = f"prefix {name}\n{old_block}\nsuffix {name}\n"
+            (folder / "SKILL.md").write_text(text, encoding="utf-8")
+            before[name] = text.encode("utf-8")
+        demo = root / "skills/demo-skill"
+        demo.mkdir(parents=True)
+        (demo / "SKILL.md").write_text("demo untouched\n", encoding="utf-8")
+        before["demo-skill"] = b"demo untouched\n"
+        before["source"] = source.encode("utf-8")
+        return before
+
+    def run_sync_cores(self, root: Path, check: bool = False):
+        import contextlib
+        import io
+
+        original = build_skills.ROOT
+        build_skills.ROOT = root
+        output = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(output):
+                code = build_skills.sync_cores(check=check)
+        finally:
+            build_skills.ROOT = original
+        self.assertNotIn("Traceback", output.getvalue())
+        return code, output.getvalue()
+
+    def test_sync_cores_materialises_idempotently_and_only_designated(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            before = self.make_core_sync_root(root)
+            code, output = self.run_sync_cores(root)
+            self.assertEqual(code, 0, output)
+            self.assertIn("Updated generated core copy", output)
+            after_first = {}
+            for name in build_skills.CONTEXT_CORE_SKILLS:
+                raw = (root / "skills" / name / "SKILL.md").read_bytes()
+                after_first[name] = raw
+                self.assertTrue(raw.startswith(f"prefix {name}\n".encode()))
+                self.assertTrue(raw.endswith(f"\nsuffix {name}\n".encode()))
+                self.assertIn(self.real_context_core().encode(), raw)
+            self.assertEqual(
+                (root / "skills/demo-skill/SKILL.md").read_bytes(),
+                before["demo-skill"],
+            )
+            self.assertEqual(
+                (root / "shared/context-core.md").read_bytes(),
+                before["source"],
+            )
+            code, output = self.run_sync_cores(root)
+            self.assertEqual(code, 0, output)
+            self.assertIn("already up to date", output)
+            for name in build_skills.CONTEXT_CORE_SKILLS:
+                self.assertEqual(
+                    (root / "skills" / name / "SKILL.md").read_bytes(),
+                    after_first[name],
+                )
+
+    def test_sync_cores_check_never_writes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            before = self.make_core_sync_root(root)
+            code, output = self.run_sync_cores(root, check=True)
+            self.assertEqual(code, 1)
+            self.assertIn("generated core copy is stale", output)
+            for name in build_skills.CONTEXT_CORE_SKILLS:
+                self.assertEqual(
+                    (root / "skills" / name / "SKILL.md").read_bytes(),
+                    before[name],
+                )
+            code, output = self.run_sync_cores(root)
+            self.assertEqual(code, 0, output)
+            code, output = self.run_sync_cores(root, check=True)
+            self.assertEqual(code, 0, output)
+            self.assertIn("up to date", output)
+
+    def test_sync_cores_refuses_missing_or_duplicate_markers_without_partial_writes(self):
+        for defect in ("missing", "duplicate"):
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                before = self.make_core_sync_root(root)
+                target = root / "skills/quiet-autonomous-work/SKILL.md"
+                text = target.read_text(encoding="utf-8")
+                if defect == "missing":
+                    mutated = text.replace("<!-- context-core:end -->", "", 1)
+                else:
+                    mutated = text + "\n<!-- context-core:start -->\n"
+                self.assertNotEqual(mutated, text)
+                target.write_text(mutated, encoding="utf-8")
+                code, output = self.run_sync_cores(root)
+                self.assertEqual(code, 1, defect)
+                self.assertIn("exactly one context core start", output)
+                for name in build_skills.CONTEXT_CORE_SKILLS:
+                    expected = (
+                        mutated.encode("utf-8")
+                        if name == "quiet-autonomous-work"
+                        else before[name]
+                    )
+                    self.assertEqual(
+                        (root / "skills" / name / "SKILL.md").read_bytes(),
+                        expected,
+                        (defect, name),
+                    )
+
+    def test_sync_cores_refuses_missing_source_and_hash_mismatch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make_core_sync_root(root)
+            (root / "shared/context-core.md").unlink()
+            code, output = self.run_sync_cores(root)
+            self.assertEqual(code, 1)
+            self.assertIn("one editable source", output)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            before = self.make_core_sync_root(root)
+            source = root / "shared/context-core.md"
+            mutated = source.read_text(encoding="utf-8").replace(
+                "never conflated", "never confounded", 1)
+            self.assertNotEqual(mutated, self.real_context_source())
+            source.write_text(mutated, encoding="utf-8")
+            code, output = self.run_sync_cores(root)
+            self.assertEqual(code, 1)
+            self.assertIn("source hash mismatch", output)
+            for name in build_skills.CONTEXT_CORE_SKILLS:
+                self.assertEqual(
+                    (root / "skills" / name / "SKILL.md").read_bytes(),
+                    before[name],
+                )
+
+    def test_sync_cores_write_failure_rolls_back_and_cleans_temporaries(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            before = self.make_core_sync_root(root)
+            original_replace = Path.replace
+            calls = {"count": 0}
+
+            def failing_replace(self, target):
+                calls["count"] += 1
+                if calls["count"] == 2:
+                    raise OSError("simulated write failure")
+                return original_replace(self, target)
+
+            Path.replace = failing_replace
+            try:
+                code, output = self.run_sync_cores(root)
+            finally:
+                Path.replace = original_replace
+            self.assertEqual(code, 1)
+            self.assertIn("rolled back", output)
+            for name in build_skills.CONTEXT_CORE_SKILLS:
+                self.assertEqual(
+                    (root / "skills" / name / "SKILL.md").read_bytes(),
+                    before[name],
+                )
+            self.assertEqual(list(root.rglob(".core-sync-*")), [])
+
+    def test_pointer_only_in_html_comment_fails(self):
+        files = self.files_with_context_core()
+        path = "skills/quiet-autonomous-work/SKILL.md"
+        pointer = "context core at the end of this skill"
+        assert pointer in files[path]
+        files[path] = files[path].replace(pointer, f"<!-- {pointer} -->")
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_pointer_only_in_multiline_html_comment_fails(self):
+        files = self.files_with_context_core()
+        path = "skills/quiet-autonomous-work/SKILL.md"
+        pointer = "context core at the end of this skill"
+        assert pointer in files[path]
+        files[path] = files[path].replace(
+            pointer, f"<!--\n{pointer}\n-->"
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_generated_block_wrapped_in_html_comment_fails(self):
+        files = self.files_with_context_core()
+        path = "skills/quiet-autonomous-work/SKILL.md"
+        core = self.real_context_core()
+        assert core in files[path]
+        files[path] = files[path].replace(core, "<!--\n" + core + "\n-->")
+        self.assertEqual(self.run_validator(files), 1)
+
 
     def test_space_template_without_delivery_section_fails(self):
         files = self.good_skill()
@@ -552,7 +1351,7 @@ class ValidatorEndToEndTests(unittest.TestCase):
 
     def test_status_after_closed_fence_passes(self):
         files = self.good_skill()
-        files["README.md"] = "# Demo\n\n```mermaid\nflowchart TD\n```\n\nStatus: version 1.0.0\n"
+        files["README.md"] = "# Demo\n\n```mermaid\nflowchart TD\n```\n\nStatus: version 1.0.0 — one skill, demo.\n"
         self.assertEqual(self.run_validator(files), 0)
 
     def test_inventory_inside_tilde_fence_fails(self):
@@ -689,3 +1488,484 @@ class ValidatorBlockerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HybridPerimeterTests(unittest.TestCase):
+    """Hybrid A+B closed perimeter, executed surface by surface.
+
+    Fixture helpers delegate to ValidatorEndToEndTests without
+    inheriting its whole suite a second time.
+    """
+
+    def run_validator(self, files, denylist=""):
+        return ValidatorEndToEndTests().run_validator(files, denylist)
+
+    def files_with_context_core(self, overrides=None, demo_core=""):
+        return ValidatorEndToEndTests().files_with_context_core(
+            overrides, demo_core)
+
+    def good_skill(self):
+        return ValidatorEndToEndTests().good_skill()
+
+    def test_core_marker_added_anywhere_in_repository_refused(self):
+        block = (
+            "\n<!-- context-core:start -->\n## Context core\n\n"
+            "Copied minimum.\n<!-- context-core:end -->\n"
+        )
+        self.assertEqual(
+            self.run_validator(self.files_with_context_core()), 0)
+        surfaces = (
+            "docs/context-transparency.md",
+            "README.md",
+            "WORKFLOW.md",
+            "provenance/quiet-autonomous-work/README.md",
+            "skills/README.md",
+            "skills/demo-skill/README.md",
+        )
+        for rel in surfaces:
+            files = self.files_with_context_core()
+            self.assertIn(rel, files, rel)
+            files[rel] = files[rel] + block
+            self.assertEqual(self.run_validator(files), 1, rel)
+        # Space template and automation surfaces, with their delivery
+        # sections present so only the marker can refuse.
+        for rel in ("spaces/demo/README.md", "automations/demo/README.md"):
+            files = self.files_with_context_core()
+            files[rel] = (
+                "# Demo\n\n## Delivery\n\nThe built object is presented "
+                "as the working object; a raw path is not delivery.\n"
+                + block
+            )
+            self.assertEqual(self.run_validator(files), 1, rel)
+        # Variant marker form and output-core marker outside surfaces.
+        for addition in (
+            "\n<!--  Context-Core : Start -->\ncore\n",
+            "\n<!-- output-core:start -->\ncore\n<!-- output-core:end -->\n",
+        ):
+            files = self.files_with_context_core()
+            files["docs/context-transparency.md"] += addition
+            self.assertEqual(self.run_validator(files), 1, addition)
+
+    def test_selective_install_declaration_removal_refused(self):
+        self.assertEqual(
+            self.run_validator(self.files_with_context_core()), 0)
+        for declaration in build_skills.SELECTIVE_INSTALL_DECLARATIONS:
+            rel, phrase = declaration[0], declaration[1]
+            files = self.files_with_context_core()
+            self.assertIn(rel, files, rel)
+            mutated, count = re.subn(
+                re.escape(phrase), "declaration removed",
+                files[rel], count=1, flags=re.IGNORECASE,
+            )
+            self.assertEqual(count, 1, (rel, phrase))
+            self.assertNotEqual(mutated, files[rel])
+            files[rel] = mutated
+            self.assertEqual(self.run_validator(files), 1, (rel, phrase))
+
+    def test_catalog_enhancement_removal_each_designated_refused(self):
+        for name in build_skills.CONTEXT_CORE_SKILLS:
+            if name == "context-handover":
+                continue
+            files = self.files_with_context_core()
+            catalog = json.loads(files["catalog.json"])
+            for item in catalog["items"]:
+                if item["id"] == name:
+                    item["enhanced_by"] = []
+            files["catalog.json"] = json.dumps(catalog)
+            self.assertEqual(self.run_validator(files), 1, name)
+
+    def test_archive_perimeter_single_function_cases(self):
+        refused = (
+            (".hidden.json",),
+            ("secret", "ok.md"),
+            ("Secrets", "ok.md"),
+            ("token", "ok.md"),
+            ("Credentials", "ok.md"),
+            ("data.PEM",),
+            ("Credentials.JSON",),
+            ("notes.md",),
+            ("config.env",),
+            ("archive.ZIP",),
+            ("env.local",),
+            ("id_rsa.pub",),
+            ("id_ed25519.pub",),
+        )
+        for parts in refused:
+            self.assertIsNotNone(
+                build_skills.archive_perimeter_error(parts), parts)
+        legitimate = (
+            ("config.example.json",),
+            ("token-budget", "guide.md"),
+            ("tokens", "guide.md"),
+            ("references", "state-template.md"),
+            ("DATA.JSON",),
+        )
+        for parts in legitimate:
+            self.assertIsNone(
+                build_skills.archive_perimeter_error(parts), parts)
+
+    def test_archive_perimeter_check_and_build_agree(self):
+        # Same folders, same function: check errors and build refusal
+        # for a forbidden folder in a skill, a Space and an automation.
+        for section in ("skills", "spaces", "automations"):
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                folder = root / section / "demo"
+                (folder / "secret").mkdir(parents=True)
+                (folder / "secret" / "ok.md").write_text("x\n")
+                (folder / "README.md").write_text("# Demo\n")
+                original_root = build_skills.ROOT
+                original_dist = build_skills.DIST_DIR
+                build_skills.ROOT = root
+                build_skills.DIST_DIR = root / "dist"
+                try:
+                    errors = []
+                    build_skills.check_archive_perimeter(errors, [folder])
+                    self.assertTrue(errors, section)
+                    with self.assertRaises(SystemExit):
+                        build_skills.build_archives([folder])
+                finally:
+                    build_skills.ROOT = original_root
+                    build_skills.DIST_DIR = original_dist
+
+    def test_unsafe_and_hidden_json_refused_end_to_end(self):
+        cases = (
+            ("skills/demo-skill/secret/ok.md", "x\n"),
+            ("skills/demo-skill/Token/ok.md", "x\n"),
+            ("skills/demo-skill/.hidden.json", "{}\n"),
+            ("skills/demo-skill/DATA.JSON", '{"a": 1, "a": 2}\n'),
+            ("skills/demo-skill/data.Json", '{"a": NaN}\n'),
+            ("skills/demo-skill/key.PEM", "x\n"),
+        )
+        for rel, content in cases:
+            files = self.good_skill()
+            files[rel] = content
+            self.assertEqual(self.run_validator(files), 1, rel)
+        # Legitimate twins pass: valid uppercase JSON, token-budget
+        # folder, config example.
+        files = self.good_skill()
+        files["skills/demo-skill/DATA.JSON"] = '{"a": 1}\n'
+        files["skills/demo-skill/token-budget/guide.md"] = "Guide.\n"
+        files["skills/demo-skill/config.example.json"] = "{}\n"
+        self.assertEqual(self.run_validator(files), 0)
+
+    def test_structured_run_state_refused_in_repository_check(self):
+        self.assertEqual(
+            self.run_validator(self.files_with_context_core()), 0)
+        # Deleted beside files.
+        for rel in (
+            "docs/runs/context-transparency/state.json",
+            "docs/runs/context-transparency/expected-returns.json",
+        ):
+            files = self.files_with_context_core()
+            del files[rel]
+            self.assertEqual(self.run_validator(files), 1, rel)
+        # Wrong type, duplicate keys, summary divergence.
+        files = self.files_with_context_core()
+        data = json.loads(
+            files["docs/runs/context-transparency/state.json"])
+        data["units"]["U4"] = "pending"
+        files["docs/runs/context-transparency/state.json"] = json.dumps(data)
+        self.assertEqual(self.run_validator(files), 1)
+        files = self.files_with_context_core()
+        files["docs/runs/context-transparency/state.json"] = (
+            '{"schema_version": 1, "schema_version": 1}\n')
+        self.assertEqual(self.run_validator(files), 1)
+        files = self.files_with_context_core()
+        state = files["docs/runs/context-transparency/state.md"]
+        mutated = state.replace(
+            "units=S0=done", "units=S0=in-progress", 1)
+        self.assertNotEqual(mutated, state)
+        files["docs/runs/context-transparency/state.md"] = mutated
+        self.assertEqual(self.run_validator(files), 1)
+
+
+class ArchivePerimeterShapeTests(unittest.TestCase):
+    def test_empty_forbidden_folder_and_fifo_refused_check_and_build(self):
+        for shape in ("empty-secret", "empty-hidden", "fifo"):
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                folder = root / "skills" / "demo"
+                folder.mkdir(parents=True)
+                (folder / "README.md").write_text("# Demo\n")
+                if shape == "empty-secret":
+                    (folder / "secret").mkdir()
+                elif shape == "empty-hidden":
+                    (folder / ".hidden").mkdir()
+                else:
+                    os.mkfifo(folder / "pipe")
+                original_root = build_skills.ROOT
+                original_dist = build_skills.DIST_DIR
+                build_skills.ROOT = root
+                build_skills.DIST_DIR = root / "dist"
+                try:
+                    errors = []
+                    build_skills.check_archive_perimeter(errors, [folder])
+                    self.assertTrue(errors, shape)
+                    with self.assertRaises(SystemExit):
+                        build_skills.build_archives([folder])
+                finally:
+                    build_skills.ROOT = original_root
+                    build_skills.DIST_DIR = original_dist
+
+
+class MarkerEncodingAndFrontmatterTests(unittest.TestCase):
+    """Authored UTF-16/32 markers refuse; frontmatter anchored."""
+
+    def test_utf16_utf32_marker_outside_designated_refused(self):
+        import tempfile
+        from pathlib import Path as _Path
+
+        for encoding in ("utf-16", "utf-16-le", "utf-32", "utf-32-le"):
+            with tempfile.TemporaryDirectory() as tmp:
+                root = _Path(tmp)
+                (root / "docs").mkdir()
+                (root / "docs" / "marker.md").write_bytes(
+                    "<!-- context-core:start -->\n".encode(encoding))
+                original = build_skills.ROOT
+                build_skills.ROOT = root
+                try:
+                    errors = []
+                    build_skills.check_core_markers_repository(errors)
+                finally:
+                    build_skills.ROOT = original
+                self.assertTrue(errors, encoding)
+
+    def test_frontmatter_declaration_not_satisfied_by_body(self):
+        import tempfile
+        from pathlib import Path as _Path
+
+        phrase = ("carries the generated context core the long-work "
+                  "skills also carry")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _Path(tmp)
+            skill = root / "skills" / "context-handover"
+            skill.mkdir(parents=True)
+            (root / "shared").mkdir()
+            (root / "shared" / "context-core.md").write_text(
+                "core\n", encoding="utf-8")
+            (skill / "SKILL.md").write_text(
+                "---\nname: context-handover\n"
+                "description: Measure context.\n---\n\n"
+                f"Body says it {phrase}.\n",
+                encoding="utf-8")
+            original = build_skills.ROOT
+            build_skills.ROOT = root
+            try:
+                errors = []
+                build_skills.check_selective_install_declarations(errors)
+            finally:
+                build_skills.ROOT = original
+            self.assertTrue(
+                any(phrase in e for e in errors), errors)
+
+
+class LossyMarkerScanTests(unittest.TestCase):
+    def test_marker_in_corrupt_declared_encoding_refused(self):
+        import tempfile
+        from pathlib import Path as _Path
+
+        payloads = [
+            "<!-- context-core:start -->\n".encode("utf-16-le") + b"x",
+            "<!-- context-core:start -->\n".encode("utf-32-le") + b"xy",
+        ]
+        for payload in payloads:
+            with tempfile.TemporaryDirectory() as tmp:
+                root = _Path(tmp)
+                (root / "docs").mkdir()
+                (root / "docs" / "marker.md").write_bytes(payload)
+                original = build_skills.ROOT
+                build_skills.ROOT = root
+                try:
+                    errors = []
+                    build_skills.check_core_markers_repository(errors)
+                finally:
+                    build_skills.ROOT = original
+                self.assertTrue(errors, payload[:20])
+
+
+class MisalignedMarkerArchiveRootSyncVariantTests(unittest.TestCase):
+    def test_misaligned_marker_byte_pattern_refused(self):
+        import tempfile
+        from pathlib import Path as _Path
+
+        payloads = [
+            b"x" + "<!-- context-core:start -->".encode("utf-16-le"),
+            b"xy" + "<!-- context-core:start -->".encode("utf-32-le"),
+            b"xyz" + "<!-- output-core:end -->".encode("utf-32-be"),
+        ]
+        for payload in payloads:
+            with tempfile.TemporaryDirectory() as tmp:
+                root = _Path(tmp)
+                (root / "docs").mkdir()
+                (root / "docs" / "probe.md").write_bytes(payload)
+                original = build_skills.ROOT
+                build_skills.ROOT = root
+                try:
+                    errors = []
+                    build_skills.check_core_markers_repository(errors)
+                finally:
+                    build_skills.ROOT = original
+                self.assertTrue(errors, payload[:10])
+
+    def test_archive_item_root_forbidden_refused_check_and_build(self):
+        import tempfile
+        from pathlib import Path as _Path
+
+        for name in ("secret", "secrets", "token", "credentials",
+                     ".hidden"):
+            with tempfile.TemporaryDirectory() as tmp:
+                root = _Path(tmp)
+                item = root / "spaces" / name
+                item.mkdir(parents=True)
+                (item / "README.md").write_text("x\n", encoding="utf-8")
+                (root / "catalog.json").write_text(json.dumps({
+                    "name": "Demo", "version": "1.0.0",
+                    "items": [{"id": name, "type": "space",
+                               "path": f"spaces/{name}",
+                               "version": "1.0.0"}],
+                }), encoding="utf-8")
+                original = build_skills.ROOT
+                original_dist = build_skills.DIST_DIR
+                build_skills.ROOT = root
+                build_skills.DIST_DIR = root / "dist"
+                try:
+                    errors = []
+                    build_skills.check_archive_perimeter(errors, [])
+                    self.assertTrue(errors, name)
+                    with self.assertRaises(SystemExit):
+                        build_skills.build_archives([])
+                finally:
+                    build_skills.ROOT = original
+                    build_skills.DIST_DIR = original_dist
+
+    def test_sync_variant_duplicate_marker_refuses(self):
+        spec = build_skills.CONTEXT_CORE_SPEC
+        raw = (
+            spec.start_marker + "\ncore\n" + spec.end_marker
+            + "\n<!--  Context-Core : Start -->\n"
+        ).encode()
+        errors = []
+        span = build_skills._marked_block_span(
+            spec, raw, "skills/demo/SKILL.md", errors)
+        self.assertIsNone(span)
+        self.assertTrue(errors)
+
+
+class OneMarkerDefinitionUnsafeNameTests(unittest.TestCase):
+    def test_sync_refuses_unicode_whitespace_and_encoded_duplicate(self):
+        spec = build_skills.CONTEXT_CORE_SPEC
+        base = spec.start_marker + "\ncore\n" + spec.end_marker + "\n"
+        variants = [
+            base + "<!--\u00a0context-core:start\u00a0-->\n",
+            base + "<!--\u2003context-core:end\u2003-->\n",
+        ]
+        for text in variants:
+            errors = []
+            span = build_skills._marked_block_span(
+                spec, text.encode(), "skills/demo/SKILL.md", errors)
+            self.assertIsNone(span, repr(text[-40:]))
+            self.assertTrue(errors)
+        raw = base.encode() + spec.start_marker.encode("utf-16-le")
+        errors = []
+        self.assertIsNone(build_skills._marked_block_span(
+            spec, raw, "skills/demo/SKILL.md", errors))
+        self.assertTrue(errors)
+
+    def test_unsafe_name_predicate_files_folders_roots(self):
+        for name in ("credentials.json", "secret.json", "token.txt",
+                     "key.pem", "id_rsa", "notes.md", "config.env",
+                     "archive.zip", "data.yaml", "__pycache__",
+                     ".hidden", "secret", "credentials"):
+            self.assertIsNotNone(
+                build_skills.archive_name_error(name), name)
+            self.assertIsNotNone(
+                build_skills.archive_dir_perimeter_error((name,)), name)
+            self.assertIsNotNone(
+                build_skills.archive_perimeter_error((name, "ok.md")), name)
+        for name in ("token-budget", "tokens", "config.example.json",
+                     "guide.md", "references"):
+            self.assertIsNone(
+                build_skills.archive_name_error(name), name)
+
+
+class ChatNamingMarkerTests(unittest.TestCase):
+    def test_naming_markers_cover_full_rule(self):
+        self.assertGreaterEqual(len(build_skills.CHAT_NAMING_MARKERS), 14)
+        for marker in ("role_language", "default english",
+                       "renaming existing chats records the old-to-new mapping"):
+            self.assertIn(marker, build_skills.CHAT_NAMING_MARKERS)
+
+
+class ChatNamingAnchoredTests(unittest.TestCase):
+    def test_anchored_clauses_governed(self):
+        for marker in (
+            "in a multi-chat run the title is",
+            "state register, not the title",
+            "implementa and analisi is a declared configuration",
+        ):
+            self.assertTrue(
+                any(marker in m for m in build_skills.CHAT_NAMING_MARKERS),
+                marker,
+            )
+
+
+class ChatNamingContradictionTests(unittest.TestCase):
+    def test_full_role_language_clause_governed(self):
+        self.assertTrue(any(
+            "role language as user configuration" in m
+            and "default english" in m
+            for m in build_skills.CHAT_NAMING_MARKERS
+        ))
+
+
+class ChatNamingCanonicalTests(unittest.TestCase):
+    def test_canonical_surfaces_exact(self):
+        for rel in ("docs/context-transparency.md",
+                    "skills/context-handover/SKILL.md",
+                    "docs/context-transparency-spec.md"):
+            text = (ROOT / rel).read_text(encoding="utf-8")
+            self.assertIn(build_skills.CHAT_NAMING_CANONICAL, text, rel)
+            mutated = text.replace(
+                "never reused", "may be reused", 1)
+            self.assertNotIn(
+                build_skills.CHAT_NAMING_CANONICAL, mutated, rel)
+
+
+class ChatNamingMutationExecutedTests(unittest.TestCase):
+    def run_validator(self, files):
+        return ValidatorEndToEndTests().run_validator(files)
+    def files_with_context_core(self):
+        return ValidatorEndToEndTests().files_with_context_core()
+    def test_naming_mutations_refused_per_surface(self):
+        base = self.files_with_context_core()
+        self.assertEqual(self.run_validator(dict(base)), 0)
+        mutations = []
+        for rel in ("docs/context-transparency.md",
+                    "docs/context-transparency-spec.md",
+                    "skills/context-handover/SKILL.md"):
+            files = dict(base)
+            files[rel] = files[rel].replace(
+                "never reused", "may be reused")
+            mutations.append(files)
+        files = dict(base)
+        files["skills/context-handover/SKILL.md"] = files[
+            "skills/context-handover/SKILL.md"].replace(
+            "## Configuration", "## ConfigurationXYZ", 1)
+        mutations.append(files)
+        files = dict(base)
+        config = json.loads(files[
+            "skills/context-handover/config.example.json"])
+        config["role_language"] = "it"
+        files["skills/context-handover/config.example.json"] = json.dumps(config)
+        mutations.append(files)
+        files = dict(base)
+        cases = json.loads(files[
+            "skills/context-handover/evals/cases.json"])
+        for case in cases:
+            if case.get("id") == "chat-naming-multi-chat-run":
+                case["expect"] = ["Any title."]
+        files["skills/context-handover/evals/cases.json"] = json.dumps(cases)
+        mutations.append(files)
+        for files in mutations:
+            self.assertNotEqual(self.run_validator(files), 0)
