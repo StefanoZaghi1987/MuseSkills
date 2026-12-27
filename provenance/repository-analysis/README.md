@@ -2,7 +2,7 @@
 
 Split out of the repository-watch practice so the analysis core can run on demand, on any focal repository, while the scheduled automation stays only the trigger. The design position is the one that practice produced: read-only, facts distinguished from interpretation, settled decisions archived and never re-proposed, proposals as ready text and never as unilateral actions.
 
-The generated context core copy carried by this skill was added in the context-transparency run: a cross-cutting minimum byte-identical to the one editable source `shared/context-core.md`, designated because this skill's normal run is an open-ended work process across phases, sources or repositories with decisions, approvals or a review gate carried across boundaries. It is not a generalisation unit of this item and changes no inventory count or status below; recreation of the whole context-transparency feature is recorded in that run.
+The generated context core copy carried by this skill was added in the context-transparency run: a cross-cutting minimum byte-identical to the one editable source `shared/context-core.md`, designated because this skill's normal run is an open-ended work process across phases, sources or repositories with decisions, approvals or a review gate carried across boundaries. It is not a generalisation unit of this item and changes no inventory count or status below; recreation of the whole context-transparency feature is recorded in the context-handover provenance note.
 
 ## Generalisation inventory
 

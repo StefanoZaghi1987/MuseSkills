@@ -1056,7 +1056,7 @@ class StructuredStateCliMatrixTests(unittest.TestCase):
 class StructuredStateCombinationTests(unittest.TestCase):
     """Valid value x wrong type combinations refuse plainly.
 
-    The CT48 class: a valid automatic-approved-run policy combined
+    The combination class: a valid automatic-approved-run policy combined
     with a wrong-typed approval_scope crashed inside the schema
     check itself. Type validation now gates every semantic and
     string operation, and combinations are fuzzed, not only single

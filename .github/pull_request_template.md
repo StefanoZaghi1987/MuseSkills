@@ -13,6 +13,7 @@
 - [ ] Human README, catalog table and provenance note are updated.
 - [ ] `python3 build_skills.py --check` and the tests pass locally.
 - [ ] Version decision stated: package and changed catalog items bumped, unchanged items keep their version, catalog hashes refreshed.
+- [ ] Ephemeral artefacts of this change (working specification — a canonical specification under `docs/specs/` excepted — plan, run state, ledger, expected-returns register, review records) live only in their named locations on the branch and are deleted before merge, and every durable decision they carried now lives in its canonical home: provenance, `docs/decisions/`, WORKFLOW, guide or skill.
 
 ## Generalisation gate (every generalisation or recovery; otherwise state why it does not apply)
 

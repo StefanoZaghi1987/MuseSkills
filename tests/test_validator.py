@@ -21,6 +21,128 @@ sys.path.insert(0, str(ROOT))
 
 import build_skills  # noqa: E402
 
+# Fictional development-run fixture. Repository tests never read the
+# record of a real run: run artefacts are ephemeral and deleted
+# before merge, so the fixture is invented and lives here.
+VALID_STATE = """# State: example-run
+<!-- structured-state:start -->
+Generated from state.json: run=open; units=U1=done,U2=not-started; approvals_given=["plan approved"]; approvals_still_required=["merge", "release"]; resume={"approval_scope": "none", "claim": "none", "policy": "announce-and-ask", "register": "expected-returns.json", "trigger": "user asks to continue or an expected return expires", "watchdog": "armed; poll every 60 minutes; armed_at 2026-01-15T09:30:00+01:00; expires 2026-01-16T09:30:00+01:00"}; next_step="U2, the next unit."; open_returns=["review-verdict-u2"].
+<!-- structured-state:end -->
+
+Updated: 15 January 2026, U1 done
+
+**Run:** open
+
+**Scope:** the example run only.
+
+**Last verified commit:** abc1234 · **Next step:** U2, the next unit.
+
+## Units
+
+| Unit | State | Check result, commit, and review if asked |
+|---|---|---|
+| U1 | done | unit tests green, fresh review passed |
+| U2 | not started | |
+
+## Decisions taken
+
+| Decision | Reason | If it is wrong |
+|---|---|---|
+| Stay by default | compaction managed in place | revisit on measured loss |
+
+## Open questions
+
+| Question | Options, recommended first | Blocks |
+|---|---|---|
+| None | | |
+
+## Approvals
+
+- Given: plan approved
+- Still required: merge; release
+
+## Resume contract
+
+- Policy: announce-and-ask
+- Approval scope: none
+- Trigger: user asks to continue or an expected return expires
+- Register: expected-returns.json
+- Watchdog: armed; poll every 60 minutes; armed_at 2026-01-15T09:30:00+01:00; expires 2026-01-16T09:30:00+01:00
+- Claim: none
+
+## Expected returns
+
+- Register: expected-returns.json
+- Open entries: 1
+- Open ids: review-verdict-u2
+
+## Rules that hold
+
+- No commit without explicit approval.
+
+## Checks not run and refused actions
+
+- None.
+
+## For the next session
+
+- **Failed attempts:** none yet.
+- **Warnings:** readings are estimates.
+"""
+
+VALID_LEDGER = """2026-01-15 09:30 | measurement | coordinator | baseline estimated, green
+2026-01-15 11:05 | checkpoint | coordinator | U1 verified, state updated
+2026-01-15 11:10 | watchdog | coordinator | armed, poll every 60 minutes, expires 2026-01-16 09:30
+"""
+
+VALID_RETURNS = {
+    "schema_version": 1,
+    "run_id": "example-run",
+    "updated_at": "2026-01-15T11:05:00+01:00",
+    "entries": [
+        {
+            "id": "review-verdict-u2",
+            "kind": "review-verdict",
+            "origin": "U2 review chat",
+            "return_to": "coordinator chat",
+            "created_at": "2026-01-15T11:05:00+01:00",
+            "expected_by": "2026-01-15T16:00:00+01:00",
+            "expiry_at": "2026-01-16T09:30:00+01:00",
+            "status": "expected",
+            "last_checked_at": "2026-01-15T11:05:00+01:00",
+            "received_at": None,
+            "evidence": None,
+            "next_action_on_expiry": "check the review chat and announce",
+            "idempotency_key": "example-run:review-verdict-u2:u1",
+        }
+    ],
+}
+
+
+VALID_STRUCTURED = {
+    "schema_version": 1,
+    "run_id": "example-run",
+    "run": "open",
+    "units": {"U1": "done", "U2": "not-started"},
+    "approvals_given": ["plan approved"],
+    "approvals_still_required": ["merge", "release"],
+    "resume": {
+        "policy": "announce-and-ask",
+        "approval_scope": "none",
+        "trigger": "user asks to continue or an expected return expires",
+        "register": "expected-returns.json",
+        "watchdog": (
+            "armed; poll every 60 minutes; "
+            "armed_at 2026-01-15T09:30:00+01:00; "
+            "expires 2026-01-16T09:30:00+01:00"
+        ),
+        "claim": "none",
+    },
+    "next_step": "U2, the next unit.",
+    "open_returns": ["review-verdict-u2"],
+}
+
+
 
 class FrontmatterTests(unittest.TestCase):
     def test_valid_frontmatter(self):
@@ -109,9 +231,6 @@ class ValidatorEndToEndTests(unittest.TestCase):
             "docs/context-transparency.md",
             "docs/README.md",
             "docs/installation.md",
-            "docs/context-transparency-spec.md",
-            "docs/context-transparency-plan.md",
-            "docs/runs/context-transparency/state.md",
             "skills/README.md",
         ):
             files[rel] = (ROOT / rel).read_text(encoding="utf-8")
@@ -341,17 +460,67 @@ class ValidatorEndToEndTests(unittest.TestCase):
                 build_skills.canonical_fragment_hash(variant), expected)
 
     def test_context_cut_formulation_in_governed_doc_fails(self):
+        # Canonical surfaces are governed by name; ephemeral
+        # specification, plan and run-state artefacts are governed
+        # by named location while they exist on a branch.
         for rel, formulation in (
-            ("docs/context-transparency-plan.md",
+            ("docs/example-plan.md",
              "When quota is constrained, shrink scope."),
-            ("docs/context-transparency-spec.md",
+            ("docs/example-spec.md",
              "When quota is constrained, skip optional subagents."),
+            ("docs/plans/example.md",
+             "When quota is constrained, shrink scope."),
+            ("docs/specs/example.md",
+             "When quota is constrained, skip optional subagents."),
+            ("docs/plans/nested/example.md",
+             "When quota is constrained, shrink scope."),
+            ("docs/specs/nested/example.md",
+             "When quota is constrained, shrink scope."),
+            ("docs/example-specification.md",
+             "When quota is constrained, shrink scope."),
+            ("docs/example-SPEC.md",
+             "When quota is constrained, shrink scope."),
+            ("docs/plans/nested/plan.MD",
+             "When quota is constrained, shrink scope."),
+            ("docs/example-spec.MD",
+             "When quota is constrained, shrink scope."),
+            ("docs/specs/nested/example.markdown",
+             "When quota is constrained, shrink scope."),
+            ("docs/specs/nested/example.txt",
+             "When quota is constrained, shrink scope."),
+            ("docs/decisions/example.md",
+             "When quota is constrained, shrink scope."),
+            ("docs/runs/example-run/review.md",
+             "When quota is constrained, shrink scope."),
+            ("docs/example-spec.md.txt",
+             "When quota is constrained, shrink scope."),
         ):
             files = self.good_skill()
-            mutated = files[rel] + "\n" + formulation + "\n"
-            self.assertNotEqual(mutated, files[rel])
-            files[rel] = mutated
+            files[rel] = "# Example\n\n" + formulation + "\n"
             self.assertEqual(self.run_validator(files), 1, rel)
+        files = self.files_with_context_core()
+        rel = "docs/runs/example-run/state.md"
+        files[rel] += "\nWhen quota is constrained, shrink scope.\n"
+        self.assertEqual(self.run_validator(files), 1, rel)
+        # A run record at any depth, a flat run state, and a
+        # ledger-only run are all incomplete runs and refuse.
+        for rel in ("docs/runs/nested/example-run/state.md",
+                    "docs/runs/state.md",
+                    "docs/runs/example-run/ledger.md",
+                    "docs/RUNS/example-run/state.md",
+                    "docs/runs/example-run/State.md",
+                    "docs/runs/example-run/LEDGER.md"):
+            files = self.files_with_context_core()
+            del files["docs/runs/example-run/state.md"]
+            del files["docs/runs/example-run/state.json"]
+            del files["docs/runs/example-run/expected-returns.json"]
+            files[rel] = "# Example run\n"
+            self.assertEqual(self.run_validator(files), 1, rel)
+        # Duplicate case variants of a governed run name refuse,
+        # whichever the filesystem yields first.
+        files = self.files_with_context_core()
+        files["docs/runs/example-run/STATE.md"] = "# Duplicate\n"
+        self.assertEqual(self.run_validator(files), 1, "duplicate")
 
     def test_allowlisted_line_still_checked(self):
         files = self.good_skill()
@@ -603,12 +772,14 @@ class ValidatorEndToEndTests(unittest.TestCase):
             ROOT
             / "provenance/context-handover/recreation-from-zero.md"
         ).read_text(encoding="utf-8")
-        for rel in (
-            "docs/runs/context-transparency/state.json",
-            "docs/runs/context-transparency/expected-returns.json",
-            "skills/context-handover/scripts/validate_state.py",
-        ):
-            files[rel] = (ROOT / rel).read_text(encoding="utf-8")
+        files["docs/runs/example-run/state.md"] = VALID_STATE
+        files["docs/runs/example-run/state.json"] = json.dumps(
+            VALID_STRUCTURED)
+        files["docs/runs/example-run/expected-returns.json"] = (
+            json.dumps(VALID_RETURNS))
+        files["skills/context-handover/scripts/validate_state.py"] = (
+            ROOT / "skills/context-handover/scripts/validate_state.py"
+        ).read_text(encoding="utf-8")
         files["README.md"] = (
             "> Status: version 1.0.0 — five skills, demo.\n\n"
             "Context-handover carries the generated context core the "
@@ -1654,8 +1825,8 @@ class HybridPerimeterTests(unittest.TestCase):
             self.run_validator(self.files_with_context_core()), 0)
         # Deleted beside files.
         for rel in (
-            "docs/runs/context-transparency/state.json",
-            "docs/runs/context-transparency/expected-returns.json",
+            "docs/runs/example-run/state.json",
+            "docs/runs/example-run/expected-returns.json",
         ):
             files = self.files_with_context_core()
             del files[rel]
@@ -1663,20 +1834,20 @@ class HybridPerimeterTests(unittest.TestCase):
         # Wrong type, duplicate keys, summary divergence.
         files = self.files_with_context_core()
         data = json.loads(
-            files["docs/runs/context-transparency/state.json"])
-        data["units"]["U4"] = "pending"
-        files["docs/runs/context-transparency/state.json"] = json.dumps(data)
+            files["docs/runs/example-run/state.json"])
+        data["units"]["U1"] = "pending"
+        files["docs/runs/example-run/state.json"] = json.dumps(data)
         self.assertEqual(self.run_validator(files), 1)
         files = self.files_with_context_core()
-        files["docs/runs/context-transparency/state.json"] = (
+        files["docs/runs/example-run/state.json"] = (
             '{"schema_version": 1, "schema_version": 1}\n')
         self.assertEqual(self.run_validator(files), 1)
         files = self.files_with_context_core()
-        state = files["docs/runs/context-transparency/state.md"]
+        state = files["docs/runs/example-run/state.md"]
         mutated = state.replace(
-            "units=S0=done", "units=S0=in-progress", 1)
+            "units=U1=done", "units=U1=in-progress", 1)
         self.assertNotEqual(mutated, state)
-        files["docs/runs/context-transparency/state.md"] = mutated
+        files["docs/runs/example-run/state.md"] = mutated
         self.assertEqual(self.run_validator(files), 1)
 
 
@@ -1922,8 +2093,7 @@ class ChatNamingContradictionTests(unittest.TestCase):
 class ChatNamingCanonicalTests(unittest.TestCase):
     def test_canonical_surfaces_exact(self):
         for rel in ("docs/context-transparency.md",
-                    "skills/context-handover/SKILL.md",
-                    "docs/context-transparency-spec.md"):
+                    "skills/context-handover/SKILL.md"):
             text = (ROOT / rel).read_text(encoding="utf-8")
             self.assertIn(build_skills.CHAT_NAMING_CANONICAL, text, rel)
             mutated = text.replace(
@@ -1942,7 +2112,6 @@ class ChatNamingMutationExecutedTests(unittest.TestCase):
         self.assertEqual(self.run_validator(dict(base)), 0)
         mutations = []
         for rel in ("docs/context-transparency.md",
-                    "docs/context-transparency-spec.md",
                     "skills/context-handover/SKILL.md"):
             files = dict(base)
             files[rel] = files[rel].replace(

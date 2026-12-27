@@ -32,20 +32,22 @@ Validation fails when:
   generated copy byte-identical to that source between exactly one
   pair of context-core markers, a core marker (context or output)
   appears anywhere else in the repository outside the designated
-  surfaces and the baseline exceptions declared in the specification
+  surfaces and the baseline exceptions declared in this validator
   (this validator and the two test files that define and plant
   markers), the procedure pointer is missing, a designated
-  selective-install declaration enumerated in the specification is
+  selective-install declaration enumerated in this validator is
   missing, or a designated skill is not enhanced_by context-handover
   in the catalog: selective install must never lose the minimum
   context contract either. No semantic absence elsewhere is promised;
   a reformatted copy elsewhere is a quotation or drift to correct in
   review;
-- the structured run state beside the narrative run state is missing,
+- a development run state present under docs/runs/ is incomplete,
   invalid, wrongly typed, or diverges from the narrative governed
   fields, its generated summary block, or the expected-returns
   register beside it: state.json and expected-returns.json are
-  mandatory beside the narrative state, imposed with no flag;
+  mandatory beside the narrative state, imposed with no flag. Run
+  records are ephemeral and deleted before merge, so no specific
+  finished run is hardcoded or required;
 - an archive item carries a hidden or unsafe file or folder under the
   one archive perimeter shared by check and build, or a JSON file
   anywhere in the repository (extension case-insensitive) is not
@@ -892,8 +894,7 @@ CONTEXT_CORE_SKILLS = CONTEXT_CORE_SPEC.targets
 CONTEXT_CORE_MAX_LINES = CONTEXT_CORE_SPEC.generated_max_lines
 CONTEXT_CORE_MAX_CHARS = CONTEXT_CORE_SPEC.generated_max_chars
 
-# Designated selective-install declarations, enumerated in
-# docs/context-transparency-spec.md (hybrid A+B gate perimeter) and
+# Designated selective-install declarations, enumerated here and
 # executed here: every declaration below must be present in live
 # text, and removing any one fails validation. The catalog
 # enhanced_by relations for the designated skills are executed in
@@ -956,8 +957,8 @@ SELECTIVE_INSTALL_DECLARATIONS = (
 
 # Core markers anywhere in the repository: the only files that may
 # carry a context-core or output-core marker are the designated
-# surfaces below and the baseline exceptions declared in the
-# specification — this validator, which defines the markers, and
+# surfaces below and the baseline exceptions declared here —
+# this validator, which defines the markers, and
 # the two test files that plant them. A marked block added to docs,
 # a README, WORKFLOW.md, provenance, a Space template or an
 # automation refuses.
@@ -1887,7 +1888,11 @@ CONTEXT_HANDOVER_PROCEDURE_MARKERS = (
 # that cuts scope, quality, subagents or review under meter pressure
 # must not survive in any of them that exists. The list names the
 # prescribing forms, not the negated rule: "never cut scope, quality,
-# subagents or review" is the protection and stays legal.
+# subagents or review" is the protection and stays legal. Canonical
+# surfaces are named; ephemeral development artefacts (a change's
+# specification, plan and run state) are governed by pattern while
+# they exist on a branch and are deleted before merge, so no finished
+# run is hardcoded here.
 CONTEXT_GOVERNED_DOCS = (
     "skills/context-handover/SKILL.md",
     "skills/quiet-autonomous-work/SKILL.md",
@@ -1896,11 +1901,41 @@ CONTEXT_GOVERNED_DOCS = (
     "docs/agent-behaviour.md",
     "docs/context-transparency.md",
     "docs/installation.md",
-    "docs/context-transparency-spec.md",
-    "docs/context-transparency-plan.md",
-    "docs/runs/context-transparency/state.md",
     "shared/context-core.md",
 )
+
+
+def context_governed_docs() -> tuple[str, ...]:
+    """Canonical governed docs plus artefacts in named locations.
+
+    Governed by construction, not by pattern list: every file under
+    the named folders (docs/plans/, docs/specs/, docs/decisions/,
+    docs/runs/, any depth, any name or extension) and every flat
+    docs/*-plan, *-spec or *-specification text file, all matched
+    case-insensitively. WORKFLOW.md names these locations; an
+    artefact elsewhere is drift for review, declared there.
+    """
+    found = list(CONTEXT_GOVERNED_DOCS)
+    docs_dir = ROOT / "docs"
+    if docs_dir.is_dir():
+        for path in sorted(docs_dir.rglob("*")):
+            if not path.is_file():
+                continue
+            rel = path.relative_to(ROOT).as_posix()
+            lowered = rel.lower()
+            flat = "/" not in lowered[len("docs/"):]
+            stem = lowered.split(".", 1)[0]
+            governed = (
+                lowered.startswith(("docs/plans/", "docs/specs/",
+                                    "docs/decisions/", "docs/runs/"))
+                or flat and stem.endswith(
+                    ("-plan", "-spec", "-specification"))
+            )
+            if governed and rel not in found:
+                found.append(rel)
+    return tuple(found)
+
+
 CONTEXT_FORBIDDEN_CUT_FORMULATIONS = (
     "shrink scope",
     "shrinking scope",
@@ -1945,31 +1980,49 @@ def canonical_fragment_hash(fragment: str) -> str:
 
 
 def check_structured_run_state(errors: list[str]) -> None:
-    """The run state tells one version: narrative, state.json, register.
+    """Any development run present tells one version.
 
-    Governed fields live in structured state.json beside the
-    narrative run state; the narrative carries the generated summary
-    block materialised from it. Both beside files are mandatory and
-    imposed with no flag. The checks themselves live in the skill
-    validator, loaded here so repository and skill enforce one
-    definition, not two variants. Wall-clock expiry is the state
+    Run records are ephemeral: they live under docs/runs/<run>/ while
+    a change is open and are deleted before merge, so this check
+    hardcodes no specific run and requires none. While a run is
+    present, governed fields live in structured state.json beside
+    the narrative run state, the narrative carries the generated
+    summary block materialised from it, and both beside files are
+    mandatory, imposed with no flag. The checks themselves live in
+    the skill validator, loaded here so repository and skill enforce
+    one definition, not two variants. Wall-clock expiry is the state
     validator command line's business; this check is structural
-    coherence, so a historical run state does not rot in CI.
+    coherence.
     """
-    run_dir = ROOT / "docs" / "runs" / "context-transparency"
-    narrative = run_dir / "state.md"
-    if not narrative.is_file():
+    docs_dir = ROOT / "docs"
+    runs_dirs = sorted(
+        path for path in docs_dir.iterdir()
+        if path.is_dir() and path.name.lower() == "runs"
+    ) if docs_dir.is_dir() else []
+    if not runs_dirs:
         return
-    # Active once any part of the structured shape is present, so a
-    # partial fixture carrying only the narrative does not invent
-    # the feature; in the real tree every part is present and
-    # deleting state.json or the register refuses.
-    if not (
-        (run_dir / "state.json").is_file()
-        or (run_dir / "expected-returns.json").is_file()
-        or (ROOT / "skills" / "context-handover" / "scripts"
-            / "validate_state.py").is_file()
-    ):
+    run_markers = ("state.md", "state.json", "expected-returns.json",
+                   "ledger.md")
+    candidates = []
+    for runs_dir in runs_dirs:
+        candidates.append(runs_dir)
+        candidates.extend(sorted(
+            path for path in runs_dir.rglob("*") if path.is_dir()))
+
+    def children_named(directory, name):
+        return sorted(
+            path for path in directory.iterdir()
+            if path.is_file() and path.name.lower() == name)
+
+    def child_named(directory, name):
+        matches = children_named(directory, name)
+        return matches[0] if len(matches) == 1 else None
+
+    run_dirs = [
+        path for path in candidates
+        if any(children_named(path, name) for name in run_markers)
+    ]
+    if not run_dirs:
         return
     script = (
         ROOT / "skills" / "context-handover" / "scripts"
@@ -1978,7 +2031,7 @@ def check_structured_run_state(errors: list[str]) -> None:
     if not script.is_file():
         errors.append(
             "skills/context-handover/scripts/validate_state.py: "
-            "missing; the structured run state is checked by the "
+            "missing; a present run state is checked by the "
             "skill validator, one definition for both"
         )
         return
@@ -1996,51 +2049,77 @@ def check_structured_run_state(errors: list[str]) -> None:
             f"cannot load the state validator ({exc})"
         )
         return
-    structured_path = run_dir / "state.json"
-    register_path = run_dir / "expected-returns.json"
-    structured_data = None
-    if not structured_path.is_file():
-        errors.append(
-            "docs/runs/context-transparency/state.json: missing beside "
-            "the narrative state; structured state is mandatory, "
-            "imposed with no flag"
-        )
-    else:
-        structured_data, structured_errors = module.parse_structured_state(
-            structured_path.read_text(encoding="utf-8", errors="replace")
-        )
+    for run_dir in run_dirs:
+        rel_dir = run_dir.relative_to(ROOT).as_posix()
+        duplicates = [
+            name for name in run_markers
+            if len(children_named(run_dir, name)) > 1
+        ]
+        if duplicates:
+            for name in duplicates:
+                errors.append(
+                    f"{rel_dir}: duplicate governed run file {name!r} "
+                    "under case variants; exactly one match is "
+                    "governed, duplicates refuse"
+                )
+            continue
+        narrative = child_named(run_dir, "state.md")
+        if narrative is None:
+            errors.append(
+                f"{rel_dir}/state.md: missing beside the structured "
+                "run files; a present run carries its narrative state"
+            )
+            continue
+        structured_path = child_named(run_dir, "state.json")
+        register_path = child_named(run_dir, "expected-returns.json")
+        structured_data = None
+        if structured_path is None:
+            errors.append(
+                f"{rel_dir}/state.json: missing beside "
+                "the narrative state; structured state is mandatory, "
+                "imposed with no flag"
+            )
+        else:
+            structured_data, structured_errors = (
+                module.parse_structured_state(
+                    structured_path.read_text(
+                        encoding="utf-8", errors="replace")
+                )
+            )
+            errors.extend(
+                f"{rel_dir}/state.json: {error}"
+                for error in structured_errors
+            )
+        returns_data = None
+        if register_path is None:
+            errors.append(
+                f"{rel_dir}/expected-returns.json: "
+                "missing beside the narrative state; the register is "
+                "mandatory, imposed with no flag"
+            )
+        else:
+            returns_data, returns_errors = (
+                module.parse_expected_returns(
+                    register_path.read_text(
+                        encoding="utf-8", errors="replace")
+                )
+            )
+            errors.extend(
+                f"{rel_dir}/expected-returns.json: {error}"
+                for error in returns_errors
+            )
         errors.extend(
-            f"docs/runs/context-transparency/state.json: {error}"
-            for error in structured_errors
+            f"{rel_dir}/state.md: {error}"
+            for error in module.validate_state(
+                narrative.read_text(
+                    encoding="utf-8", errors="replace"),
+                returns_data=returns_data,
+                returns_path=str(register_path),
+                state_path=str(narrative),
+                structured_data=structured_data,
+                structured_checked=True,
+            )
         )
-    returns_data = None
-    if not register_path.is_file():
-        errors.append(
-            "docs/runs/context-transparency/expected-returns.json: "
-            "missing beside the narrative state; the register is "
-            "mandatory, imposed with no flag"
-        )
-    else:
-        returns_data, returns_errors = module.parse_expected_returns(
-            register_path.read_text(encoding="utf-8", errors="replace")
-        )
-        errors.extend(
-            "docs/runs/context-transparency/expected-returns.json: "
-            f"{error}"
-            for error in returns_errors
-        )
-    errors.extend(
-        f"docs/runs/context-transparency/state.md: {error}"
-        for error in module.validate_state(
-            narrative.read_text(encoding="utf-8", errors="replace"),
-            returns_data=returns_data,
-            returns_path=str(register_path),
-            state_path=str(narrative),
-            structured_data=structured_data,
-            structured_checked=True,
-        )
-    )
-
 
 
 CHAT_NAMING_CANONICAL = 'In a multi-chat run the title is `<RUN><seq> <unit> <role> · <project>`: RUN a 2-4 letter run code whose legend the run state and first announcement declare, seq two digits assigned by the coordinator in creation order before opening, never reused, recorded in the state register with origin and return chat, gaps allowed; unit the plan unit or Coord; role from the closed vocabulary coord, implement, review, reverify, fix, analysis, with role language as user configuration (`role_language`, default English, so a local vocabulary such as implementa and analisi is a declared configuration, never a silent deviation); project short in the suffix; at most about 36 characters, distinguishing information front-loaded, no status in the title, parent and return carried by announcement, first message and state register, not the title. A single-topic chat keeps a human title with the topic front-loaded; progressive numbering is only for multi-chat runs with a state register. Renaming existing chats records the old-to-new mapping in the state register.'
@@ -2216,7 +2295,6 @@ def check_context_transparency(errors: list[str]) -> None:
     for rel in (
         "docs/context-transparency.md",
         "skills/context-handover/SKILL.md",
-        "docs/context-transparency-spec.md",
     ):
         surface = ROOT / rel
         if not surface.is_file():
@@ -2267,7 +2345,6 @@ def check_context_transparency(errors: list[str]) -> None:
     for rel in (
         "docs/context-transparency.md",
         "skills/context-handover/SKILL.md",
-        "docs/context-transparency-spec.md",
     ):
         surface = ROOT / rel
         if surface.is_file():
@@ -2417,12 +2494,13 @@ def check_context_transparency(errors: list[str]) -> None:
                     "skills/context-handover/SKILL.md: resume or "
                     f"watchdog procedure missing or hidden: {marker!r}"
                 )
-    for rel in CONTEXT_GOVERNED_DOCS:
+    for rel in context_governed_docs():
         doc = ROOT / rel
         if not doc.is_file():
             continue
         import html as _html
-        lowered_doc = _html.unescape(doc.read_text(encoding="utf-8")).lower()
+        lowered_doc = _html.unescape(doc.read_text(
+            encoding="utf-8", errors="replace")).lower()
         lowered_doc = lowered_doc.replace("\u200b", "").replace("\xa0", " ")
         lowered_doc = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", lowered_doc)
         lowered_doc = re.sub(r"<[^>]+>", " ", lowered_doc)
