@@ -1,6 +1,6 @@
 {
   "name": "MuseSkills",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "items": [
     {
       "id": "explain-clearly",
@@ -210,7 +210,7 @@
       "id": "context-handover",
       "type": "skill",
       "path": "skills/context-handover",
-      "version": "1.6.0",
+      "version": "1.6.1",
       "portability": "Muse only / portable core",
       "depends_on": [],
       "enhanced_by": [
@@ -221,7 +221,7 @@
         "durable workspace location for state, ledger and expected-returns register",
         "Python 3 for the optional state validator"
       ],
-      "content_hash": "sha256:c8b82291f0046e7f4ea13a710ddd953ce361e5e8050e2bde185d4a91d3d98ded"
+      "content_hash": "sha256:6989f6c5ce4258b0063426f4995b4419a60cd0a7a984464a7706d81cd40ed144"
     }
   ]
 }
