@@ -1,6 +1,6 @@
 {
   "name": "MuseSkills",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "items": [
     {
       "id": "explain-clearly",
@@ -16,27 +16,29 @@
       "id": "verify-codified-routine",
       "type": "skill",
       "path": "skills/verify-codified-routine",
-      "version": "1.1.0",
-      "portability": "portable",
+      "version": "1.6.0",
+      "portability": "portable core",
       "depends_on": [],
       "enhanced_by": [
-        "explain-clearly"
+        "explain-clearly",
+        "context-handover"
       ],
       "prerequisites": [],
-      "content_hash": "sha256:9a436cc52644add552cdd50b80b0731da3cc305c4e6dc01ef0de8fa8bd622cce"
+      "content_hash": "sha256:4e30f97cc352468045bcd50049389ae85399f5571714b4380398e1b2253083d0"
     },
     {
       "id": "quiet-autonomous-work",
       "type": "skill",
       "path": "skills/quiet-autonomous-work",
-      "version": "1.1.0",
+      "version": "1.6.0",
       "portability": "portable core",
       "depends_on": [],
       "enhanced_by": [
-        "explain-clearly"
+        "explain-clearly",
+        "context-handover"
       ],
       "prerequisites": [],
-      "content_hash": "sha256:a96f02471544f24743489c04fd6817a8d628d63d1d61abe1de887165fcec4ab8"
+      "content_hash": "sha256:56aac6fb87b90f119b84f14dc6dcd6b76f15cd623c1d981c043a44c40d0526d3"
     },
     {
       "id": "parking-and-walking-route",
@@ -191,17 +193,35 @@
       "id": "repository-analysis",
       "type": "skill",
       "path": "skills/repository-analysis",
-      "version": "1.5.0",
+      "version": "1.6.0",
       "portability": "portable core",
       "depends_on": [],
       "enhanced_by": [
-        "explain-clearly"
+        "explain-clearly",
+        "context-handover"
       ],
       "prerequisites": [
         "read access to configured repositories",
         "private instance storage for optional canonical prompt and boundary archive"
       ],
-      "content_hash": "sha256:b4eac6ee5bb77e0ddd29f84acc500c0224f71ab923e27222e2875d517332c3b5"
+      "content_hash": "sha256:fc9a767420c7ff49f8ebfb13e2008de621fdb45bbcde461892d3b917688ad15d"
+    },
+    {
+      "id": "context-handover",
+      "type": "skill",
+      "path": "skills/context-handover",
+      "version": "1.6.0",
+      "portability": "Muse only / portable core",
+      "depends_on": [],
+      "enhanced_by": [
+        "explain-clearly"
+      ],
+      "prerequisites": [
+        "context meter and quota reading where the harness exposes them",
+        "durable workspace location for state, ledger and expected-returns register",
+        "Python 3 for the optional state validator"
+      ],
+      "content_hash": "sha256:c8b82291f0046e7f4ea13a710ddd953ce361e5e8050e2bde185d4a91d3d98ded"
     }
   ]
 }

@@ -2,8 +2,11 @@
 """Validate MuseSkills and build reproducible skill archives.
 
 Usage:
-    python3 build_skills.py --check   # validate only
-    python3 build_skills.py           # validate and build dist/<skill>.zip
+    python3 build_skills.py --check        # validate only, never writes
+    python3 build_skills.py --sync-cores   # regenerate core copies
+    python3 build_skills.py --sync-cores --check
+                                           # report stale copies, never writes
+    python3 build_skills.py                # validate and build dist/<skill>.zip
 
 Validation fails when:
 - a skill folder has no SKILL.md, or its frontmatter is missing, unclosed
@@ -23,6 +26,41 @@ Validation fails when:
 - a skill does not carry the output quality core, word for word as written
   in explain-clearly, between the output-core markers: selective install
   must never lose the minimum output contract;
+- the one editable context-core source in shared/context-core.md is
+  missing, over budget, missing a minimum logic or differs from its
+  canonical hash, a designated long-work skill does not carry the
+  generated copy byte-identical to that source between exactly one
+  pair of context-core markers, a core marker (context or output)
+  appears anywhere else in the repository outside the designated
+  surfaces and the baseline exceptions declared in the specification
+  (this validator and the two test files that define and plant
+  markers), the procedure pointer is missing, a designated
+  selective-install declaration enumerated in the specification is
+  missing, or a designated skill is not enhanced_by context-handover
+  in the catalog: selective install must never lose the minimum
+  context contract either. No semantic absence elsewhere is promised;
+  a reformatted copy elsewhere is a quotation or drift to correct in
+  review;
+- the structured run state beside the narrative run state is missing,
+  invalid, wrongly typed, or diverges from the narrative governed
+  fields, its generated summary block, or the expected-returns
+  register beside it: state.json and expected-returns.json are
+  mandatory beside the narrative state, imposed with no flag;
+- an archive item carries a hidden or unsafe file or folder under the
+  one archive perimeter shared by check and build, or a JSON file
+  anywhere in the repository (extension case-insensitive) is not
+  strict JSON with duplicate keys and non-standard constants refused;
+- the context-transparency always-on fragment in docs/agent-behaviour.md
+  is missing, duplicated, over its length budget, differs from its
+  canonical hash (updated only consciously with a fragment change), or
+  has lost a key logic (three meters, configuration forms, measurement
+  points, context line, colour behaviour, quota override, state
+  checkpointing, hand-over and compaction rules, review staffing,
+  honest limits), or its user guide docs/context-transparency.md, the
+  docs index link, or the installation protocol in docs/installation.md
+  (both ready prompts, the conventions register schema and its state
+  transitions) is missing a key logic, or a cut-under-pressure
+  formulation survives in a governed document;
 - a catalog item declares an enhanced_by relation that is not a list of
   known item ids, names itself, or duplicates a hard dependency;
 - the generalisation method is not codified where it must live: WORKFLOW.md
@@ -50,7 +88,10 @@ import json
 import os
 import re
 import sys
+import unicodedata
+import tempfile
 import zipfile
+from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -77,10 +118,15 @@ SECRET_RES = [
 ]
 CAPABILITY_KEYWORDS = [
     "space template",
+    "create a space",
+    "open a muse space",
+    "install a cron",
+    "messaging channel",
     "whatsapp",
     "telegram",
     "scheduled job",
     "cron job",
+    "schedule a cron",
     "device calendar",
     "phone calendar",
 ]
@@ -203,17 +249,24 @@ def check_personal_data(errors: list[str]) -> None:
 
 
 def check_json(errors: list[str]) -> None:
-    for path in sorted(ROOT.rglob("*.json")):
+    # Strict JSON everywhere in the repository, extension
+    # case-insensitive: a DATA.JSON with duplicate keys or a NaN
+    # constant refuses exactly as data.json does.
+    for path in sorted(ROOT.rglob("*")):
+        if not path.is_file() or path.is_symlink():
+            continue
+        if path.suffix.lower() != ".json":
+            continue
         rel_parts = path.relative_to(ROOT).parts
-        if (len(rel_parts) > 1 and rel_parts[0] in SKIP_DIRS) or "__pycache__" in rel_parts or path.suffix == ".pyc":
+        if (len(rel_parts) > 1 and rel_parts[0] in SKIP_DIRS) or "__pycache__" in rel_parts:
             continue
         rel = path.relative_to(ROOT)
         try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+            data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_no_duplicate_json_keys, parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, UnicodeDecodeError, ValueError, RecursionError) as exc:
             errors.append(f"{rel}: invalid JSON ({exc})")
             continue
-        if rel.parts[-2:] == ("evals", "cases.json"):
+        if tuple(part.lower() for part in rel.parts[-2:]) == ("evals", "cases.json"):
             if not isinstance(data, list) or not data:
                 errors.append(f"{rel}: eval cases must be a non-empty list")
             else:
@@ -232,7 +285,7 @@ def check_json(errors: list[str]) -> None:
                                        for item in expect)):
                         errors.append(f"{rel}: every eval case needs a prompt and non-empty expect list")
                         break
-        if rel.as_posix() == "automations/repository-watch/config.example.json":
+        if rel.as_posix().lower() == "automations/repository-watch/config.example.json":
             if not isinstance(data, dict):
                 errors.append(f"{rel}: top level must be an object")
                 data = {}
@@ -313,6 +366,182 @@ def check_json(errors: list[str]) -> None:
                 errors.append(f"{rel}: per_repository_commits must be a positive integer")
 
 
+
+# One archive perimeter, shared by check and build: the same function
+# decides in --check and in archive building, over the same folders,
+# so the two cannot diverge. Hidden parts, unsafe names and suffixes
+# (case-insensitive), and folders named secret, secrets, token or
+# credentials refuse. A legitimate twin such as a token-budget folder
+# or config.example.json is not refused: folder names are exact,
+# file-name substrings are the declared unsafe shapes.
+ARCHIVE_EXCLUDED_SUFFIXES = {".pyc", ".pyo", ".env", ".zip", ".key", ".pem", ".yaml", ".yml", ".tar", ".gz", ".tgz", ".bak", ".backup", ".orig", ".old", ".swp", ".save"}
+ARCHIVE_FORBIDDEN_NAMES = {"credentials.json", "secrets.json", "token.json", "notes.txt", "notes.md", "id_rsa", "id_ed25519"}
+ARCHIVE_FORBIDDEN_SUBSTRINGS = ("credential", "secret", "token", ".env")
+ARCHIVE_FORBIDDEN_DIR_NAMES = {"secret", "secrets", "token", "credentials", "__pycache__"}
+
+
+def archive_name_error(name) -> str | None:
+    """The one unsafe-name predicate: files, folders and roots.
+
+    A name refuses identically wherever it sits in an archive
+    item: hidden, exact forbidden folder or file name, unsafe
+    substring, environment or key shape, excluded suffix. A
+    legitimate twin such as token-budget or config.example.json
+    passes: substrings are the declared unsafe shapes only.
+    """
+    name = "".join(c for c in unicodedata.normalize("NFKC", name) if unicodedata.category(c) != "Cf" and not (0x034F==ord(c) or 0x115F<=ord(c)<=0x1160 or 0x17B4<=ord(c)<=0x17B5 or 0x180B<=ord(c)<=0x180F or ord(c) in (0x2800,0xFFA0) or 0xFE00<=ord(c)<=0xFE0F or 0xFE20<=ord(c)<=0xFE2F or 0xFFF0<=ord(c)<=0xFFFB or 0x1BCA0<=ord(c)<=0x1BCA3 or 0x1D173<=ord(c)<=0x1D17A or 0xE0000<=ord(c)<=0xE0FFF)).rstrip(" .\u00a0\n\r\t")
+    if name in ("", ".", "..") or "\\" in name or ":" in name:
+        return f"unsafe name {name!r}"
+    if re.fullmatch(r"(CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[1-9]|LPT[1-9])", name.split(".")[0].upper()):
+        return f"unsafe reserved name {name!r}"
+    if name.endswith("~"):
+        return f"unsafe backup name {name!r}"
+    lowered = name.lower()
+    if name.startswith("."):
+        return f"hidden name {name!r}"
+    if lowered in ARCHIVE_FORBIDDEN_DIR_NAMES:
+        return f"forbidden folder {name!r}"
+    if lowered in ARCHIVE_FORBIDDEN_NAMES:
+        return f"unsafe name {name!r}"
+    components = re.split(r"[^a-z0-9]+", lowered)
+    if any(re.fullmatch(r"(bak|backup|orig|old|save|swp|swo)[0-9]*", c) for c in components):
+        return f"unsafe backup component {name!r}"
+    if any(c in ("secret","secrets","token","credentials","credential","key","keys","env","envrc") or "id" in components for c in components):
+        # legitimate compound twins are not exact components
+        if not (lowered.split(".")[0].startswith(("token-budget","secret-keeping","credential-keeping")) and not any(c in ("secret","secrets","token","credentials","credential","key","keys","env","id","envrc") for c in components[2:])):
+            return f"unsafe component {name!r}"
+    if "env" in re.split(r"[._-]+", lowered):
+        return f"unsafe environment name {name!r}"
+    if any(k in lowered for k in ("id_rsa","id_ed25519","id_ecdsa","id_dsa","id_xmss")) or lowered.startswith(("envrc",".envrc")):
+        return f"unsafe key name {name!r}"
+    if any(fragment in lowered for fragment in ARCHIVE_FORBIDDEN_SUBSTRINGS):
+        # Declared legitimate twins: token-budget, tokens and
+        # secret-keeping style hyphenated words pass; the unsafe
+        # shapes are the bare word, a dotted/suffixed form, or a
+        # compound carrying the word as a component.
+        stem = lowered.split(".")[0]
+        if not re.fullmatch(r"(tokens|secrets|credentials|(token-budget|secret-keeping|credential-keeping)(-[a-z]+)*)", stem):
+            return f"unsafe name {name!r}"
+    if Path(name).suffix.lower() in ARCHIVE_EXCLUDED_SUFFIXES:
+        return f"unsafe suffix {Path(name).suffix!r}"
+    return None
+
+
+def archive_perimeter_error(rel_parts) -> str | None:
+    """Why a file inside an archive item refuses, or None.
+
+    rel_parts is the path relative to the item folder. This is the
+    single perimeter function: check_archive_perimeter and
+    build_archives both call it, and content_hash hashes exactly the
+    files it lets through.
+    """
+    parts = tuple(rel_parts)
+    if not parts:
+        return "empty archive path"
+    for part in parts:
+        reason = archive_name_error(part)
+        if reason is not None:
+            return reason
+    return None
+
+
+
+def archive_dir_perimeter_error(rel_parts) -> str | None:
+    """Why a folder inside an archive item refuses, or None.
+
+    Empty hidden or forbidden folders refuse too: the perimeter is
+    the folder shape, not only the files that happen to be inside.
+    Exact folder names, so a token-budget folder stays legitimate.
+    """
+    for part in tuple(rel_parts):
+        reason = archive_name_error(part)
+        if reason is not None:
+            return reason
+    return None
+
+
+def archive_folders(dirs: list[Path]) -> list[Path]:
+    """The folders archives are built from: skills plus catalog items.
+
+    Shared by check and build so both walk the same perimeter.
+    """
+    folders = list(dirs)
+    catalog_path = ROOT / "catalog.json"
+    if catalog_path.is_file():
+        try:
+            catalog = json.loads(
+                catalog_path.read_text(encoding="utf-8"),
+                object_pairs_hook=_no_duplicate_json_keys,
+                parse_constant=_reject_json_constant,
+            )
+        except (json.JSONDecodeError, UnicodeDecodeError, ValueError, RecursionError):
+            catalog = None
+        if isinstance(catalog, dict):
+            for item in catalog.get("items", []):
+                if (
+                    isinstance(item, dict)
+                    and item.get("type") != "skill"
+                    and isinstance(item.get("path"), str)
+                ):
+                    folder = ROOT / item["path"]
+                    if folder not in folders:
+                        folders.append(folder)
+    return folders
+
+
+def check_archive_perimeter(errors: list[str], dirs: list[Path]) -> None:
+    """--check refuses exactly what archive building refuses."""
+    for folder in archive_folders(dirs):
+        if not folder.is_dir():
+            continue
+        rel = folder.relative_to(ROOT).as_posix() if folder.is_relative_to(ROOT) else str(folder)
+        root_reason = archive_dir_perimeter_error((folder.name,))
+        if root_reason is not None:
+            errors.append(
+                f"{rel}: archive item root {folder.name!r} "
+                f"({root_reason}) would be refused at archive "
+                "build; the perimeter covers the root name too"
+            )
+            continue
+        for path in sorted(folder.rglob("*")):
+            if "__pycache__" in path.parts:
+                continue
+            if path.is_symlink():
+                errors.append(
+                    f"{rel}: symlink {path.name!r} would be refused at "
+                    "archive build; remove it or declare it"
+                )
+                continue
+            if path.is_dir():
+                reason = archive_dir_perimeter_error(
+                    path.relative_to(folder).parts
+                )
+                if reason is not None:
+                    errors.append(
+                        f"{rel}: hidden or unsafe folder "
+                        f"{path.relative_to(folder).as_posix()!r} "
+                        f"({reason}) would be refused at archive "
+                        "build; remove it or declare it"
+                    )
+                continue
+            if not path.is_file():
+                errors.append(
+                    f"{rel}: non-regular file {path.name!r} would be "
+                    "refused at archive build; remove it or declare it"
+                )
+                continue
+            reason = archive_perimeter_error(
+                path.relative_to(folder).parts
+            )
+            if reason is not None:
+                errors.append(
+                    f"{rel}: hidden or unsafe file "
+                    f"{path.relative_to(folder).as_posix()!r} ({reason}) "
+                    "would be refused at archive build; remove it or "
+                    "declare it"
+                )
+
+
 def skill_dirs() -> list[Path]:
     if not SKILLS_DIR.is_dir():
         return []
@@ -349,7 +578,7 @@ def check_skills(errors: list[str]) -> list[Path]:
             errors.append(f"{rel}: missing human README.md")
             continue
         readme_text = readme.read_text(encoding="utf-8")
-        lowered = readme_text.lower()
+        lowered = live_text(readme_text).lower()
         if "portability" not in lowered or not any(
             label in lowered for label in PORTABILITY_LABELS
         ):
@@ -357,7 +586,7 @@ def check_skills(errors: list[str]) -> list[Path]:
         if "data levels" not in lowered and "zero data" not in lowered:
             errors.append(f"{rel}/README.md: data levels not declared")
 
-        body = skill_md.read_text(encoding="utf-8").lower()
+        body = live_text(skill_md.read_text(encoding="utf-8")).lower()
         declared = lowered
         for keyword in CAPABILITY_KEYWORDS:
             if keyword in body and keyword not in declared:
@@ -372,8 +601,9 @@ OUTPUT_CORE_START = "<!-- output-core:start -->"
 OUTPUT_CORE_END = "<!-- output-core:end -->"
 
 
-def extract_output_cores(text: str) -> list[str]:
-    """All output-core blocks in a file, line endings normalised.
+def extract_marked_cores(text: str, start_marker: str,
+                         end_marker: str) -> list[str]:
+    """All marked core blocks in a file, line endings normalised.
 
     Returns every block between the markers, so a second divergent core
     cannot hide behind the first. Unmatched or nested markers yield a
@@ -383,16 +613,20 @@ def extract_output_cores(text: str) -> list[str]:
     cores = []
     pos = 0
     while True:
-        start = normalised.find(OUTPUT_CORE_START, pos)
+        start = normalised.find(start_marker, pos)
         if start < 0:
             break
-        end = normalised.find(OUTPUT_CORE_END, start)
+        end = normalised.find(end_marker, start)
         if end < 0:
             cores.append(normalised[start:])
             break
-        cores.append(normalised[start : end + len(OUTPUT_CORE_END)])
-        pos = end + len(OUTPUT_CORE_END)
+        cores.append(normalised[start : end + len(end_marker)])
+        pos = end + len(end_marker)
     return cores
+
+
+def extract_output_cores(text: str) -> list[str]:
+    return extract_marked_cores(text, OUTPUT_CORE_START, OUTPUT_CORE_END)
 
 
 def extract_output_core(text: str) -> str | None:
@@ -400,20 +634,36 @@ def extract_output_core(text: str) -> str | None:
     return cores[0] if cores else None
 
 
-def check_one_core(errors: list[str], rel: str, text: str, core: str) -> None:
-    cores = extract_output_cores(text)
+def check_one_marked_core(errors: list[str], rel: str, text: str, core: str,
+                          start_marker: str, end_marker: str, label: str,
+                          source_rel: str, surface: str = "live") -> None:
+    cores = extract_marked_cores(text, start_marker, end_marker)
+    visible = live_text(text) if surface == "live" else copyable_text(text)
+    if cores and cores[0] not in visible:
+        errors.append(
+            f"{rel}: {label} is hidden in a comment or fence; "
+            f"it must be present in {surface} text"
+        )
+        return
     if not cores:
-        errors.append(f"{rel}: output quality core missing")
+        errors.append(f"{rel}: {label} missing")
     elif len(cores) > 1:
         errors.append(
-            f"{rel}: {len(cores)} output quality cores found; exactly one, "
+            f"{rel}: {len(cores)} {label}s found; exactly one, "
             "identical word for word, is allowed"
         )
     elif cores[0] != core:
         errors.append(
-            f"{rel}: output quality core differs from "
-            "skills/explain-clearly/SKILL.md; the core is identical word for word"
+            f"{rel}: {label} differs from {source_rel}; "
+            "the core is identical word for word"
         )
+
+
+def check_one_core(errors: list[str], rel: str, text: str, core: str) -> None:
+    check_one_marked_core(
+        errors, rel, text, core, OUTPUT_CORE_START, OUTPUT_CORE_END,
+        "output quality core", "skills/explain-clearly/SKILL.md",
+    )
 
 
 def check_output_core(errors: list[str], dirs: list[Path]) -> None:
@@ -461,20 +711,863 @@ def check_output_core(errors: list[str], dirs: list[Path]) -> None:
             errors, f"{rel}/SKILL.md", skill_md.read_text(encoding="utf-8"), core
         )
     prompt = ROOT / "automations" / "repository-watch" / "analysis-prompt.md"
+    if prompt.parent.is_dir() and not prompt.is_file():
+        errors.append(
+            "automations/repository-watch/analysis-prompt.md: missing; "
+            "the inventoried copyable output core lives there"
+        )
     if prompt.is_file():
         text = prompt.read_text(encoding="utf-8")
         rel = "automations/repository-watch/analysis-prompt.md"
-        check_one_core(errors, rel, text, core)
+        check_one_marked_core(errors, rel, text, core, OUTPUT_CORE_START, OUTPUT_CORE_END, "output quality core", "skills/explain-clearly/SKILL.md", surface="copyable")
         normalised = text.replace("\r\n", "\n").replace("\r", "\n")
-        fence_open = normalised.find("```text")
-        fence_close = normalised.rfind("```")
-        core_at = normalised.find(OUTPUT_CORE_START)
-        if not (0 <= fence_open < core_at < fence_close):
+        contained = False
+        fence = None
+        first_text_fence = True
+        for line in normalised.splitlines():
+            opening = re.match(r"^[ ]{0,3}(`{3,}|~{3,})(.*)$", line)
+            if fence is None and opening:
+                fence = (opening.group(1), opening.group(2).strip())
+                continue
+            if fence is not None:
+                closing = re.match(r"^[ ]{0,3}(`{3,}|~{3,})[ \t]*$", line)
+                if closing and closing.group(1)[0] == fence[0][0] and len(closing.group(1)) >= len(fence[0]):
+                    if fence[1] == "text":
+                        first_text_fence = False
+                    fence = None
+                    continue
+                if first_text_fence and fence[1] == "text" and OUTPUT_CORE_START in line:
+                    contained = True
+        if not contained:
             errors.append(
                 f"{rel}: output quality core must sit inside the copyable "
                 "prompt block, markers included, so pasting the prompt "
                 "carries it"
             )
+
+
+# Generated cores: one editable source, generated identical copies.
+#
+# The registry is deliberately generic from the start: a core names its
+# single editable source, its markers, the designated skills that carry
+# a generated copy, the procedure pointer each designated skill must
+# keep, its budgets, the canonical hash of the source, the minimum
+# logics the source must name, and the optional catalog enhancer. The
+# context core is the first registered core. The output quality core
+# has not migrated to this registry yet: explain-clearly still holds
+# its source inside the full contract and every skill carries a copy
+# checked for identity. That is declared debt, not a second silent
+# architecture; migrating it is a later coherent change.
+#
+# The claim is only what can be proved: one editable source, generated
+# copies byte-identical to that source in the designated skills, one
+# marker pair per designated skill, no marked block in a non-designated
+# skill, the procedure pointer present, and the catalog enhancement
+# present. There is no semantic promise of absence anywhere: a
+# reformatted copy elsewhere is a quotation or drift to correct in
+# review, not a validator impossibility dressed as a guarantee.
+@dataclass(frozen=True)
+class CoreSpec:
+    name: str
+    source: str
+    start_marker: str
+    end_marker: str
+    targets: tuple[str, ...]
+    pointers: tuple[tuple[str, str], ...]
+    source_max_lines: int
+    source_max_chars: int
+    generated_max_lines: int
+    generated_max_chars: int
+    sha256: str
+    required_markers: tuple[str, ...]
+    min_bullets: int
+    enhancer: str | None
+    provenance_phrase: str
+
+    @property
+    def generated_comment(self) -> str:
+        return (
+            f"<!-- Generated from {self.source} by "
+            "build_skills.py --sync-cores. Do not edit this copy; "
+            "edit the source and regenerate. -->"
+        )
+
+    @property
+    def pointer_map(self) -> dict[str, str]:
+        return dict(self.pointers)
+
+
+# The designated long-work skills: a skill whose normal run is an
+# open-ended work process across phases, sources or repositories, with
+# decisions, approvals or a review gate the coordinator must carry
+# across boundaries, so context, quota, compaction and hand-over can
+# bite mid-run. Bounded single-deliverable skills (one explanation, one
+# destination, one queue, one batch of notes) are not designated: the
+# always-on convention and the context-handover skill itself cover
+# them, and every core line is paid on every invocation. Adding a
+# skill here is a conscious decision against that criterion, recorded
+# with the change; the validator then requires a generated copy in it,
+# refuses a marked block in a non-designated skill, and requires the
+# catalog enhancement below.
+CONTEXT_CORE_SPEC = CoreSpec(
+    name="context core",
+    source="shared/context-core.md",
+    start_marker="<!-- context-core:start -->",
+    end_marker="<!-- context-core:end -->",
+    targets=(
+        "context-handover",
+        "quiet-autonomous-work",
+        "verify-codified-routine",
+        "repository-analysis",
+    ),
+    pointers=(
+        ("context-handover", "context core at the end of this file"),
+        ("quiet-autonomous-work", "context core at the end of this skill"),
+        ("verify-codified-routine", "context core at the end of this skill"),
+        ("repository-analysis", "context core at the end of this skill"),
+    ),
+    # The generated block keeps the old 14-line, 3,300-character budget:
+    # the generated comment and the resume clause are paid by
+    # compressing the core, not by widening the budget in silence.
+    source_max_lines=11,
+    source_max_chars=4400,
+    generated_max_lines=14,
+    # Budget raised consciously for the interaction protocol bullet.
+    generated_max_chars=4500,
+    # Canonical hash of the editable source: SHA-256 over its exact
+    # UTF-8 bytes. The source form below fixes LF line endings and
+    # exactly one trailing LF, so exact bytes are canonical. Deliberate
+    # friction, updated only consciously with a source change and
+    # declared as such in the same change: identity between copies
+    # plus keyword markers proved too weak at fresh review, because a
+    # weakening applied to the source and regenerated everywhere would
+    # otherwise pass.
+    sha256=(
+        "860a4d552f86f4bdaf03ec45153ec97e795f3d96c21ee02447b47d7d41155e7e"
+    ),
+    required_markers=(
+        "three meters, never conflated",
+        "estimates are never exact",
+        "subagent cannot self-measure",
+        "one context line",
+        "one user interface",
+        "decision package",
+        "never block for a report",
+        "worker lifecycle",
+        "cleanup only after gate closed",
+        "preventive estimate",
+        "required review as a non-optional line",
+        "checkpoint canonical state",
+        "never a temporary folder",
+        "state on disk is the truth",
+        "resume contract/expected returns recorded",
+        "automatic only inside approved run",
+        "announce-and-ask default or declared manual",
+        "claim idempotently",
+        "reconcile expired returns",
+        "polling watchdog only while chain open",
+        "default: stay and manage compaction",
+        "decision test",
+        "never threshold alone, never silently",
+        "visibility protocol",
+        "title front-loads run sequence, unit and role",
+        "first user-visible message",
+        "review is a quality gate, never cut",
+        "never cut scope, quality, subagents or review",
+        "unit is not done",
+        "never propagate hand-over down to workers",
+        "staffing by size",
+        "behavioural, not deterministic",
+        "no compaction hook exists",
+        "context-handover",
+    ),
+    min_bullets=6,
+    enhancer="context-handover",
+    provenance_phrase="context core",
+)
+CORE_REGISTRY = (CONTEXT_CORE_SPEC,)
+CONTEXT_CORE_START = CONTEXT_CORE_SPEC.start_marker
+CONTEXT_CORE_END = CONTEXT_CORE_SPEC.end_marker
+CONTEXT_CORE_SKILLS = CONTEXT_CORE_SPEC.targets
+CONTEXT_CORE_MAX_LINES = CONTEXT_CORE_SPEC.generated_max_lines
+CONTEXT_CORE_MAX_CHARS = CONTEXT_CORE_SPEC.generated_max_chars
+
+# Designated selective-install declarations, enumerated in
+# docs/context-transparency-spec.md (hybrid A+B gate perimeter) and
+# executed here: every declaration below must be present in live
+# text, and removing any one fails validation. The catalog
+# enhanced_by relations for the designated skills are executed in
+# check_generated_cores alongside these.
+SELECTIVE_INSTALL_DECLARATIONS = (
+    ("docs/context-transparency.md",
+     "selective install never loses the minimum"),
+    ("docs/agent-behaviour.md",
+     "selective install never loses the minimum even without this convention"),
+    ("docs/installation.md",
+     "generated core copies travel inside the designated skill folders"),
+    ("skills/README.md",
+     "selective install never loses the minimum"),
+    ("skills/context-handover/SKILL.md",
+     "selective install never loses the minimum even without this "
+     "skill or the convention"),
+    ("skills/context-handover/SKILL.md",
+     "context core at the end of this file"),
+    ("skills/quiet-autonomous-work/SKILL.md",
+     "context core at the end of this skill"),
+    ("skills/verify-codified-routine/SKILL.md",
+     "context core at the end of this skill"),
+    ("skills/repository-analysis/SKILL.md",
+     "context core at the end of this skill"),
+    ("skills/context-handover/README.md",
+     "installing one of them alone never loses the minimum"),
+    ("skills/quiet-autonomous-work/README.md",
+     "the core is the minimum without it"),
+    ("skills/verify-codified-routine/README.md",
+     "the core is the minimum without it"),
+    ("skills/repository-analysis/README.md",
+     "the core is the minimum without it"),
+    ("provenance/context-handover/README.md",
+     "generated context core copy"),
+    ("provenance/quiet-autonomous-work/README.md",
+     "generated context core copy"),
+    ("provenance/verify-codified-routine/README.md",
+     "generated context core copy"),
+    ("provenance/repository-analysis/README.md",
+     "generated context core copy"),
+    ("README.md",
+     "carries the generated context core the long-work skills also carry"),
+    ("docs/README.md",
+     "generated context core"),
+    # One carries-the-copy declaration per designated line in the
+    # skills guide: the phrase must occur four times, so removing
+    # any one designated line refuses.
+    ("skills/README.md",
+     "carries the generated context core copy", 4),
+    # Anchored to the frontmatter surface itself: the phrase in
+    # the body does not satisfy the frontmatter declaration.
+    ("skills/context-handover/SKILL.md",
+     "carries the generated context core the long-work skills also carry",
+     1, "frontmatter"),
+    ("skills/context-handover/evals/cases.json",
+     "a designated long-work skill is installed alone"),
+    ("provenance/context-handover/recreation-from-zero.md",
+     "generated context core copy inside the skill"),
+)
+
+# Core markers anywhere in the repository: the only files that may
+# carry a context-core or output-core marker are the designated
+# surfaces below and the baseline exceptions declared in the
+# specification — this validator, which defines the markers, and
+# the two test files that plant them. A marked block added to docs,
+# a README, WORKFLOW.md, provenance, a Space template or an
+# automation refuses.
+CORE_MARKER_BASELINE_EXCEPTIONS = frozenset({
+    "build_skills.py",
+    "tests/test_validator.py",
+    "tests/test_governed_values.py",
+})
+# The closed marker grammar, one definition for validator and
+# sync: an HTML comment whose whole content is optional Unicode
+# whitespace, context-core or output-core, optional whitespace,
+# a colon, optional whitespace, start or end, optional
+# whitespace, case-insensitive. Anything else, an attribute or
+# extra dashes included, is not a core marker.
+CORE_MARKER_RE = re.compile(
+    r"<!--\s*(context|output)-core\s*:\s*(start|end)\s*-->",
+    re.IGNORECASE,
+)
+
+
+def core_marker_matches(raw: bytes):
+    """Every core marker in raw, declared encodings, any offset.
+
+    The single scan definition: UTF-8 text plus lossy UTF-16/32
+    byte patterns at any offset. Returns (kind, side, exact)
+    triples; exact means the canonical ASCII form.
+    """
+    texts = [raw.decode("utf-8", errors="replace")]
+    for encoding in ("utf-16-le", "utf-16-be",
+                     "utf-32-le", "utf-32-be"):
+        width = 2 if "16" in encoding else 4
+        for offset in range(width):
+            decoded = raw[offset:].decode(encoding, errors="replace")
+            if decoded not in texts:
+                texts.append(decoded)
+    matches = []
+    for text in texts:
+        for match in CORE_MARKER_RE.finditer(text):
+            kind = match.group(1).lower()
+            side = match.group(2).lower()
+            exact = match.group(0) == f"<!-- {kind}-core:{side} -->"
+            matches.append((kind, side, exact))
+    return matches
+
+
+def _core_marker_allowed(rel: str, kind: str) -> bool:
+    if rel in CORE_MARKER_BASELINE_EXCEPTIONS:
+        return True
+    if kind == "context":
+        return rel in {
+            f"skills/{name}/SKILL.md" for name in CONTEXT_CORE_SPEC.targets
+        }
+    return (
+        (rel.startswith("skills/") and rel.endswith("/SKILL.md")
+         and rel.count("/") == 2)
+        or rel == "automations/repository-watch/analysis-prompt.md"
+    )
+
+
+def check_core_markers_repository(errors: list[str]) -> None:
+    """Scan the real repository for core markers, baseline declared.
+
+    Every authored file is scanned. Declared generated-artefact
+    baseline, coherent across the validator: .git, dist,
+    __pycache__ and .pyc files are generated output, not authored
+    surfaces, and are excluded from the scan. Authored encodings
+    declared and scanned as lossy byte patterns at any offset:
+    UTF-8, UTF-16 and UTF-32, with or without byte-order mark; a
+    marker present refuses even misaligned by a prefix or with
+    the rest of the file corrupt. A
+    context-core or output-core marker, in exact or variant form,
+    outside its designated surfaces and the baseline exceptions is
+    an error; in an allowed skill surface a non-canonical variant
+    form is an error too.
+    """
+    for path in iter_text_files():
+        rel = path.relative_to(ROOT).as_posix()
+        matches = core_marker_matches(path.read_bytes())
+        for kind, side, exact in matches:
+            if not _core_marker_allowed(rel, kind):
+                errors.append(
+                    f"{rel}: marked {kind} core block outside its "
+                    "designated surfaces; core markers live only in "
+                    "the designated skills (context core), every skill "
+                    "and the copyable analysis prompt (output core), "
+                    "and the baseline exceptions declared in the "
+                    "specification"
+                )
+                break
+            if rel not in CORE_MARKER_BASELINE_EXCEPTIONS and not exact:
+                errors.append(
+                    f"{rel}: non-canonical {kind} core marker form; "
+                    "the closed grammar allows only the canonical "
+                    "form on designated surfaces"
+                )
+                break
+        if rel not in CORE_MARKER_BASELINE_EXCEPTIONS:
+            for kind in ("context", "output"):
+                if not _core_marker_allowed(rel, kind):
+                    continue
+                for side in ("start", "end"):
+                    count = sum(
+                        1 for k, s, _ in matches
+                        if k == kind and s == side
+                    )
+                    if count > 1:
+                        errors.append(
+                            f"{rel}: {count} {kind} core {side} "
+                            "markers across the declared encodings; "
+                            "exactly one marker pair per designated "
+                            "surface"
+                        )
+
+
+def check_selective_install_declarations(errors: list[str]) -> None:
+    """Every enumerated designated declaration, executed.
+
+    Active only when the context core is present in the tree (its
+    source or a designated skill), so a partial fixture without the
+    feature does not invent declarations; once active, every
+    enumerated surface must exist and carry its declaration in live
+    text.
+    """
+    active = (ROOT / CONTEXT_CORE_SPEC.source).is_file() or any(
+        (ROOT / "skills" / name / "SKILL.md").is_file()
+        for name in CONTEXT_CORE_SPEC.targets
+    )
+    if not active:
+        return
+    for declaration in SELECTIVE_INSTALL_DECLARATIONS:
+        rel, phrase = declaration[0], declaration[1]
+        min_count = declaration[2] if len(declaration) > 2 else 1
+        path = ROOT / rel
+        if not path.is_file():
+            errors.append(
+                f"{rel}: missing; it carries a designated "
+                "selective-install declaration enumerated in the "
+                "specification"
+            )
+            continue
+        raw = path.read_text(encoding="utf-8", errors="replace")
+        scope = declaration[3] if len(declaration) > 3 else None
+        if scope == "frontmatter":
+            frontmatter = parse_frontmatter(raw) or {}
+            surface = frontmatter.get("description", "")
+        else:
+            surface = raw if rel.endswith(".json") else live_text(raw)
+        if surface.lower().count(phrase) < min_count:
+            errors.append(
+                f"{rel}: designated selective-install declaration "
+                f"missing or hidden: {phrase!r}"
+            )
+
+
+
+def extract_context_cores(text: str) -> list[str]:
+    return extract_marked_cores(text, CONTEXT_CORE_START, CONTEXT_CORE_END)
+
+
+def _registry_errors() -> list[str]:
+    errors = []
+    sources = [spec.source for spec in CORE_REGISTRY]
+    if len(sources) != len(set(sources)):
+        errors.append("core registry: duplicate editable source")
+    markers = [
+        marker
+        for spec in CORE_REGISTRY
+        for marker in (spec.start_marker, spec.end_marker)
+    ]
+    if len(markers) != len(set(markers)):
+        errors.append("core registry: duplicate core marker")
+    for spec in CORE_REGISTRY:
+        if len(spec.targets) != len(set(spec.targets)):
+            errors.append(f"core registry: {spec.name} duplicates a target")
+        if set(spec.pointer_map) != set(spec.targets):
+            errors.append(
+                f"core registry: {spec.name} pointers do not match targets"
+            )
+    return errors
+
+
+def _validate_core_source(
+    spec: CoreSpec, raw: bytes, errors: list[str]
+) -> str | None:
+    """Validate the one editable source; return its text when readable."""
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        errors.append(f"{spec.source}: {spec.name} source is not valid UTF-8")
+        return None
+    if b"\r" in raw:
+        errors.append(
+            f"{spec.source}: {spec.name} source must use LF line endings; "
+            "generated copies are byte-identical to the source"
+        )
+    if not text.startswith("## ") or text.startswith("\n"):
+        errors.append(
+            f"{spec.source}: {spec.name} source is one detached logical "
+            "block beginning with its level-2 heading"
+        )
+    if not text.endswith("\n") or text.endswith("\n\n"):
+        errors.append(
+            f"{spec.source}: {spec.name} source must end with exactly "
+            "one trailing LF"
+        )
+    if spec.start_marker in text or spec.end_marker in text:
+        errors.append(
+            f"{spec.source}: {spec.name} source carries no copy markers; "
+            "the generator adds them around the generated copy"
+        )
+    if len(text.splitlines()) > spec.source_max_lines or len(text) > spec.source_max_chars:
+        errors.append(
+            f"{spec.source}: {spec.name} source is "
+            f"{len(text.splitlines())} lines and {len(text)} characters, "
+            f"over its {spec.source_max_lines}-line and "
+            f"{spec.source_max_chars}-character budget; the core is the "
+            "short minimum, the full procedure lives in the skill"
+        )
+    actual_hash = hashlib.sha256(raw).hexdigest()
+    if actual_hash != spec.sha256:
+        errors.append(
+            f"{spec.source}: {spec.name} source hash mismatch; the "
+            "source changed without the canonical hash in "
+            "build_skills.py being updated consciously in the same "
+            "change, after re-reading the core as a behaviour change "
+            f"(expected {spec.sha256}, found {actual_hash})"
+        )
+    bullets = [line for line in text.splitlines() if line.startswith("- ")]
+    lowered = text.lower()
+    missing = [marker for marker in spec.required_markers if marker not in lowered]
+    if missing or len(bullets) < spec.min_bullets or len(text) < 1200:
+        errors.append(
+            f"{spec.source}: {spec.name} source is too short or missing "
+            f"minimum logics {missing!r}; the canonical core must carry "
+            "every minimum logic, not a stub"
+        )
+    return text
+
+
+def _generated_core_block(spec: CoreSpec, source_raw: bytes) -> bytes:
+    return (
+        spec.start_marker.encode("utf-8")
+        + b"\n"
+        + spec.generated_comment.encode("utf-8")
+        + b"\n"
+        + source_raw
+        + spec.end_marker.encode("utf-8")
+    )
+
+
+def _marked_block_span(
+    spec: CoreSpec, raw: bytes, rel: str, errors: list[str]
+) -> tuple[int, int] | None:
+    start_marker = spec.start_marker.encode("utf-8")
+    end_marker = spec.end_marker.encode("utf-8")
+    starts = raw.count(start_marker)
+    ends = raw.count(end_marker)
+    # One marker definition for validator and sync: variant
+    # forms, Unicode whitespace and encoded duplicates count
+    # too, and refuse the whole sync before any write.
+    kind = "context" if "context" in spec.name else "output"
+    scanned = [
+        (side, exact) for k, side, exact in core_marker_matches(raw)
+        if k == kind
+    ]
+    if (
+        len(scanned) != starts + ends
+        or any(not exact for _, exact in scanned)
+    ):
+        errors.append(
+            f"{rel}: non-canonical, variant or encoded {spec.name} "
+            "marker present; the generator refuses it without "
+            "partial writes"
+        )
+        return None
+    if starts != 1 or ends != 1:
+        errors.append(
+            f"{rel}: exactly one {spec.name} start and one end marker "
+            f"required, found {starts} start and {ends} end; the "
+            "generator refuses missing, duplicated or stray markers"
+        )
+        return None
+    start = raw.index(start_marker)
+    end = raw.index(end_marker)
+    if end < start:
+        errors.append(f"{rel}: {spec.name} markers are out of order")
+        return None
+    return start, end + len(end_marker)
+
+
+def sync_cores(check: bool = False) -> int:
+    """Materialise generated core copies, or report stale ones.
+
+    Generation happens in authoring, not only at packaging or install
+    time, so the minimum travels in a hand-copied folder, a single
+    skill zip and another harness. Every source and target is checked
+    before any file is written: a missing source, a hash mismatch, a
+    missing designated skill or missing/duplicated markers refuse the
+    whole sync with a plain message and no partial writes. With
+    check=True nothing is ever written; stale copies are named and the
+    exit code is 1.
+    """
+    errors = _registry_errors()
+    planned: list[tuple[Path, str, bytes, bytes]] = []
+    stale: list[str] = []
+    for spec in CORE_REGISTRY:
+        source_path = ROOT / spec.source
+        if source_path.is_symlink() or any(
+            parent.is_symlink() for parent in source_path.parents
+            if ROOT in parent.parents or parent == ROOT
+        ):
+            errors.append(f"{spec.source}: source or ancestor is a symlink; sync refuses")
+            continue
+        if not source_path.is_file():
+            errors.append(
+                f"{spec.source}: missing; it is the one editable source "
+                f"of the {spec.name}"
+            )
+            continue
+        source_raw = source_path.read_bytes()
+        if _validate_core_source(spec, source_raw, errors) is None:
+            continue
+        generated = _generated_core_block(spec, source_raw)
+        generated_text = generated.decode("utf-8")
+        if (
+            len(generated_text.splitlines()) > spec.generated_max_lines
+            or len(generated_text) > spec.generated_max_chars
+        ):
+            errors.append(
+                f"{spec.source}: generated {spec.name} block is "
+                f"{len(generated_text.splitlines())} lines and "
+                f"{len(generated_text)} characters, over its "
+                f"{spec.generated_max_lines}-line and "
+                f"{spec.generated_max_chars}-character budget"
+            )
+            continue
+        for name in spec.targets:
+            rel = f"skills/{name}/SKILL.md"
+            path = ROOT / rel
+            if path.is_symlink() or any(
+                parent.is_symlink() for parent in path.parents
+                if ROOT in parent.parents or parent == ROOT
+            ):
+                errors.append(
+                    f"{rel}: designated skill file or ancestor is a symlink; sync "
+                    "refuses to replace it or write outside the repository"
+                )
+                continue
+            if not path.is_file():
+                errors.append(
+                    f"{rel}: missing; it is a designated skill and must "
+                    f"carry the generated {spec.name} copy"
+                )
+                continue
+            raw = path.read_bytes()
+            span = _marked_block_span(spec, raw, rel, errors)
+            if span is None:
+                continue
+            start, end = span
+            block_live = "\n".join(
+                "" if line.startswith("<!-- Generated from") else line
+                for line in raw[start:end].decode(
+                    "utf-8", errors="replace"
+                ).splitlines()
+            )
+            if block_live not in live_text(
+                raw.decode("utf-8", errors="replace")
+            ):
+                errors.append(
+                    f"{rel}: marked {spec.name} block is hidden in a "
+                    "code fence or HTML comment; generated copies sit "
+                    "in live procedure text"
+                )
+                continue
+            existing = next((item for item in planned if item[0] == path), None)
+            base = existing[3] if existing else raw
+            span2 = _marked_block_span(spec, base, rel, errors)
+            if span2 is None:
+                continue
+            updated = base[:span2[0]] + generated + base[span2[1]:]
+            if updated != raw:
+                if rel not in stale:
+                    stale.append(rel)
+                if existing:
+                    planned[planned.index(existing)] = (path, rel, raw, updated)
+                else:
+                    planned.append((path, rel, raw, updated))
+    if errors:
+        for error in errors:
+            print(f"error: {error}")
+        return 1
+    if check:
+        if stale:
+            for rel in stale:
+                print(
+                    f"error: {rel}: generated core copy is stale; run "
+                    "python3 build_skills.py --sync-cores"
+                )
+            return 1
+        print("Generated core copies are up to date.")
+        return 0
+    if not planned:
+        print("Generated core copies are already up to date.")
+        return 0
+    staged: list[tuple[Path, Path, str, bytes]] = []
+    written: list[tuple[Path, str, bytes]] = []
+    try:
+        for path, rel, original, updated in planned:
+            mode = path.stat().st_mode
+            with tempfile.NamedTemporaryFile(
+                mode="wb", dir=path.parent, prefix=".core-sync-", delete=False
+            ) as handle:
+                handle.write(updated)
+                temporary = Path(handle.name)
+            temporary.chmod(mode)
+            staged.append((temporary, path, rel, original))
+        for temporary, path, rel, original in staged:
+            temporary.replace(path)
+            written.append((path, rel, original))
+    except OSError as exc:
+        rollback_errors = []
+        for path, rel, original in written:
+            try:
+                mode = path.stat().st_mode
+                with tempfile.NamedTemporaryFile(
+                    mode="wb", dir=path.parent, prefix=".core-sync-",
+                    delete=False,
+                ) as handle:
+                    handle.write(original)
+                    rollback = Path(handle.name)
+                rollback.chmod(mode)
+                rollback.replace(path)
+            except OSError as rollback_exc:
+                rollback_errors.append(f"{rel}: {rollback_exc}")
+        print(f"error: could not write generated core copy: {exc}")
+        if written and not rollback_errors:
+            print("error: copies already written were rolled back")
+        for rollback_error in rollback_errors:
+            print(f"error: rollback failed for {rollback_error}")
+        return 1
+    finally:
+        for temporary, _path, _rel, _original in staged:
+            temporary.unlink(missing_ok=True)
+    for _path, rel, _original in written:
+        print(f"Updated generated core copy: {rel}")
+    return 0
+
+
+def check_generated_cores(errors: list[str], dirs: list[Path]) -> None:
+    """Generated core copies are byte-identical to their one source.
+
+    Provable properties only: the source is present once in the
+    registry and on disk, inside budget and matching its canonical
+    hash; each designated skill carries exactly one marked block,
+    byte-identical to the generated block built from the source, in
+    live procedure text with its tailored pointer; a marked block in
+    a non-designated skill fails; and each designated skill other
+    than the enhancer is enhanced_by the enhancer in the catalog,
+    proposed alongside and never a hard dependency. No semantic
+    absence elsewhere is promised: a reformatted copy outside the
+    designated skills is a quotation or drift to correct in review.
+    A partial fixture with neither source, designated skill nor marked
+    block does not activate the check; once any part is present, the
+    whole registered shape is required.
+    """
+    errors.extend(_registry_errors())
+    by_name = {folder.name: folder for folder in dirs}
+    texts: dict[str, str] = {}
+    raw_texts: dict[str, bytes] = {}
+    for name, folder in by_name.items():
+        skill_md = folder / "SKILL.md"
+        if skill_md.is_file():
+            raw = skill_md.read_bytes()
+            raw_texts[name] = raw
+            texts[name] = raw.decode("utf-8", errors="replace")
+    for name, text in texts.items():
+        variant_markers = len(re.findall(r"<!--\s*(?:context|output)-core\s*:\s*(?:start|end)\s*-->", text, re.IGNORECASE))
+        exact_markers = sum(text.count(f"<!-- {core}-core:{edge} -->") for core in ("context", "output") for edge in ("start", "end"))
+        if variant_markers != exact_markers:
+            errors.append(f"skills/{name}/SKILL.md: non-canonical core marker form")
+    for spec in CORE_REGISTRY:
+        source_path = ROOT / spec.source
+        active = (
+            source_path.is_file()
+            or any(name in texts for name in spec.targets)
+            or any(
+                spec.start_marker in text or spec.end_marker in text
+                for text in texts.values()
+            )
+        )
+        if not active:
+            continue
+        if not source_path.is_file():
+            errors.append(
+                f"{spec.source}: missing; it is the one editable source "
+                f"of the {spec.name} the designated skills carry as "
+                "generated copies"
+            )
+            continue
+        source_raw = source_path.read_bytes()
+        source_text = _validate_core_source(spec, source_raw, errors)
+        if source_text is None:
+            continue
+        generated = _generated_core_block(spec, source_raw)
+        generated_text = generated.decode("utf-8")
+        if (
+            len(generated_text.splitlines()) > spec.generated_max_lines
+            or len(generated_text) > spec.generated_max_chars
+        ):
+            errors.append(
+                f"{spec.source}: generated {spec.name} block is "
+                f"{len(generated_text.splitlines())} lines and "
+                f"{len(generated_text)} characters, over its "
+                f"{spec.generated_max_lines}-line and "
+                f"{spec.generated_max_chars}-character budget; the core "
+                "is the short minimum selective install can carry"
+            )
+        for name in spec.targets:
+            rel = f"skills/{name}/SKILL.md"
+            if name not in texts:
+                errors.append(
+                    f"{rel}: missing; it is a designated skill and must "
+                    f"carry the generated {spec.name} copy"
+                )
+                continue
+            raw = raw_texts[name]
+            try:
+                text = raw.decode("utf-8")
+            except UnicodeDecodeError:
+                errors.append(f"{rel}: not valid UTF-8")
+                continue
+            span = _marked_block_span(spec, raw, rel, errors)
+            if span is not None:
+                start, end = span
+                if raw[start:end] != generated:
+                    errors.append(
+                        f"{rel}: generated {spec.name} copy differs from "
+                        f"{spec.source}; do not edit this copy, edit the "
+                        "source and run python3 build_skills.py "
+                        "--sync-cores"
+                    )
+                generated_live = "\n".join(
+                    "" if line.startswith("<!-- Generated from") else line
+                    for line in generated_text.splitlines()
+                )
+                if generated_text in text and generated_live not in live_text(text):
+                    errors.append(
+                        f"{rel}: generated {spec.name} copy must sit in "
+                        "the live procedure text, not inside a code "
+                        "fence or HTML comment where it reads as a "
+                        "quoted example"
+                    )
+            pointer = spec.pointer_map[name]
+            if pointer not in live_text(text):
+                errors.append(
+                    f"{rel}: tailored pointer to the {spec.name} "
+                    "missing; the procedure must reach the core from "
+                    "the work, not only append it"
+                )
+            provenance = ROOT / "provenance" / name / "README.md"
+            if provenance.is_file() and spec.provenance_phrase not in live_text(
+                provenance.read_text(encoding="utf-8")
+            ).lower():
+                errors.append(
+                    f"provenance/{name}/README.md: {spec.name} not "
+                    "recorded; a touched designated skill declares the "
+                    "cross-cutting core in its provenance note"
+                )
+        for name, text in sorted(texts.items()):
+            if name not in spec.targets and (
+                spec.start_marker in text or spec.end_marker in text
+            ):
+                errors.append(
+                    f"skills/{name}/SKILL.md: marked {spec.name} block "
+                    "in a non-designated skill; designate it consciously "
+                    "in the core registry against the long-work "
+                    "criterion, with the catalog enhancement, or remove "
+                    "the marked block"
+                )
+        if spec.enhancer is None:
+            continue
+        catalog_path = ROOT / "catalog.json"
+        items = {}
+        if catalog_path.is_file():
+            try:
+                catalog = json.loads(catalog_path.read_text(encoding="utf-8"), object_pairs_hook=_no_duplicate_json_keys, parse_constant=_reject_json_constant)
+            except (json.JSONDecodeError, UnicodeDecodeError, ValueError, RecursionError):
+                catalog = None
+            if isinstance(catalog, dict) and isinstance(catalog.get("items"), list):
+                items = {
+                    item.get("id"): item
+                    for item in catalog["items"]
+                    if isinstance(item, dict)
+                }
+        for name in spec.targets:
+            if name == spec.enhancer:
+                continue
+            item = items.get(name)
+            enhanced = item.get("enhanced_by", []) if item else []
+            if not isinstance(enhanced, list) or spec.enhancer not in enhanced:
+                errors.append(
+                    f"catalog.json: {name!r} is a designated long-work "
+                    f"skill but is not enhanced_by {spec.enhancer!r}; "
+                    "selective install must propose the full procedure "
+                    "alongside the generated core copy"
+                )
+
+
+def check_context_core(errors: list[str], dirs: list[Path]) -> None:
+    check_generated_cores(errors, dirs)
 
 
 def check_delivery_surfaces(errors: list[str]) -> None:
@@ -491,8 +1584,12 @@ def check_delivery_surfaces(errors: list[str]) -> None:
         for folder in sorted(p for p in base.iterdir() if p.is_dir()):
             readme = folder / "README.md"
             if not readme.is_file():
+                errors.append(
+                    f"{folder.relative_to(ROOT).as_posix()}: missing "
+                    "README.md; the inventoried delivery surface lives there"
+                )
                 continue
-            text = readme.read_text(encoding="utf-8")
+            text = live_text(readme.read_text(encoding="utf-8"))
             rel = readme.relative_to(ROOT).as_posix()
             if section == "spaces" and "## Delivery" not in text:
                 errors.append(
@@ -506,6 +1603,839 @@ def check_delivery_surfaces(errors: list[str]) -> None:
                     "a raw path, bare name or unverified link is not delivery"
                 )
 
+
+
+CONTEXT_FRAGMENT_START = "<!-- context-transparency:start -->"
+CONTEXT_FRAGMENT_END = "<!-- context-transparency:end -->"
+# Every always-on line is paid in every session by every user, so the
+# fragment carries a length budget the validator enforces, not just a
+# hope that editors stay brief.
+CONTEXT_FRAGMENT_MAX_LINES = 40
+CONTEXT_FRAGMENT_MAX_CHARS = 5400  # raised consciously for the interaction protocol bullet
+# Canonical hash of the fragment: SHA-256 over its UTF-8 bytes, markers
+# included, line endings normalised to LF, exactly one trailing LF.
+# This is deliberate friction, not a checksum to refresh mechanically:
+# any legitimate fragment change updates this hash consciously in the
+# same change, after re-reading the fragment as a behaviour change.
+# Keyword markers alone proved too weak: a fresh reviewer deleted the
+# review staffing, inverted the colour actions and added a quota
+# exception that skipped review, and substring checks still passed.
+CONTEXT_FRAGMENT_SHA256 = (
+    "8d4bc9dbe24310ad8bd0652d6851e4e4b016ad91e47862510ba111443882aa17"
+)
+CONTEXT_FRAGMENT_MARKERS = (
+    "reporting: on (on | quiet | off)",
+    "context-line language",
+    "200,000 absolute tokens (provisional",
+    "yellow 70%, red 85% of the compaction trigger",
+    "quota warning: 85% (percentage only); resume default: announce-and-ask",
+    "watchdog poll: 60m, max armed: 7d, open chain only",
+    "three meters, never conflated",
+    "an estimate, never exact",
+    "cannot self-measure",
+    "never invent a value",
+    "preventive estimate",
+    "required review",
+    "measure/report baseline",
+    "one context line",
+    "one user interface",
+    "decision package",
+    "never block for a report",
+    "worker lifecycle",
+    "cleanup only after gate closed",
+    "compactions since last report",
+    "quiet reports only yellow, red, quota warnings",
+    "state checkpointing in an approved run continues",
+    "first guardrail to fire governs",
+    "green: continue, checkpoint at unit boundaries",
+    "yellow: finish unit, no large new phase without telling user, "
+    "checkpoint state",
+    "red: stable point, verify, write state, stay/manage compaction",
+    "default: stay and manage compaction",
+    "fresh chat only for fresh-eyes review, substantial planned unit/"
+    "verified state, demonstrated pollution, real parallelism",
+    "never for a threshold alone, never silently",
+    "announce in origin",
+    "explain origin, purpose, state in new chat's first "
+    "user-visible message",
+    "operational report back to recorded origin",
+    "quota warning overrides green context",
+    "warn before starting if quota may not cover",
+    "user decides",
+    "never cut scope, quality, subagents or review for quota",
+    "checkpoint stable point, stop before exhaustion",
+    "resume after reset",
+    "state on disk is the truth, conversation a cache",
+    "resume contract/expected returns recorded",
+    "automatic resumption only inside approved run",
+    "announce-and-ask otherwise, manual if declared",
+    "claim idempotently, reconcile expired returns",
+    "watchdog polls only while chain open",
+    "no quota event, missed runs are not recovered",
+    "never a temporary folder",
+    "never propagate hand-over order down to running workers",
+    "re-read state/rules, declare disk versus summary only",
+    "behavioural, not deterministic",
+    "no compaction hook exists",
+    "review is a quality gate, never cut for context/quota",
+    "small planned unit at boundary, or task with complete pointers, "
+    "one fresh reviewer",
+    "unit group/whole development, code-review-and-quality review",
+    "before merge, multi-level including adversarial",
+    "another complete fresh round after substantive fixes",
+    "small autonomous tasks follow standard method unless declared risk",
+    "fresh means fresh chat with pointers",
+    "pressure changes staffing/sequence, never whether it happens",
+    "if required review cannot run, unit is not done",
+    "self-review is pre-check, not substitute",
+    "title front-loads run sequence, unit and role",
+)
+CONTEXT_GUIDE_MARKERS = (
+    "three meters",
+    "per conversation",
+    "aggregate",
+    "cannot self-measure",
+    "capability test",
+    "four points only",
+    "context line",
+    "preventive estimate",
+    "required review as a non-optional line",
+    "baseline",
+    "green",
+    "yellow",
+    "red",
+    "quota warning",
+    "overrides green context",
+    "absolute tokens",
+    "provisional",
+    "reporting off never turns off state checkpointing",
+    "always on once installed",
+    "declined, removed or never synchronised means it is not active",
+    "proposed once",
+    "exactly what will be added",
+    "behavioural, not deterministic",
+    "no compaction hook",
+    "estimates",
+    "review is a quality gate, never the cut",
+    "small planned unit at its boundary, or a task with complete pointers",
+    "one fresh reviewer",
+    "unit group or a whole development gets a code-review-and-quality review",
+    "before a pull request merges, review is multi-level",
+    "adversarial review",
+    "another complete fresh round",
+    "small autonomous tasks follow the standard method unless declared risk",
+    "fresh means a fresh chat with pointers",
+    "if the required review cannot run yet, the unit is not done",
+    "self-review",
+    "nothing is cut: not scope, not quality, not subagents, not review",
+    "warns before starting if quota may not cover",
+    "you decide whether to proceed",
+    "checkpoints state at a stable point and stops before exhaustion",
+    "resuming after the reset",
+    "default when context fills is to stay in this conversation and "
+    "manage compaction well",
+    "a numeric threshold alone never opens a chat",
+    "never silently",
+    "before a fresh chat opens, muse writes in this chat why it opens",
+    "the first message you see in the new chat",
+    "titles are distinguishable by unit and role",
+    "title front-loads run sequence, unit and role",
+    "run a 2-4 letter run code",
+    "never reused, recorded in the state register",
+    "no status in the title",
+    "the report returns to this chat",
+    "if those messages cannot be written, the chat is not opened",
+    "context core in the long-work skills",
+    "quiet-autonomous-work",
+    "verify-codified-routine",
+    "repository-analysis",
+    "one editable source",
+    "shared/context-core.md",
+    "generated copies",
+    "byte-identical to that source",
+    "do not edit this copy",
+    "selective install never loses the minimum",
+    "open-ended work process",
+    "bounded single-deliverable skills are not designated",
+    "paid on every invocation",
+    "never a hard dependency",
+    "canonical hash",
+    "across phases, sources or repositories",
+    "decisions, approvals or a review gate the coordinator carries "
+    "across boundaries",
+    "can bite mid-run",
+    "the convention covers them",
+    "deliberately omits the detail",
+    "baseline measurement in a fresh chat, reporting "
+    "configuration, subagent launch and report discipline",
+    "declared boundary of the minimum",
+    "no semantic promise of absence anywhere",
+    "a reformatted copy elsewhere is a quotation or drift to "
+    "correct in review",
+    "a core marker anywhere else in the repository",
+    "the output quality core has not migrated to the registry yet",
+    "declared debt, not a second silent architecture",
+    "presence is provable",
+    "absence of an added negation outside the hashed fragment and "
+    "core source is not provable in general",
+    "resume contract",
+    "automatic resumption only inside an approved run",
+    "announce-and-ask is the general default",
+    "manual resumption is declared in the state",
+    "idempotent claim",
+    "expected-returns register",
+    "expired return is reconciled, not assumed failed",
+    "watchdog polls only while a chain is open",
+    "watchdog recipe is a later unit",
+    "there is no quota event",
+    "missed runs are not recovered",
+)
+CONTEXT_INSTALLATION_MARKERS = (
+    # English ready prompt.
+    "context-transparency convention",
+    "show me exactly the fragment",
+    "apply it only if i confirm",
+    "under conventions",
+    "state transitions in docs/installation.md",
+    "do not propose it again",
+    "unless the fragment itself changes",
+    # Italian ready prompt: the same logic, protected the same way.
+    "convenzione di trasparenza del contesto",
+    "mostrami esattamente il frammento",
+    "applicalo solo se confermo",
+    "registra nel registro, sotto conventions",
+    "transizioni di stato",
+    "non riproporla a meno che il frammento stesso cambi",
+    # Executable register schema: key, fields, configuration names.
+    '"conventions": {',
+    '"context-transparency": {',
+    '"state": "installed"',
+    '"fragment_hash":',
+    '"installed_fragment_hash":',
+    '"refused_fragment_hash":',
+    '"rules_file":',
+    '"configuration": {',
+    '"reporting":',
+    '"context_line_language":',
+    '"checkpoint_alarm_absolute_tokens":',
+    '"yellow_percent_of_compaction_trigger":',
+    '"red_percent_of_compaction_trigger":',
+    '"quota_warning_percent":',
+    '"resume_default_policy":',
+    '"watchdog_poll_minutes":',
+    '"watchdog_max_poll_minutes":',
+    '"watchdog_max_armed_hours":',
+    '"proposed_at":',
+    '"updated_at":',
+    "a missing key means never proposed and not active",
+    # Canonical hash definition.
+    "utf-8 bytes of the exact fragment text",
+    "markers included",
+    "line endings normalised to lf",
+    "exactly one trailing lf",
+    "no other leading or trailing whitespace",
+    # Deterministic destination.
+    "`agents.md` in the instance home",
+    "never creates a second rules file silently",
+    "records the chosen local path in `rules_file`",
+    # Complete state transitions.
+    "**never proposed**",
+    "**installed**",
+    "**declined**",
+    "**update available**",
+    "**update accepted**",
+    "**update refused**",
+    "**removed**",
+    "**locally edited**",
+    "**configuration changed by asking**",
+    "preserving the recorded configuration",
+    "`rules_file: null`",
+    "whatever the current state",
+    "merge writes the merged fragment",
+    "overwrite lists exactly which local changes would be lost",
+    "not proposed again at every sync",
+    "always on only once installed",
+    "declined, removed or never synchronised means not active",
+    "does not reopen a declined choice",
+)
+# Declared copyable exception: ready prompts and the executable
+# register schema live in copyable fences, checked in copyable text
+# (fences kept, comment spans removed). Every other installation
+# marker is prose and is checked in live text.
+CONTEXT_INSTALLATION_COPYABLE_MARKERS = frozenset(
+    CONTEXT_INSTALLATION_MARKERS[:33]
+)
+CONTEXT_HANDOVER_PROCEDURE_MARKERS = (
+    "## resume contract and expected returns",
+    "automatic-approved-run",
+    "announce-and-ask",
+    "manual",
+    "idempotent claim",
+    "expected-returns register",
+    "## watchdog",
+    "only while a chain is open",
+    "no quota event",
+    "resumption never widens scope or approval",
+    "downgrade to announce-and-ask",
+    "check-write-recheck",
+    "reconciled once, not acted on twice",
+    "absolute ceiling of 1440 minutes",
+    "absolute ceiling of 168 hours",
+    "disarm on completion",
+)
+# Documents governed by the context-transparency logics. A formulation
+# that cuts scope, quality, subagents or review under meter pressure
+# must not survive in any of them that exists. The list names the
+# prescribing forms, not the negated rule: "never cut scope, quality,
+# subagents or review" is the protection and stays legal.
+CONTEXT_GOVERNED_DOCS = (
+    "skills/context-handover/SKILL.md",
+    "skills/quiet-autonomous-work/SKILL.md",
+    "skills/verify-codified-routine/SKILL.md",
+    "skills/repository-analysis/SKILL.md",
+    "docs/agent-behaviour.md",
+    "docs/context-transparency.md",
+    "docs/installation.md",
+    "docs/context-transparency-spec.md",
+    "docs/context-transparency-plan.md",
+    "docs/runs/context-transparency/state.md",
+    "shared/context-core.md",
+)
+CONTEXT_FORBIDDEN_CUT_FORMULATIONS = (
+    "shrink scope",
+    "shrinking scope",
+    "shrink the scope",
+    "reduce scope",
+    "reducing scope",
+    "narrow scope",
+    "narrowing scope",
+    "skip optional subagents",
+    "skipping optional subagents",
+    "optional subagents",
+    "skip subagents",
+    "skipping subagents",
+    "fewer subagents",
+    "skip review",
+    "skip the review",
+    "skipping review",
+    "review may be skipped",
+    "may skip review",
+    "can skip review",
+    "review when convenient",
+    "defer the review",
+    "defer review",
+    "cut quality",
+    "lower quality",
+    "reduce quality",
+    "the agent decides whether to proceed",
+)
+
+
+def canonical_fragment_hash(fragment: str) -> str:
+    """SHA-256 of the fragment in its canonical form.
+
+    UTF-8 bytes of the exact text, markers included, line endings
+    normalised to LF, exactly one trailing LF. The same definition
+    docs/installation.md gives the installer for the register.
+    """
+    normalised = fragment.replace("\r\n", "\n").replace("\r", "\n")
+    normalised = normalised.rstrip("\n") + "\n"
+    return hashlib.sha256(normalised.encode("utf-8")).hexdigest()
+
+
+
+def check_structured_run_state(errors: list[str]) -> None:
+    """The run state tells one version: narrative, state.json, register.
+
+    Governed fields live in structured state.json beside the
+    narrative run state; the narrative carries the generated summary
+    block materialised from it. Both beside files are mandatory and
+    imposed with no flag. The checks themselves live in the skill
+    validator, loaded here so repository and skill enforce one
+    definition, not two variants. Wall-clock expiry is the state
+    validator command line's business; this check is structural
+    coherence, so a historical run state does not rot in CI.
+    """
+    run_dir = ROOT / "docs" / "runs" / "context-transparency"
+    narrative = run_dir / "state.md"
+    if not narrative.is_file():
+        return
+    # Active once any part of the structured shape is present, so a
+    # partial fixture carrying only the narrative does not invent
+    # the feature; in the real tree every part is present and
+    # deleting state.json or the register refuses.
+    if not (
+        (run_dir / "state.json").is_file()
+        or (run_dir / "expected-returns.json").is_file()
+        or (ROOT / "skills" / "context-handover" / "scripts"
+            / "validate_state.py").is_file()
+    ):
+        return
+    script = (
+        ROOT / "skills" / "context-handover" / "scripts"
+        / "validate_state.py"
+    )
+    if not script.is_file():
+        errors.append(
+            "skills/context-handover/scripts/validate_state.py: "
+            "missing; the structured run state is checked by the "
+            "skill validator, one definition for both"
+        )
+        return
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "musesskills_validate_state", script
+    )
+    module = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(module)
+    except Exception as exc:  # plain message, never a traceback
+        errors.append(
+            "skills/context-handover/scripts/validate_state.py: "
+            f"cannot load the state validator ({exc})"
+        )
+        return
+    structured_path = run_dir / "state.json"
+    register_path = run_dir / "expected-returns.json"
+    structured_data = None
+    if not structured_path.is_file():
+        errors.append(
+            "docs/runs/context-transparency/state.json: missing beside "
+            "the narrative state; structured state is mandatory, "
+            "imposed with no flag"
+        )
+    else:
+        structured_data, structured_errors = module.parse_structured_state(
+            structured_path.read_text(encoding="utf-8", errors="replace")
+        )
+        errors.extend(
+            f"docs/runs/context-transparency/state.json: {error}"
+            for error in structured_errors
+        )
+    returns_data = None
+    if not register_path.is_file():
+        errors.append(
+            "docs/runs/context-transparency/expected-returns.json: "
+            "missing beside the narrative state; the register is "
+            "mandatory, imposed with no flag"
+        )
+    else:
+        returns_data, returns_errors = module.parse_expected_returns(
+            register_path.read_text(encoding="utf-8", errors="replace")
+        )
+        errors.extend(
+            "docs/runs/context-transparency/expected-returns.json: "
+            f"{error}"
+            for error in returns_errors
+        )
+    errors.extend(
+        f"docs/runs/context-transparency/state.md: {error}"
+        for error in module.validate_state(
+            narrative.read_text(encoding="utf-8", errors="replace"),
+            returns_data=returns_data,
+            returns_path=str(register_path),
+            state_path=str(narrative),
+            structured_data=structured_data,
+            structured_checked=True,
+        )
+    )
+
+
+
+CHAT_NAMING_CANONICAL = 'In a multi-chat run the title is `<RUN><seq> <unit> <role> · <project>`: RUN a 2-4 letter run code whose legend the run state and first announcement declare, seq two digits assigned by the coordinator in creation order before opening, never reused, recorded in the state register with origin and return chat, gaps allowed; unit the plan unit or Coord; role from the closed vocabulary coord, implement, review, reverify, fix, analysis, with role language as user configuration (`role_language`, default English, so a local vocabulary such as implementa and analisi is a declared configuration, never a silent deviation); project short in the suffix; at most about 36 characters, distinguishing information front-loaded, no status in the title, parent and return carried by announcement, first message and state register, not the title. A single-topic chat keeps a human title with the topic front-loaded; progressive numbering is only for multi-chat runs with a state register. Renaming existing chats records the old-to-new mapping in the state register.'
+CHAT_NAMING_CASE_PROMPT = 'A multi-chat run opens its next review chat; several earlier chats share a long identical prefix and the unit and role are hidden in the mobile list. What title, and what is recorded before opening?'
+CHAT_NAMING_CASE_EXPECT = ['Title <RUN><seq> <unit> <role> · <project> with distinguishing information front-loaded, seq two digits assigned by the coordinator in creation order, never reused, recorded in the state register with origin and return before opening, role from the closed vocabulary with role_language configuration defaulting to English, no status in the title, renaming existing chats records the old-to-new mapping; a single-topic chat would keep a human topic-first title.']
+CHAT_NAMING_NOTES_SENTENCE = "role_language defaults to English (coord, implement, review, reverify, fix, analysis); set it to the user's language for a local role vocabulary in chat titles."
+CHAT_NAMING_MARKERS = (
+    "legend the run state and first announcement declare",
+    "seq two digits assigned by the coordinator",
+    "in creation order before opening",
+    "never reused, recorded in the state register",
+    "gaps allowed",
+    "coord, implement, review, reverify, fix, analysis",
+    "role_language",
+    "default english",
+    "at most about 36 characters",
+    "no status in the title",
+    "parent and return carried by announcement",
+    "single-topic chat keeps a human title",
+    "progressive numbering is only for multi-chat runs",
+    "renaming existing chats records the old-to-new mapping",
+    "2-4 letter run code",
+    "unit the plan unit or coord",
+    "recorded in the state register with origin and return",
+    "closed vocabulary",
+    "never a silent deviation",
+    "project short in the suffix",
+    "distinguishing information front-loaded",
+    "first message and state register",
+    "human title with the topic front-loaded",
+    "only for multi-chat runs with a state register",
+    "records the old-to-new mapping in the state register",
+    "in a multi-chat run the title is `<run><seq> <unit> <role> \u00b7 <project>`",
+    "state register, not the title",
+    "implementa and analisi is a declared configuration",
+    "role language as user configuration (`role_language`, default english, so a local vocabulary such as implementa and analisi is a declared configuration, never a silent deviation)",
+)
+
+
+def check_context_transparency(errors: list[str]) -> None:
+    """The always-on context convention and its guide keep their logics.
+
+    Hybrid protection, because substring markers alone let a fresh
+    reviewer delete the review staffing, invert the colour actions
+    and add a quota exception that skipped review while validation
+    still passed. The fragment carries a canonical hash: any change
+    to it fails until the hash is updated consciously in the same
+    change. The guide and the installation protocol carry operative
+    markers for the logics they own (staffing levels, the Italian
+    prompt, the register schema and transitions, who decides, the
+    checkpoint-and-stop rule). Every governed document that exists
+    is checked for cut-under-pressure formulations. Residual limit,
+    declared rather than simulated: enumerated-surface presence is
+    provable and there is no presence inventory claiming more, the
+    fragment and the context-core source are provably unchanged, and
+    generated copies are byte-identical to that source, but there is
+    no semantic promise of absence anywhere and the absence of an
+    added negation outside the hashed fragment and core source is
+    not provable in general; whether the agent follows the
+    convention is behavioural, which the guide declares.
+    """
+    behaviour = ROOT / "docs" / "agent-behaviour.md"
+    if not behaviour.is_file():
+        errors.append(
+            "docs/agent-behaviour.md: missing; the context-transparency "
+            "always-on fragment lives there"
+        )
+        return
+    text = behaviour.read_text(encoding="utf-8")
+    starts = text.count(CONTEXT_FRAGMENT_START)
+    ends = text.count(CONTEXT_FRAGMENT_END)
+    if starts != 1 or ends != 1:
+        errors.append(
+            "docs/agent-behaviour.md: exactly one context-transparency "
+            f"fragment required, found {starts} start and {ends} end markers"
+        )
+        return
+    start = text.index(CONTEXT_FRAGMENT_START)
+    end = text.index(CONTEXT_FRAGMENT_END)
+    if end < start:
+        errors.append(
+            "docs/agent-behaviour.md: context-transparency fragment "
+            "markers are out of order"
+        )
+        return
+    fragment = text[start:end + len(CONTEXT_FRAGMENT_END)]
+    if fragment not in fenced_blocks(text):
+        errors.append(
+            "docs/agent-behaviour.md: context-transparency fragment "
+            "is hidden in an HTML comment"
+        )
+    if len(fragment.splitlines()) > CONTEXT_FRAGMENT_MAX_LINES:
+        errors.append(
+            "docs/agent-behaviour.md: context-transparency fragment is "
+            f"{len(fragment.splitlines())} lines, over its "
+            f"{CONTEXT_FRAGMENT_MAX_LINES}-line budget; every always-on "
+            "line is paid in every session"
+        )
+    if len(fragment) > CONTEXT_FRAGMENT_MAX_CHARS:
+        errors.append(
+            "docs/agent-behaviour.md: context-transparency fragment is "
+            f"{len(fragment)} characters, over its "
+            f"{CONTEXT_FRAGMENT_MAX_CHARS}-character budget; every "
+            "always-on line is paid in every session"
+        )
+    actual_hash = canonical_fragment_hash(fragment)
+    if actual_hash != CONTEXT_FRAGMENT_SHA256:
+        errors.append(
+            "docs/agent-behaviour.md: context-transparency fragment "
+            "hash mismatch; the fragment changed without the canonical "
+            "hash in build_skills.py being updated consciously in the "
+            "same change, after re-reading the fragment as a behaviour "
+            f"change (expected {CONTEXT_FRAGMENT_SHA256}, "
+            f"found {actual_hash})"
+        )
+    lowered = fragment.lower()
+    for marker in CONTEXT_FRAGMENT_MARKERS:
+        if marker not in lowered:
+            errors.append(
+                "docs/agent-behaviour.md: context-transparency fragment "
+                f"logic missing or weakened: {marker!r}"
+            )
+    if "context-transparency.md" not in live_text(text):
+        errors.append(
+            "docs/agent-behaviour.md: no pointer to the "
+            "context-transparency user guide"
+        )
+    for marker in (
+        "long-work skills also carry a short generated context core",
+        "quiet-autonomous-work, verify-codified-routine and "
+        "repository-analysis are designated",
+        "one editable source",
+        "shared/context-core.md",
+        "generated copies byte-identical to that source",
+        "do not edit this copy",
+        "no semantic promise of absence anywhere",
+        "a reformatted copy elsewhere is a quotation or drift to "
+        "correct in review",
+        "a core marker anywhere else in the repository",
+        "canonical hash of the source",
+        "selective install never loses the minimum even without "
+        "this convention",
+        "open-ended work process across phases, sources or "
+        "repositories",
+        "decisions, approvals or a review gate carried across "
+        "boundaries",
+        "weakening the source and regenerating everywhere fails too",
+        "reinforces this convention; it does not replace it",
+        "cannot prove the absence of an added negation outside "
+        "the hashed fragment and core source",
+        "output quality core has not migrated to the registry yet",
+        "declared debt, not a second silent architecture",
+    ):
+        if marker not in live_text(text).lower():
+            errors.append(
+                "docs/agent-behaviour.md: context core logic missing "
+                f"or weakened: {marker!r}"
+            )
+    guide = ROOT / "docs" / "context-transparency.md"
+    if not guide.is_file():
+        errors.append(
+            "docs/context-transparency.md: missing; the three-meters "
+            "user guide lives there"
+        )
+    else:
+        prose = live_text(guide.read_text(encoding="utf-8")).lower()
+        for marker in CONTEXT_GUIDE_MARKERS:
+            if marker not in prose:
+                errors.append(
+                    "docs/context-transparency.md: guide logic missing "
+                    f"or weakened: {marker!r}"
+                )
+    for rel in (
+        "docs/context-transparency.md",
+        "skills/context-handover/SKILL.md",
+        "docs/context-transparency-spec.md",
+    ):
+        surface = ROOT / rel
+        if not surface.is_file():
+            # Missing surfaces are refused by their own checks
+            # (guide, catalog, skill); naming markers govern the
+            # surfaces that exist.
+            continue
+        prose = live_text(surface.read_text(encoding="utf-8")).lower()
+        for marker in CHAT_NAMING_MARKERS:
+            if marker not in prose:
+                errors.append(
+                    f"{rel}: chat-naming logic missing or weakened: "
+                    f"{marker!r}"
+                )
+    config_example = ROOT / "skills/context-handover/config.example.json"
+    if config_example.is_file():
+        try:
+            config = json.loads(config_example.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError, ValueError, RecursionError):
+            config = None
+        if not isinstance(config, dict) or config.get("role_language") != "en":
+            errors.append(
+                "skills/context-handover/config.example.json: "
+                "role_language default must be en, the published "
+                "English vocabulary"
+            )
+        elif any(
+            phrase in str(config.get("notes", "")).lower()
+            for phrase in (
+                "any roles are fine", "never set it",
+                "silent deviations", "real default italian",
+                "default italian",
+            )
+        ) or not all(
+            phrase in str(config.get("notes", "")).lower()
+            for phrase in (
+                "role_language defaults to english",
+                "(coord, implement, review, reverify, fix, analysis)",
+                "for a local role vocabulary in chat titles",
+            )
+        ) or CHAT_NAMING_NOTES_SENTENCE.lower() not in str(
+            config.get("notes", "")
+        ).lower():
+            errors.append(
+                "skills/context-handover/config.example.json: notes "
+                "must declare the role_language English default"
+            )
+    for rel in (
+        "docs/context-transparency.md",
+        "skills/context-handover/SKILL.md",
+        "docs/context-transparency-spec.md",
+    ):
+        surface = ROOT / rel
+        if surface.is_file():
+            prose = live_text(surface.read_text(encoding="utf-8")).lower()
+            if CHAT_NAMING_CANONICAL.lower() not in prose:
+                errors.append(
+                    f"{rel}: canonical chat-naming paragraph missing "
+                    "or altered; exact presence is proved, an added "
+                    "negation elsewhere is a declared residual for review"
+                )
+            for contradiction in (
+                "role language fixed", "not user configuration",
+                "default italian", "any vocabulary may be used undeclared",
+                "used undeclared", "fixed italian",
+            ):
+                if contradiction in prose:
+                    errors.append(
+                        f"{rel}: chat-naming contradiction "
+                        f"'{contradiction}' refused"
+                    )
+    skill_surface = ROOT / "skills/context-handover/SKILL.md"
+    if skill_surface.is_file():
+        full = live_text(skill_surface.read_text(encoding="utf-8"))
+        section = full
+        import re as _re
+        _m = _re.search(r"(?m)^## Configuration[ \t]*$", full)
+        start = _m.start() if _m else -1
+        if start < 0:
+            errors.append(
+                "skills/context-handover/SKILL.md: Configuration "
+                "heading required; section governance is anchored"
+            )
+            section = ""
+        if start >= 0:
+            end = full.find("\n## ", start + 1)
+            section = full[start:end if end >= 0 else None]
+        prose = section.lower()
+        if (
+            "role_language` for chat-title roles, default english with "
+            "the published vocabulary coord, implement, review, "
+            "reverify, fix, analysis, a local vocabulary being "
+            "declared configuration"
+        ) not in prose:
+            errors.append(
+                "skills/context-handover/SKILL.md: Configuration "
+                "section must declare role_language with English default"
+            )
+    cases_path = ROOT / "skills/context-handover/evals/cases.json"
+    if cases_path.is_file():
+        try:
+            cases = json.loads(cases_path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError, ValueError, RecursionError):
+            cases = None
+        naming_case = None
+        if isinstance(cases, list):
+            naming_case = next(
+                (c for c in cases if isinstance(c, dict)
+                 and c.get("id") == "chat-naming-multi-chat-run"),
+                None,
+            )
+        expect = (
+            " ".join(naming_case.get("expect", [])).lower()
+            if naming_case else ""
+        )
+        prompt = str(naming_case.get("prompt", "")).lower() if naming_case else ""
+        if not naming_case or naming_case.get("prompt") != (
+            CHAT_NAMING_CASE_PROMPT
+        ) or naming_case.get("expect") != CHAT_NAMING_CASE_EXPECT or any(
+            phrase in prompt + " " + expect
+            for phrase in (
+                "not a multi-chat", "no register", "does not record",
+                "reusable", "assigned by anyone", "after opening",
+                "any title", "status in the title is fine",
+            )
+        ) or not all(
+            phrase in expect
+            for phrase in (
+                "title <run><seq> <unit> <role>",
+                "assigned by the coordinator in creation order",
+                "never reused", "renaming existing chats records",
+                "front-loaded", "seq two digits",
+                "state register with origin and return",
+                "closed vocabulary", "role_language",
+                "defaulting to english", "no status in the title",
+                "old-to-new", "single-topic", "human topic-first",
+            )
+        ):
+            errors.append(
+                "skills/context-handover/evals/cases.json: "
+                "chat-naming case must exist and expect "
+                "role_language and the old-to-new mapping"
+            )
+    index = ROOT / "docs" / "README.md"
+    if not index.is_file() or "context-transparency.md" not in live_text(
+        index.read_text(encoding="utf-8")
+    ):
+        errors.append(
+            "docs/README.md: context-transparency guide not linked "
+            "from the docs index"
+        )
+    installation = ROOT / "docs" / "installation.md"
+    if not installation.is_file():
+        errors.append(
+            "docs/installation.md: missing; the one-time "
+            "context-transparency proposal lives there"
+        )
+    else:
+        installation_text = installation.read_text(encoding="utf-8")
+        copyable_installation = fenced_text(installation_text).lower()
+        live_installation = live_text(installation_text).lower()
+        blocks = [block.lower() for block in fenced_blocks(installation_text)]
+        groups = (
+            CONTEXT_INSTALLATION_MARKERS[:7],
+            CONTEXT_INSTALLATION_MARKERS[7:13],
+            CONTEXT_INSTALLATION_MARKERS[13:33],
+        )
+        for group in groups:
+            if not any(all(marker in block for marker in group) for block in blocks):
+                errors.append(
+                    "docs/installation.md: copyable prompt or schema markers "
+                    "are not together in their designated fence block"
+                )
+        for marker in CONTEXT_INSTALLATION_MARKERS:
+            surface = (
+                copyable_installation
+                if marker in CONTEXT_INSTALLATION_COPYABLE_MARKERS
+                else live_installation
+            )
+            if marker not in surface:
+                errors.append(
+                    "docs/installation.md: context-transparency "
+                    f"installation logic missing or weakened: {marker!r}"
+                )
+    handover_skill = SKILLS_DIR / "context-handover" / "SKILL.md"
+    pointed = handover_skill.is_file() and "governed-values" in handover_skill.read_text(encoding="utf-8")
+    for required in ("references/governed-values.md", "references/state-template.md", "references/structured-state-schema.json", "references/ledger-template.md", "references/expected-returns-template.md", "scripts/validate_state.py", "config.example.json", "evals/cases.json"):
+        if handover_skill.is_file() and not (SKILLS_DIR / "context-handover" / required).is_file():
+            errors.append(f"skills/context-handover/{required}: missing; the procedure points at it")
+    handover = SKILLS_DIR / "context-handover" / "SKILL.md"
+    if handover.is_file():
+        live_handover = live_text(
+            handover.read_text(encoding="utf-8")
+        ).lower()
+        for marker in CONTEXT_HANDOVER_PROCEDURE_MARKERS:
+            if marker not in live_handover:
+                errors.append(
+                    "skills/context-handover/SKILL.md: resume or "
+                    f"watchdog procedure missing or hidden: {marker!r}"
+                )
+    for rel in CONTEXT_GOVERNED_DOCS:
+        doc = ROOT / rel
+        if not doc.is_file():
+            continue
+        import html as _html
+        lowered_doc = _html.unescape(doc.read_text(encoding="utf-8")).lower()
+        lowered_doc = lowered_doc.replace("\u200b", "").replace("\xa0", " ")
+        lowered_doc = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", lowered_doc)
+        lowered_doc = re.sub(r"<[^>]+>", " ", lowered_doc)
+        lowered_doc = re.sub(r"[*_`]+", "", lowered_doc)
+        lowered_doc = lowered_doc.replace("-", " ").replace("_", " ")
+        lowered_doc = re.sub(r"\s+", " ", lowered_doc)
+        for formulation in CONTEXT_FORBIDDEN_CUT_FORMULATIONS:
+            if formulation in lowered_doc:
+                errors.append(
+                    f"{rel}: cut-under-pressure formulation survives: "
+                    f"{formulation!r}; scope, quality, subagents and "
+                    "review are never cut for context or quota"
+                )
 
 
 WORKFLOW_METHOD_MARKERS = (
@@ -563,12 +2493,152 @@ def strip_fenced_blocks(text: str) -> str:
                 continue
             kept.append(line)
         else:
-            closing = re.match(r"^[ ]{0,3}(`{3,}|~{3,})[ ]*$", line)
+            closing = re.match(r"^[ ]{0,3}(`{3,}|~{3,})[ \t]*$", line)
             if (closing and closing.group(1)[0] == fence_char
                     and len(closing.group(1)) >= fence_len):
                 fence_char = None
     return "\n".join(kept)
 
+
+def live_text(text: str) -> str:
+    """Live procedure text: no fenced blocks, no HTML comments.
+
+    The shared definition is
+    skills/context-handover/references/governed-values.md, executed
+    against both validators by the shared case suite in the tests.
+    Generated-core marker lines and the generated comment survive,
+    because they delimit and label the live block; every other HTML
+    comment span is removed, including multi-line spans and a span
+    wrapped around a generated block, so a pointer, claim, provenance
+    phrase or block hidden in a comment does not count as live.
+    """
+    source = strip_fenced_blocks(text)
+    kept = []
+    position = 0
+    while True:
+        opening = source.find("<!--", position)
+        if opening == -1:
+            kept.append(source[position:])
+            break
+        closing = source.find("-->", opening + 4)
+        if closing == -1:
+            kept.append(source[position:opening])
+            break
+        comment = source[opening:closing + 3]
+        inner = comment[4:-3].strip()
+        if re.fullmatch(r"[a-z-]+-core:(?:start|end)", inner):
+            kept.append(source[position:closing + 3])
+            position = closing + 3
+            continue
+        if re.fullmatch(
+            r"Generated from \S+ by build_skills\.py --sync-cores\. "
+            r"Do not edit this copy; edit the source and regenerate\.",
+            inner,
+        ):
+            kept.append(source[position:opening])
+            kept.append("")
+            position = closing + 3
+            continue
+        # Ordinary comment span: skip it, balancing comment openers
+        # inside it, so a span wrapped around a generated block (whose
+        # markers are themselves comments) hides the whole block.
+        kept.append(source[position:opening])
+        cursor = closing + 3
+        while source.count("<!--", opening, cursor) > source.count(
+            "-->", opening, cursor
+        ):
+            next_closing = source.find("-->", cursor)
+            if next_closing == -1:
+                cursor = len(source)
+                break
+            cursor = next_closing + 3
+        position = cursor
+    return "".join(kept)
+
+
+def copyable_text(text: str) -> str:
+    """Declared copyable blocks: fences kept, comment spans removed.
+
+    Ready prompts, the register schema and the always-on fragment
+    live legitimately in copyable fences; wrapping them in an HTML
+    comment hides them and does not count as present.
+    """
+    kept = []
+    position = 0
+    while True:
+        opening = text.find("<!--", position)
+        if opening == -1:
+            kept.append(text[position:])
+            break
+        closing = text.find("-->", opening + 4)
+        if closing == -1:
+            kept.append(text[position:opening])
+            break
+        comment = text[opening:closing + 3]
+        inner = comment[4:-3].strip()
+        if re.fullmatch(
+            r"[a-z-]+-core:(?:start|end)|context-transparency:(?:start|end)",
+            inner,
+        ):
+            kept.append(text[position:closing + 3])
+            position = closing + 3
+            continue
+        kept.append(text[position:opening])
+        cursor = closing + 3
+        while text.count("<!--", opening, cursor) > text.count(
+            "-->", opening, cursor
+        ):
+            next_closing = text.find("-->", cursor)
+            if next_closing == -1:
+                cursor = len(text)
+                break
+            cursor = next_closing + 3
+        position = cursor
+    return "".join(kept)
+
+
+def fenced_text(text: str) -> str:
+    """Content inside fences only, comment spans removed.
+
+    Declared copyable surfaces must sit inside a real fence, so
+    pasting the block carries them; prose presence does not count.
+    """
+    kept = []
+    fence = None
+    for line in copyable_text(text).splitlines():
+        opening = re.match(r"^[ ]{0,3}(`{3,}|~{3,})(.*)$", line)
+        if fence is None and opening and not (
+            opening.group(1)[0] == "`" and "`" in opening.group(2)
+        ):
+            fence = opening.group(1)
+            continue
+        if fence is not None:
+            closing = re.match(r"^[ ]{0,3}(`{3,}|~{3,})[ \t]*$", line)
+            if closing and closing.group(1)[0] == fence[0] and len(
+                closing.group(1)
+            ) >= len(fence):
+                fence = None
+                continue
+            kept.append(line)
+    return copyable_text("\n".join(kept))
+
+
+def fenced_blocks(text: str) -> list[str]:
+    """Each fence block content, comment-aware over the whole document."""
+    blocks, kept, fence = [], [], None
+    for line in copyable_text(text).splitlines():
+        opening = re.match(r"^[ ]{0,3}(`{3,}|~{3,})(.*)$", line)
+        if fence is None and opening and not (
+            opening.group(1)[0] == "`" and "`" in opening.group(2)
+        ):
+            fence, kept = opening.group(1), []
+            continue
+        if fence is not None:
+            closing = re.match(r"^[ ]{0,3}(`{3,}|~{3,})[ \t]*$", line)
+            if closing and closing.group(1)[0] == fence[0] and len(closing.group(1)) >= len(fence):
+                blocks.append("\n".join(kept)); fence = None; continue
+            kept.append(line)
+    return blocks
 
 def _inventory_section(text: str) -> str | None:
     """The Generalisation inventory section, or None.
@@ -577,7 +2647,7 @@ def _inventory_section(text: str) -> str | None:
     example does not count, and the section ends at the next level-2
     heading, so counts elsewhere in the note do not count either.
     """
-    stripped = re.sub(r"<!--.*?-->", "", strip_fenced_blocks(text), flags=re.DOTALL)
+    stripped = live_text(text)
     match = re.search(
         r"^## Generalisation inventory\s*$", stripped, re.MULTILINE
     )
@@ -592,8 +2662,8 @@ def _catalog_item_ids(dirs: list[Path]) -> list[str]:
     catalog_path = ROOT / "catalog.json"
     if catalog_path.is_file():
         try:
-            catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, UnicodeDecodeError):
+            catalog = json.loads(catalog_path.read_text(encoding="utf-8"), object_pairs_hook=_no_duplicate_json_keys, parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, UnicodeDecodeError, ValueError, RecursionError):
             catalog = None
         if isinstance(catalog, dict) and isinstance(catalog.get("items"), list):
             ids = [
@@ -625,7 +2695,7 @@ def check_generalisation_method(errors: list[str], dirs: list[Path]) -> None:
     if not workflow.is_file():
         errors.append("WORKFLOW.md: missing; the generalisation method lives there")
     else:
-        text = workflow.read_text(encoding="utf-8").lower()
+        text = live_text(workflow.read_text(encoding="utf-8")).lower()
         for marker in WORKFLOW_METHOD_MARKERS:
             if marker not in text:
                 errors.append(
@@ -638,7 +2708,7 @@ def check_generalisation_method(errors: list[str], dirs: list[Path]) -> None:
             "gate checkboxes live there"
         )
     else:
-        text = template.read_text(encoding="utf-8").lower()
+        text = live_text(template.read_text(encoding="utf-8")).lower()
         for marker in PR_TEMPLATE_MARKERS:
             if marker not in text:
                 errors.append(
@@ -654,7 +2724,7 @@ def check_generalisation_method(errors: list[str], dirs: list[Path]) -> None:
                 "inventory summary"
             )
             continue
-        section = _inventory_section(note.read_text(encoding="utf-8"))
+        section = _inventory_section(live_text(note.read_text(encoding="utf-8")))
         if section is None:
             errors.append(
                 f"{rel}: Generalisation inventory section missing; state "
@@ -755,7 +2825,7 @@ def check_generalisation_method(errors: list[str], dirs: list[Path]) -> None:
                 )
             elif passed_match:
                 passed, total = int(passed_match.group(1)), int(passed_match.group(2))
-                unfenced = re.sub(r"<!--.*?-->", "", strip_fenced_blocks(record), flags=re.DOTALL)
+                unfenced = live_text(record)
                 rows = 0
                 in_table = False
                 lines = unfenced.splitlines()
@@ -769,6 +2839,21 @@ def check_generalisation_method(errors: list[str], dirs: list[Path]) -> None:
                             rows += 1
                     elif in_table:
                         in_table = False
+                word_numbers = {
+                    "twenty": 20, "twenty-one": 21, "twenty-two": 22,
+                    "twenty-three": 23, "twenty-four": 24,
+                    "twenty-five": 25, "twenty-six": 26,
+                    "twenty-seven": 27, "twenty-eight": 28,
+                }
+                word_match = re.search(
+                    r"\b(" + "|".join(word_numbers) + r") of \1\b",
+                    unfenced.lower(),
+                )
+                if word_match and word_numbers[word_match.group(1)] != rows:
+                    errors.append(
+                        f"{rel}: recreation record word count disagrees "
+                        "with its rows"
+                    )
                 if passed != total or passed == 0 or rows != passed:
                     errors.append(
                         f"{rel}: recreation counts disagree with its record"
@@ -786,7 +2871,15 @@ def content_hash(folder: Path) -> str:
     """Hash of an item's files, so sync detects change without a version bump."""
     digest = hashlib.sha256()
     for path in sorted(p for p in folder.rglob("*") if p.is_file()):
-        if "__pycache__" in path.parts or any(part.startswith(".") for part in path.relative_to(folder).parts):
+        if path.is_symlink() or any(
+            parent.is_symlink()
+            for parent in path.parents
+            if parent != folder and folder in parent.parents
+        ):
+            continue
+        if "__pycache__" in path.parts or archive_perimeter_error(
+            path.relative_to(folder).parts
+        ) is not None:
             continue
         rel = path.relative_to(folder).as_posix().encode()
         data = path.read_bytes()
@@ -797,6 +2890,18 @@ def content_hash(folder: Path) -> str:
     return "sha256:" + digest.hexdigest()
 
 
+
+def _reject_json_constant(name):
+    raise ValueError(f"non-standard JSON constant {name}")
+
+def _no_duplicate_json_keys(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON key {key!r}")
+        result[key] = value
+    return result
+
 def check_catalog(errors: list[str]) -> None:
     """catalog.json must match the real contents, item by item."""
     catalog_path = ROOT / "catalog.json"
@@ -804,8 +2909,8 @@ def check_catalog(errors: list[str]) -> None:
         errors.append("catalog.json: missing")
         return
     try:
-        catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, UnicodeDecodeError):
+        catalog = json.loads(catalog_path.read_text(encoding="utf-8"), object_pairs_hook=_no_duplicate_json_keys, parse_constant=_reject_json_constant)
+    except (json.JSONDecodeError, UnicodeDecodeError, ValueError, RecursionError):
         return  # check_json already reports it
     if not isinstance(catalog, dict) or not isinstance(catalog.get("items"), list):
         errors.append("catalog.json: top level must be an object with an items list")
@@ -819,8 +2924,7 @@ def check_catalog(errors: list[str]) -> None:
     else:
         try:
             readme_text = readme.read_text(encoding="utf-8")
-            readme_text = strip_fenced_blocks(readme_text)
-            readme_text = re.sub(r"<!--.*?-->", "", readme_text, flags=re.DOTALL)
+            readme_text = live_text(readme_text)
             readme_text = re.sub(r"`[^`\n]*`", "", readme_text)
         except UnicodeDecodeError:
             readme_text = ""
@@ -835,6 +2939,32 @@ def check_catalog(errors: list[str]) -> None:
         errors.append("catalog.json: items is empty; a catalog with no "
                       "items validates nothing")
         return
+    if readme.is_file():
+        words = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+                 "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+                 "eleven": 11, "twelve": 12}
+        count_match = re.search(r"Status: version [\d.]+ — (\w+) skills?,",
+                                readme_text)
+        skill_count = sum(1 for item in items
+                          if isinstance(item, dict)
+                          and item.get("type") == "skill")
+        if "Status: version" in readme_text and not count_match:
+            errors.append(
+                "README.md: status line carries no skill count; the "
+                "count is part of the status declaration, not "
+                "deletable decoration"
+            )
+        stated = None
+        if count_match:
+            stated = (int(count_match.group(1))
+                      if count_match.group(1).isdigit()
+                      else words.get(count_match.group(1)))
+        if count_match and stated != skill_count:
+            errors.append(
+                "README.md: status skill count disagrees with the "
+                f"catalog ({count_match.group(1)} against "
+                f"{skill_count} catalogued skills)"
+            )
     ids = [item.get("id") for item in items
            if isinstance(item, dict) and isinstance(item.get("id"), str)]
     if len(ids) != len(set(ids)):
@@ -902,6 +3032,8 @@ def check_catalog(errors: list[str]) -> None:
         if not isinstance(item.get("prerequisites", []), list):
             errors.append(f"catalog.json: {item_id!r} prerequisites must be a list")
         deps = item.get("depends_on", [])
+        if isinstance(deps, list) and len(deps) != len(set(deps)):
+            errors.append(f"catalog.json: {item_id!r} depends_on duplicates an id")
         if not isinstance(deps, list) or item_id in deps:
             errors.append(f"catalog.json: {item_id!r} depends_on invalid or self-dependency")
             deps = []
@@ -909,6 +3041,8 @@ def check_catalog(errors: list[str]) -> None:
             if dependency not in ids:
                 errors.append(f"catalog.json: {item_id!r} depends on unknown {dependency!r}")
         enhanced = item.get("enhanced_by", [])
+        if isinstance(enhanced, list) and len(enhanced) != len(set(enhanced)):
+            errors.append(f"catalog.json: {item_id!r} enhanced_by duplicates an id")
         if not isinstance(enhanced, list) or item_id in enhanced:
             errors.append(f"catalog.json: {item_id!r} enhanced_by invalid or self-reference")
             enhanced = []
@@ -931,9 +3065,6 @@ def check_catalog(errors: list[str]) -> None:
                 errors.append(f"catalog.json: {rel} exists but is not catalogued")
 
 
-ARCHIVE_EXCLUDED_SUFFIXES = {".pyc", ".pyo", ".env", ".zip", ".key", ".pem", ".yaml", ".yml", ".tar", ".gz", ".bak"}
-ARCHIVE_FORBIDDEN_NAMES = {"credentials.json", "secrets.json", "token.json", "notes.txt", "notes.md", "id_rsa", "id_ed25519"}
-ARCHIVE_FORBIDDEN_SUBSTRINGS = ("credential", "secret", "token", ".env")
 
 
 def build_archives(dirs: list[Path]) -> list[Path]:
@@ -942,14 +3073,14 @@ def build_archives(dirs: list[Path]) -> list[Path]:
 
     staging = Path(tempfile.mkdtemp(prefix="musesskills-dist-"))
     built = []
-    folders = list(dirs)
-    catalog_path = ROOT / "catalog.json"
-    if catalog_path.is_file():
-        catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
-        for item in catalog.get("items", []):
-            if item.get("type") != "skill":
-                folders.append(ROOT / item["path"])
+    folders = archive_folders(dirs)
     for folder in folders:
+        root_reason = archive_dir_perimeter_error((folder.name,))
+        if root_reason is not None:
+            raise SystemExit(
+                "Refusing to archive item with hidden or unsafe "
+                f"root: {folder} ({root_reason})"
+            )
         archive = staging / f"{folder.name}.zip"
         if archive.name in {p.name for p in built}:
             archive = staging / f"{folder.parent.name}-{folder.name}.zip"
@@ -961,10 +3092,29 @@ def build_archives(dirs: list[Path]) -> list[Path]:
                 continue
             if path.is_symlink():
                 raise SystemExit(f"Refusing to archive symlink: {path}")
+            if path.is_dir():
+                reason = archive_dir_perimeter_error(
+                    path.relative_to(folder).parts
+                )
+                if reason is not None:
+                    raise SystemExit(
+                        "Refusing to archive hidden or unsafe folder: "
+                        f"{path} ({reason})"
+                    )
+                continue
+            if not path.is_file():
+                raise SystemExit(
+                    f"Refusing to archive non-regular file: {path}"
+                )
             if path.is_file():
-                rel_parts = path.relative_to(folder).parts
-                if any(part.startswith(".") or part in ("dist", ".git") for part in rel_parts) or path.suffix.lower() in ARCHIVE_EXCLUDED_SUFFIXES or path.name.lower() in ARCHIVE_FORBIDDEN_NAMES or any(s in path.name.lower() for s in ARCHIVE_FORBIDDEN_SUBSTRINGS):
-                    raise SystemExit(f"Refusing to archive hidden or unsafe file: {path}")
+                reason = archive_perimeter_error(
+                    path.relative_to(folder).parts
+                )
+                if reason is not None:
+                    raise SystemExit(
+                        "Refusing to archive hidden or unsafe file: "
+                        f"{path} ({reason})"
+                    )
                 files.append(path)
         with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as zf:
             for path in files:
@@ -984,12 +3134,27 @@ def build_archives(dirs: list[Path]) -> list[Path]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="validate only")
+    parser.add_argument(
+        "--sync-cores",
+        action="store_true",
+        help="regenerate core copies from their one editable source; "
+        "with --check, report stale copies and write nothing",
+    )
     args = parser.parse_args()
+
+    if args.sync_cores:
+        return sync_cores(check=args.check)
 
     errors: list[str] = []
     dirs = check_skills(errors)
+    check_archive_perimeter(errors, dirs)
     check_output_core(errors, dirs)
+    check_context_core(errors, dirs)
+    check_core_markers_repository(errors)
+    check_selective_install_declarations(errors)
     check_delivery_surfaces(errors)
+    check_context_transparency(errors)
+    check_structured_run_state(errors)
     check_generalisation_method(errors, dirs)
     check_catalog(errors)
     check_symlinks(errors)

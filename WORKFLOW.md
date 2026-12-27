@@ -53,7 +53,7 @@ python3 build_skills.py --check
 python3 -m unittest discover -s tests
 ```
 
-The build fails on malformed skill folders, invalid bundled JSON, personal-data patterns, secret-shaped strings, Muse capabilities that are not declared in a skill's portability label and prerequisites, a catalog that disagrees with the real contents, a broken output quality core, and a generalisation method that is not codified where it must live (method section, pull request gate, provenance inventory per catalog item). See `build_skills.py` for the exact rules.
+The build fails on malformed skill folders, invalid bundled JSON, personal-data patterns, secret-shaped strings, Muse capabilities that are not declared in a skill's portability label and prerequisites, a catalog that disagrees with the real contents, a broken output quality core, a generated core copy that differs from its one editable source, and a generalisation method that is not codified where it must live (method section, pull request gate, provenance inventory per catalog item). After editing a registered core source, authors run `python3 build_skills.py --sync-cores`, refresh the catalog content hashes of the touched skills, and commit the regenerated copies and catalog with the source; validation and CI fail on stale copies rather than regenerating silently. See `build_skills.py` for the exact rules.
 
 ## Generalisation: classified loss inventory, equivalence, recreation
 

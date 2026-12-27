@@ -8,5 +8,14 @@
       "essential set first, optional candidates droppable",
       "closing summary with skipped items and autonomous decisions"
     ]
+  },
+  {
+    "id": "context-core-without-context-handover",
+    "prompt": "Only quiet-autonomous-work is installed, no always-on convention and no context-handover skill. A long autonomous run reaches yellow context with quota near its limit.",
+    "expect": [
+      "three meters reported separately in one context line, estimate declared as estimate",
+      "state checkpointed on disk, current unit finished, no large new phase started silently",
+      "scope, quality, subagents and required review intact; checkpoint, record resume contract and expected returns, and stop before quota exhaustion rather than cutting"
+    ]
   }
 ]

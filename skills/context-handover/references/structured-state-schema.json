@@ -1,0 +1,142 @@
+{
+  "additional_properties": false,
+  "beside_files": {
+    "expected-returns.json": "mandatory expected-returns register, imposed with no flag",
+    "state.json": "mandatory structured state, imposed with no flag"
+  },
+  "description": "Governed fields live in state.json beside the narrative state.md; the narrative carries why, decisions and chronicle, plus the generated summary block materialised from state.json. state.json and expected-returns.json beside the narrative state are mandatory, imposed by the validator with no flag; neither is optional. Exact fields and exact types: a boolean is not an integer, duplicate JSON keys and non-standard JSON constants refuse.",
+  "generated_summary_block": {
+    "markers": [
+      "<!-- structured-state:start -->",
+      "<!-- structured-state:end -->"
+    ],
+    "rule": "Exactly one block in the narrative state, byte-identical to the block generated from state.json by scripts/validate_state.py generated_summary_block; divergence refuses. Regenerate it from state.json, never edit it by hand."
+  },
+  "properties": {
+    "approvals_given": {
+      "items": {
+        "non_empty": true,
+        "type": "string"
+      },
+      "matches": "exactly the narrative Approvals governed list, same exhaustive set, labels separated by semicolons",
+      "type": "array",
+      "unique_items": true
+    },
+    "approvals_still_required": {
+      "items": {
+        "non_empty": true,
+        "type": "string"
+      },
+      "matches": "exactly the narrative Approvals governed list, same exhaustive set, labels separated by semicolons",
+      "type": "array",
+      "unique_items": true
+    },
+    "next_step": {
+      "matches": "narrative Next step, exactly",
+      "non_empty": true,
+      "type": "string"
+    },
+    "open_returns": {
+      "items": {
+        "identity": true,
+        "type": "string"
+      },
+      "matches": "narrative open-ids summary and register open entries, in register order",
+      "type": "array",
+      "unique_items": true
+    },
+    "resume": {
+      "additional_properties": false,
+      "matches": "narrative resume contract, field by field",
+      "properties": {
+        "approval_scope": {
+          "non_empty": true,
+          "type": "string"
+        },
+        "claim": {
+          "non_empty": true,
+          "type": "string"
+        },
+        "policy": {
+          "enum": [
+            "automatic-approved-run",
+            "announce-and-ask",
+            "manual"
+          ],
+          "type": "string"
+        },
+        "register": {
+          "const": "expected-returns.json",
+          "type": "string"
+        },
+        "trigger": {
+          "non_empty": true,
+          "type": "string"
+        },
+        "watchdog": {
+          "non_empty": true,
+          "type": "string"
+        }
+      },
+      "required": [
+        "policy",
+        "approval_scope",
+        "trigger",
+        "register",
+        "watchdog",
+        "claim"
+      ],
+      "type": "object"
+    },
+    "run": {
+      "enum": [
+        "open",
+        "closed"
+      ],
+      "matches": "narrative Run line",
+      "type": "string"
+    },
+    "run_id": {
+      "identity": true,
+      "matches": "narrative state title and register run_id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 1,
+      "type": "integer"
+    },
+    "units": {
+      "keys": {
+        "identity": true,
+        "type": "string"
+      },
+      "matches": "exactly the narrative unit rows, same exhaustive set of unit ids and states",
+      "min_properties": 1,
+      "type": "object",
+      "values": {
+        "enum": [
+          "not-started",
+          "in-progress",
+          "blocked",
+          "failed",
+          "done"
+        ],
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "run_id",
+    "run",
+    "units",
+    "approvals_given",
+    "approvals_still_required",
+    "resume",
+    "next_step",
+    "open_returns"
+  ],
+  "schema_version": 1,
+  "title": "Structured state beside the narrative state",
+  "type": "object"
+}

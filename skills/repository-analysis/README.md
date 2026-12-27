@@ -20,6 +20,8 @@ flowchart TD
 
 The scheduled `repository-watch` automation is only the trigger: cadence, baseline, silence when unchanged, delivery. This skill is the reusable core, on demand or scheduled. When you declare a canonical prompt file — one plain-text file in your private instance, the single source — every run reads it fresh, so editing it propagates everywhere. Without one, the skill's own text is the bundled core. Issue and pull-request comments inside the declared budget count as change signals. Decided boundaries can be archived by type and checked before proposing. Technical evaluation is delegated by default, with your explicit request for options always winning.
 
+Long work under this skill follows the generated context core copy it carries, byte-identical to the one editable source in the repository — three meters never conflated, measurement and one context line, state checkpointed on disk, resume contract and expected returns recorded, managed compaction by default, fresh chat only by decision test and visibility protocol, review never cut for context or quota; the full procedure lives in context-handover when installed, and the core is the minimum without it.
+
 Delivery is two layers by default under the shared output quality core, and under the full explain-clearly contract when installed: a chat layer understandable on its own and a document layer with file evidence, delivered as a native attachment. A configured single layer is honoured instead and carries concepts, differences, verdict and decisions standalone, with no document promised. An analysis that fails the quality gate, or whose promised document is unreachable, is not complete, and no baseline advances on it.
 
 ## Data levels

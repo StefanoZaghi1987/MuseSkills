@@ -14,6 +14,7 @@ flowchart TD
 
 Before starting, Muse inventories everything the work may need and asks you everything at once. Essential work runs first, in an order that leaves a usable result. Optional candidates that would need a new approval are dropped, not chased. The closing summary names what was skipped and every autonomous decision you might want to revisit.
 
+Long work under this skill follows the generated context core copy it carries, byte-identical to the one editable source in the repository — three meters never conflated, measurement and one context line, state checkpointed on disk, resume contract and expected returns recorded, managed compaction by default, fresh chat only by decision test and visibility protocol, review never cut for context or quota; the full procedure lives in context-handover when installed, and the core is the minimum without it.
 
 Output follows the shared output quality core: understandable on its own, concepts before technique, declared language, readable documents; the full contract lives in explain-clearly when installed.
 

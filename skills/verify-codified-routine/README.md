@@ -17,6 +17,7 @@ flowchart TD
 
 Your rules are the contract. The analysis covers the whole pipeline, not only the part you reported, because a silent failure in one source hides the next missing item. Nothing changes before you see the analysis and confirm the proposal. After the fix, the real output is regenerated and checked against your rules with concrete items.
 
+Long work under this skill follows the generated context core copy it carries, byte-identical to the one editable source in the repository — three meters never conflated, measurement and one context line, state checkpointed on disk, resume contract and expected returns recorded, managed compaction by default, fresh chat only by decision test and visibility protocol, review never cut for context or quota; the full procedure lives in context-handover when installed, and the core is the minimum without it.
 
 Output follows the shared output quality core: understandable on its own, concepts before technique, declared language, readable documents; the full contract lives in explain-clearly when installed.
 
@@ -32,7 +33,7 @@ This skill needs no personal data at any level.
 
 ## Portability
 
-Portability: **portable**. A plain-text method for any assistant that can read the system it audits. No connectors or scheduled jobs are required by the method itself.
+Portability: **portable core**. The audit method is plain text for any assistant that can read the system it audits, and no connectors or scheduled jobs are required by the method itself; the context core it carries describes Muse meters and chat mechanics, which another assistant applies to its own meters and conversation model, declaring what it cannot read.
 
 ## Example
 

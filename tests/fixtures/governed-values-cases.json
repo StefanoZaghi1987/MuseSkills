@@ -1,0 +1,21 @@
+{
+  "live_text": [
+    {"name": "plain live line", "input": "live line\n", "live_contains": ["live line"], "live_excludes": []},
+    {"name": "multiline comment hidden", "input": "before\n<!--\nhidden pointer\n-->\nafter\n", "live_contains": ["before", "after"], "live_excludes": ["hidden pointer"]},
+    {"name": "tilde fence hidden", "input": "~~~\nquoted scope\n~~~\nlive\n", "live_contains": ["live"], "live_excludes": ["quoted scope"]},
+    {"name": "long fence quotes short fence", "input": "````\n~~~\nquoted scope\n~~~\n````\nlive\n", "live_contains": ["live"], "live_excludes": ["quoted scope"]},
+    {"name": "indented code hidden", "input": "    indented example\nlive\n", "live_contains": ["live"], "live_excludes": ["indented example"]},
+    {"name": "comment wrapped around comment material", "input": "<!--\n<!-- inner -->\nhidden block\n-->\nlive\n", "live_contains": ["live"], "live_excludes": ["hidden block"]}
+  ],
+  "placeholder_values": [
+    {"value": "TODO", "placeholder": true},
+    {"value": "fill TODO later", "placeholder": true},
+    {"value": "<origin>", "placeholder": true},
+    {"value": "<who decides?>", "placeholder": true},
+    {"value": "none yet", "placeholder": true},
+    {"value": "", "placeholder": true},
+    {"value": "review-verdict-u2", "placeholder": false},
+    {"value": "below < 70% of trigger", "placeholder": false},
+    {"value": "recorded evidence text", "placeholder": false}
+  ]
+}
