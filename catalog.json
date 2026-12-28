@@ -1,6 +1,6 @@
 {
   "name": "MuseSkills",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "items": [
     {
       "id": "explain-clearly",
@@ -36,7 +36,7 @@
       "id": "verify-codified-routine",
       "type": "skill",
       "path": "skills/verify-codified-routine",
-      "version": "1.7.0",
+      "version": "1.8.0",
       "portability": "portable core",
       "depends_on": [],
       "enhanced_by": [
@@ -62,13 +62,13 @@
         }
       ],
       "prerequisites": [],
-      "content_hash": "sha256:a3d1006e534eacfa6babea71275b6616cfc54684818b81daa25ac548a4db1e4b"
+      "content_hash": "sha256:04bacd4fa35ce8799a20bdb739be3fb10bb836f2ed9fd304b2865b230918e3c0"
     },
     {
       "id": "quiet-autonomous-work",
       "type": "skill",
       "path": "skills/quiet-autonomous-work",
-      "version": "1.7.0",
+      "version": "1.8.0",
       "portability": "portable core",
       "depends_on": [],
       "enhanced_by": [
@@ -76,7 +76,7 @@
         "context-handover"
       ],
       "prerequisites": [],
-      "content_hash": "sha256:3074b37321efc5f3ec8907fbb4ef7fd8ae39b7d0f8b0498aabf6ca2d19b90f86",
+      "content_hash": "sha256:d6fd0f00c53a423cd4a45da883f00584b412006972e7990bbc2360a34edb7414",
       "external_enhancers": [
         {
           "id": "wait-what",
@@ -321,7 +321,7 @@
       "id": "repository-analysis",
       "type": "skill",
       "path": "skills/repository-analysis",
-      "version": "1.7.0",
+      "version": "1.8.0",
       "portability": "portable core",
       "depends_on": [],
       "enhanced_by": [
@@ -350,13 +350,13 @@
         "read access to configured repositories",
         "private instance storage for optional canonical prompt and boundary archive"
       ],
-      "content_hash": "sha256:a6dc8f526907a5464d87980b6f2d334c35bb223839c48873ff66e0939589d4cf"
+      "content_hash": "sha256:e7bc1b2d8824992ea30c4d9e03a41c8bb88effd6f856138748b23c6ff8c25939"
     },
     {
       "id": "context-handover",
       "type": "skill",
       "path": "skills/context-handover",
-      "version": "1.7.0",
+      "version": "1.8.0",
       "portability": "Muse only / portable core",
       "depends_on": [],
       "enhanced_by": [
@@ -367,7 +367,7 @@
         "durable workspace location for state, ledger and expected-returns register",
         "Python 3 for the optional state validator"
       ],
-      "content_hash": "sha256:fd927465cf2c73802db6cbb0180a02d3427fa620264d750ccae71da2df773b56",
+      "content_hash": "sha256:dc6fd9663542f2e34a8c7b6fbce51608a3648e1a526df86f97eaa5bc318d2fc1",
       "external_enhancers": [
         {
           "id": "wait-what",
