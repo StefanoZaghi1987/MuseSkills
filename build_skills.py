@@ -869,7 +869,7 @@ CONTEXT_CORE_SPEC = CoreSpec(
     # weakening applied to the source and regenerated everywhere would
     # otherwise pass.
     sha256=(
-        "860a4d552f86f4bdaf03ec45153ec97e795f3d96c21ee02447b47d7d41155e7e"
+        "f69a0717a40384779082154cf4e046c4c3d691233a50bee5813f670a2c906c48"
     ),
     required_markers=(
         "three meters, never conflated",
@@ -880,7 +880,7 @@ CONTEXT_CORE_SPEC = CoreSpec(
         "decision package",
         "never block for a report",
         "worker lifecycle",
-        "cleanup only after gate closed",
+        "no gate declared while deletable chats remain",
         "preventive estimate",
         "required review as a non-optional line",
         "checkpoint canonical state",
@@ -1646,7 +1646,7 @@ CONTEXT_FRAGMENT_MAX_CHARS = 5400  # raised consciously for the interaction prot
 # review staffing, inverted the colour actions and added a quota
 # exception that skipped review, and substring checks still passed.
 CONTEXT_FRAGMENT_SHA256 = (
-    "8d4bc9dbe24310ad8bd0652d6851e4e4b016ad91e47862510ba111443882aa17"
+    "fbc767a17d3d6aea793b5609eff488b9781280ec672e38895f8ee63fbdbfc637"
 )
 CONTEXT_FRAGMENT_MARKERS = (
     "reporting: on (on | quiet | off)",
@@ -1667,7 +1667,7 @@ CONTEXT_FRAGMENT_MARKERS = (
     "decision package",
     "never block for a report",
     "worker lifecycle",
-    "cleanup only after gate closed",
+    "no gate declared while deletable chats remain",
     "compactions since last report",
     "quiet reports only yellow, red, quota warnings",
     "state checkpointing in an approved run continues",
@@ -3043,6 +3043,12 @@ def check_consumer_scan(errors: list[str]) -> None:
           "superseded formulations", "declared exception",
           "none left unsearched", "stays open",
           "Parity of installed items alone does not close a rule change")),
+        ("skills/context-handover/SKILL.md",
+         ("Worker-chat lifecycle", "single owner of deletion",
+          "check_chat_register.py <chat-register.json> --gate", "never archived",
+          "Permission cards are born in the chat executing the action",
+          "chat-register.json", "live_verified_at",
+          "is declared reached while deletable chats remain")),
         ("skills/verify-codified-routine/SKILL.md",
          ("Consumer scan: the realignment gate",
           "changed-rule manifest", "superseded formulation",

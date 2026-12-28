@@ -29,6 +29,7 @@ Not every change carries a release. A change that touches catalog items, the val
 
 ### Merge, tag, release
 
+- [ ] Worker chats of the run are deleted by coordination, never archived, verdicts recorded in state first — review/reverify/analysis at verdict, fix once applied and verified, implementation at unit closure, coordination at run end; no gate (unit closure, merge, release) is declared reached while deletable chats remain in the chat register, verified against the live chat list.
 - [ ] Squash merge only after the maintainer's explicit approval; delete the branch. The executed chain is recorded durably as it runs — a closing comment on the pull request or an equivalent record — because a checklist with permanently empty boxes proves nothing.
 - [ ] The validation workflow is green on `master` at the merge commit, and the README badge resolves to that run. Red on `master` stops the chain before any tag: fix forward with a new reviewed change, or revert, and record which.
 - [ ] Tag and release only after the maintainer's explicit approval for the release itself, separate from the merge approval. Tag `v<version>` on the merge commit, matching `catalog.json` exactly. A tag that disagrees with the catalog is a defect, not a detail. A published tag is never moved: a broken release is superseded by a new patch version, not rewritten.

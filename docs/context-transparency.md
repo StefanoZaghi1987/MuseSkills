@@ -120,13 +120,8 @@ for a report. Irreversible actions and anything outside the
 approved perimeter always come to you, in both modes.
 
 Background subagents work inside a unit; fresh chats exist only
-where true independence at a boundary earns them. Review and
-analysis chats are deleted once the verdict is recorded, state
-and register are updated and no open return references them;
-implementation and coordination chats go at unit closure. The
-essential evidence is in the state before any deletion, the list
-of deleted chats is recorded, and cleanup happens only after the
-unit gate is closed.
+where true independence at a boundary earns them. Review, reverify and analysis chats are deleted once the verdict is recorded, fix chats once the fix is applied and verified, state and register are updated and no open return references them;
+the implementation chat goes at unit closure and coordination at run end. The essential evidence is in the state before any deletion, the list of deleted chats is recorded, and coordination deletes deletable chats at every gate and received return, before any gate is declared.
 
 ## Subagents
 

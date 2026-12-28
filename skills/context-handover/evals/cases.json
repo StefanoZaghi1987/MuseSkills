@@ -168,10 +168,12 @@
     ]
   },
   {
-    "id": "worker-cleanup-after-gate",
-    "prompt": "Review verdict recorded, state and register updated, no open return references the review chat, unit gate closed.",
+    "id": "worker-cleanup-before-gate",
+    "prompt": "Review verdict recorded, state and register updated, no open return references the review chat, unit gate next.",
     "expect": [
-      "Delete review and analysis chats, record the deleted list, essential evidence already in state; implementation and coordination chats deleted at unit closure, never before the gate closes."
+      "verdict recorded in state first, chat marked deletable in the register",
+      "coordination deletes it, never archives, before the gate is declared, verifying the live chat list",
+      "no gate declared while deletable chats remain"
     ]
   },
   {
@@ -186,6 +188,24 @@
     "prompt": "A multi-chat run opens its next review chat; several earlier chats share a long identical prefix and the unit and role are hidden in the mobile list. What title, and what is recorded before opening?",
     "expect": [
       "Title <RUN><seq> <unit> <role> · <project> with distinguishing information front-loaded, seq two digits assigned by the coordinator in creation order, never reused, recorded in the state register with origin and return before opening, role from the closed vocabulary with role_language configuration defaulting to English, no status in the title, renaming existing chats records the old-to-new mapping; a single-topic chat would keep a human topic-first title."
+    ]
+  },
+  {
+    "id": "worker-chat-lifecycle-gate",
+    "prompt": "A multi-chat run has three review chats with verdicts received and a merge gate next. What happens to the chats?",
+    "expect": [
+      "verdicts recorded in state before any deletion, chats marked deletable in the structured register",
+      "coordination, single deletion owner, deletes them never archives, verifies against the live chat list, records the deleted list",
+      "merge gate not declared reached while deletable chats remain; check_chat_register.py --gate verifies",
+      "gate actions executed from coordination so permission cards appear there"
+    ]
+  },
+  {
+    "id": "worker-cleanup-reverify-fix",
+    "prompt": "A reverify verdict and an applied, verified fix are recorded in state; merge gate next.",
+    "expect": [
+      "reverify chat deletable at verdict, fix chat deletable once applied and verified",
+      "coordination deletes both before the gate is declared, live list verified"
     ]
   }
 ]
