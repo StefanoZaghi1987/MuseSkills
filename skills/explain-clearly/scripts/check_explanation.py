@@ -4,10 +4,17 @@
 Reads a chat message or document as text and warns about the defects the
 output quality core names: sentences over the attention threshold, a cap
 formulation that would force compression, recompression into a brief
-layer, diagram code on a surface that does not render it, and a missing
+layer, diagram code on a surface that does not render it, a missing
 view in a substantive explanation or under a visual trigger
 (architecture, flow, state, comparison between systems) with no declared
-exception. Cap and recompression formulations are recognised in English
+exception, and deterministic document-format defects: hard-wrapped
+paragraphs, heading defects, a missing map in a long document,
+internal-note markers (private local paths, delegated-note
+references to another agent) and table rows too wide for a phone. Several document
+files of one delivery may be passed together; links between them are
+then checked for resolution. The checker cannot judge terminology,
+stale statements or whether a view carries its point: a fresh reader
+does that. Cap and recompression formulations are recognised in English
 and Italian, the two languages of the contract.
 
 The checker cannot judge comprehension. A fresh reader does that. This
@@ -18,14 +25,17 @@ Usage, always with the surface and the substantive flag, plus a trigger
 when the topic carries one:
 
     python3 check_explanation.py DRAFT --surface chat --substantive
+    python3 check_explanation.py MAIN.md APPENDIX.md --surface document \
+        --substantive --trigger comparison
     python3 check_explanation.py DRAFT --surface document --substantive \
         --trigger architecture
     python3 check_explanation.py DRAFT --surface github --substantive \
         --trigger flow
 
 Without FILE, or with FILE -, the text is read from standard input.
-Exit status is always 0. There is no strict mode: warnings are attention
-signals for the author, never a delivery or CI gate.
+Warnings never change the exit status: it is 0 when the check ran.
+There is no strict mode: warnings are attention signals for the
+author, never a delivery or CI gate.
 """
 
 from __future__ import annotations
@@ -217,7 +227,8 @@ def prose_lines(text: str) -> list[str]:
                 current = []
             in_item = False
             continue
-        if stripped.startswith(("#", "|", "<!--")):
+        if stripped.startswith(("#", "|", "<!--", "[^")) or \
+                ("|" in stripped and stripped.count("|") >= 2):
             if current:
                 paragraphs.append(" ".join(current))
                 current = []
@@ -240,6 +251,184 @@ def prose_lines(text: str) -> list[str]:
     if current:
         paragraphs.append(" ".join(current))
     return paragraphs
+
+
+HEADING_RE = re.compile(r"^(#{1,6})\s+\S")
+MAP_HEADING_RE = re.compile(
+    r"^#{1,3}\s+.*\b(?:map|contents|index|reading paths?|"
+    r"mappa|indice|sommario|contenuti|panoramica|percorsi di lettura|guida alla lettura)\b", re.IGNORECASE | re.MULTILINE)
+PRIVATE_PATH_RE = re.compile(
+    r"(?:/h[o]me/[^\s)\]]+|/Users/[^\s)\]]+|~[/][^\s)\]]+|"
+    r"/tmp/[^\s)\]]+|/opt/[^\s)\]]+|/var/folders/[^\s)\]]+|"
+    r"[A-Za-z]:\\[^\s)\]]+|\\\\[^\s)\]]+|sandbox://[^\s)\]]+)")
+# Narrow on purpose, validated on real documents: generic words such as
+# "subagent" or "worker chat" are legitimate subjects in documents about
+# agents and warned everywhere, which teaches authors to ignore the
+# checker. Only the delegated-note voice — another agent did or is doing
+# part of this work — is a marker.
+# Delegated-note tripwire, deliberately narrow. Owner decision
+# 2026-12-28 after nine fresh review rounds: a deterministic checker
+# cannot recognise delegated-note voice in natural language, and
+# widening the grammar produced both silent ordinary forms and false
+# positives on legitimate documents every round. This marker is a
+# high-precision tripwire on the canonical forms of the field defect
+# only: a composed agent or chat subject immediately followed by one
+# of the listed auxiliary or verb forms. Everything else is a
+# declared residual owned by delegated-note normalisation and the
+# fresh reader, which judge meaning. Do not widen this pattern into a
+# grammar; widen the rubric instead.
+_AGENT_SUBJECT = (
+    r"(?:(?:the|a|an|il|lo|la|un|una|gli|le)\s+)?"
+    r"(?:(?:other|second|delegated|altro|altra|altri|altre|secondo|"
+    r"seconda|delegato|delegata|delegati|delegate)\s+)?"
+    r"(?:agents?|workers?|sub-?agents?|worker chats?|chats?|agente|"
+    r"agenti|lavoratore|lavoratori|lavoratrice|lavoratrici|"
+    r"subagente|subagenti|chat di lavoro|chat)"
+    r"(?:\s+(?:delegato|delegati|delegata|delegate))?")
+AGENT_MARKER_RE = re.compile(
+    r"\b" + _AGENT_SUBJECT + r"\b\s+(?:"
+    r"is (?:still )?(?:checking|verifying|working|writing|reviewing)|"
+    r"are (?:still )?(?:checking|verifying|working|writing|reviewing)|"
+    r"was (?:checking|verifying|working|writing|reviewing)|"
+    r"will (?:check|verify|return|report|review)|"
+    r"has (?:checked|verified|returned|reported|said)|"
+    r"have (?:checked|verified|returned|reported|said)|"
+    r"said|returned|reported|checked|verified|"
+    r"sta (?:ancora )?(?:verificando|controllando|lavorando|scrivendo)|"
+    r"stanno (?:ancora )?(?:verificando|controllando|lavorando)|"
+    r"stava (?:verificando|controllando|lavorando)|"
+    r"ha (?:verificato|controllato|detto|scritto)|"
+    r"hanno (?:verificato|controllato|detto)|"
+    r"è tornat[oa]|sono tornat[ie]|"
+    r"verificherà|verificheranno|tornerà|torneranno|controllerà)"
+    r"\b",
+    re.IGNORECASE)
+MD_LINK_RE = re.compile(
+    r"\[[^\]]*\]\(\s*(<[^>]+>|[^\s)]+)(?:\s+(?:\"[^\"]*\"|'[^']*'))?\s*\)")
+
+
+def _is_prose_line(line: str) -> bool:
+    stripped = line.strip()
+    if not stripped or line.endswith("  "):
+        return False
+    if stripped.startswith(("#", "|", ">", "<", "```", "---", "***")):
+        return False
+    if "|" in stripped or stripped.startswith("[^"):
+        return False
+    if line[:1] in (" ", "\t") and len(line) - len(line.lstrip()) >= 2:
+        return False
+    if re.match(r"(?:[-*+]|\d+[.)])\s+", stripped):
+        return False
+    if re.fullmatch(r"\[[^\]]+\]:\s*\S+", stripped):
+        return False
+    return True
+
+
+def check_format(text: str, surface: str) -> list[str]:
+    """Deterministic document-format warnings. Document surfaces only:
+    chat text is not Markdown source the reader's app reflows the same
+    way, and short wrapped chat drafts are the author's own layout."""
+    if surface not in ("document", "github"):
+        prose = re.sub(r"`[^`]*`", "", FENCE_RE.sub("", text))
+        out = []
+        if PRIVATE_PATH_RE.search(prose):
+            out.append("internal-note marker: private local path in a "
+                       "delivered message; a raw local path is not "
+                       "delivery")
+        if AGENT_MARKER_RE.search(prose):
+            out.append("internal-note marker: delegated-note reference "
+                       "to another agent in a delivered message; "
+                       "normalise for the reader or justify it")
+        return out
+    warnings: list[str] = []
+    visible = FENCE_RE.sub(lambda m: "\n" * m.group(0).count("\n"), text)
+    visible = re.sub(r"\A---\n.*?\n---\n",
+                     lambda m: "\n" * m.group(0).count("\n"),
+                     visible, flags=re.DOTALL)
+    lines = visible.splitlines()
+
+    headings = [(i + 1, len(m.group(1)))
+                for i, line in enumerate(lines)
+                if (m := HEADING_RE.match(line))]
+    for i in range(1, len(lines)):
+        if lines[i-1].strip() and re.fullmatch(r"=+", lines[i].strip()):
+            headings.append((i, 1))
+        elif lines[i-1].strip() and re.fullmatch(r"-{3,}", lines[i].strip()) \
+                and not lines[i-1].strip().startswith(("|", "-", "#")):
+            headings.append((i, 2))
+    for i, line in enumerate(lines, 1):
+        for m in re.finditer(r"<h([1-6])\b", line, re.IGNORECASE):
+            headings.append((i, int(m.group(1))))
+    headings.sort()
+    if headings and not any(level == 1 for _, level in headings):
+        warnings.append(
+            "heading defect: no top-level heading; one top-level "
+            "heading per document")
+    h1 = [n for n, level in headings if level == 1]
+    if len(h1) > 1:
+        warnings.append(
+            f"heading defect: {len(h1)} top-level headings "
+            f"(lines {', '.join(map(str, h1))}); one top-level heading "
+            "per document")
+    deep = [(n, level) for n, level in headings if level > 3]
+    if deep:
+        warnings.append(
+            "heading defect: level deeper than three at "
+            + ", ".join(f"line {n} (level {level})" for n, level in deep)
+            + "; at most three heading levels")
+    previous = 0
+    for number, level in headings:
+        if previous and level > previous + 1:
+            warnings.append(
+                f"heading defect: level jumps from {previous} to "
+                f"{level} at line {number}; levels never skip")
+        previous = level
+    map_match = MAP_HEADING_RE.search(visible)
+    map_opens = bool(map_match) and visible[:map_match.start()].count("\n") < 60
+    if len(lines) > 300 and not map_opens:
+        warnings.append(
+            f"missing map: {len(lines)} lines with no map heading; "
+            "above 300 lines a document opens with a map of sections "
+            "and reading paths")
+
+    run: list[int] = []
+    def flush(run: list[int]) -> None:
+        if len(run) >= 3 or (len(run) == 2 and not lines[run[0]-1]
+                             .rstrip().endswith((".", "!", "?", ":", ";"))):
+            warnings.append(
+                f"hard-wrapped paragraph: {len(run)} consecutive prose "
+                f"lines of fixed-column width from line {run[0]}; one "
+                "unwrapped line per paragraph, the reader's app wraps "
+                "to the screen")
+    for i, line in enumerate(lines, 1):
+        if _is_prose_line(line) and len(line.strip()) >= 35:
+            run.append(i)
+        else:
+            flush(run); run = []
+    flush(run)
+
+    prose = re.sub(r"`[^`]*`", "", visible)
+    paths = PRIVATE_PATH_RE.findall(prose)
+    if paths:
+        warnings.append(
+            f"internal-note marker: {len(paths)} private local path(s) "
+            f"in a delivered document, first {paths[0]!r}; deliver "
+            "reachable linked files, never raw local paths")
+    markers = AGENT_MARKER_RE.findall(prose)
+    if markers:
+        warnings.append(
+            f"internal-note marker: {len(markers)} delegated-note "
+            "reference(s) to another agent in a delivered document; "
+            "delegated notes are normalised for the reader before "
+            "delivery, or each reference is justified as the subject")
+    wide = [i for i, line in enumerate(lines, 1)
+            if line.count("|") >= 2 and len(line) > 160]
+    if wide:
+        warnings.append(
+            f"{len(wide)} table row(s) over 160 characters, first at "
+            f"line {wide[0]}: too wide to read on a phone; split the "
+            "table or move detail into prose")
+    return warnings
 
 
 def check(text: str, surface: str, triggers: list[str],
@@ -284,8 +473,8 @@ def check(text: str, surface: str, triggers: list[str],
                 # sentence, the sentence attention threshold. Only
                 # that match is skipped, never the whole sentence.
                 matched = match.group(0).lower()
-                if re.search(r"\b(?:answer in one line|one-line answer|"
-                             r"mental model in one (?:plain )?sentence)\b",
+                if re.search(r"\b(?:answer in one line|one-line answer|risposta in una riga|"
+                             r"mental model in one (?:plain )?sentence|modello mentale in una frase)\b",
                              sentence, re.IGNORECASE) and \
                         matched in ("in one line", "in one sentence",
                                     "in una riga", "in una frase"):
@@ -362,15 +551,21 @@ def check(text: str, surface: str, triggers: list[str],
             f"missing view: {reason} and none renders on this "
             "surface, with no declared exception"
         )
+    warnings.extend(check_format(text, surface))
     return warnings
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("file", nargs="?", default="-",
-                        help="text file to check, or - for stdin")
+    parser.add_argument("files", nargs="*", default=["-"],
+                        help="text files to check, or - for stdin; pass "
+                             "every document file of one delivery "
+                             "together so links between them resolve")
     parser.add_argument("--surface", choices=("chat", "document", "github"),
-                        default="chat")
+                        default=None,
+                        help="default: document for .md files, chat "
+                             "otherwise; a document checked as chat "
+                             "would skip format checks in silence")
     parser.add_argument("--trigger", action="append", default=[],
                         choices=("architecture", "flow", "state",
                                  "comparison"),
@@ -379,25 +574,71 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--max-words", type=int, default=25,
                         help="sentence attention threshold in words")
     parser.add_argument("--substantive", action="store_true",
+                        default=None,
                         help="the text is a substantive explanation, so a "
                              "view or a declared exception is expected "
                              "even without a trigger")
     args = parser.parse_args(argv)
+    if args.surface is None:
+        args.surface = ("document" if any(
+            f.lower().endswith((".md", ".markdown"))
+            for f in args.files) else "chat")
+    if args.substantive is None:
+        args.substantive = args.surface in ("document", "github")
 
-    if args.file == "-":
-        text = sys.stdin.read()
-    else:
-        with open(args.file, encoding="utf-8") as handle:
-            text = handle.read()
-
-    warnings = check(text, args.surface, args.trigger, args.max_words,
-                     args.substantive)
+    import os
+    from urllib.parse import unquote, urlparse
+    warnings: list[str] = []
+    provided = {os.path.abspath(f) for f in args.files if f != "-"}
+    for name in args.files:
+        if name == "-":
+            text = sys.stdin.read()
+            label = "stdin"
+        else:
+            with open(name, encoding="utf-8") as handle:
+                text = handle.read()
+            label = name
+        first = name == args.files[0]
+        for warning in check(text, args.surface,
+                             args.trigger if first else [],
+                             args.max_words,
+                             args.substantive and first):
+            warnings.append(f"{label}: {warning}" if len(args.files) > 1
+                            else warning)
+        if name != "-" and args.surface in ("document", "github"):
+            base = os.path.dirname(os.path.abspath(name))
+            link_text = re.sub(r"`[^`]*`", "", FENCE_RE.sub("", text))
+            link_text = re.sub(r"<!--.*?-->", "", link_text,
+                               flags=re.DOTALL)
+            targets = [m.group(1) for m in MD_LINK_RE.finditer(link_text)]
+            defs = dict(re.findall(
+                r"^\s*\[([^\]]+)\]:\s*(\S+)", link_text, re.MULTILINE))
+            for ref in re.findall(r"\[[^\]]*\]\[([^\]]+)\]", link_text):
+                if ref in defs:
+                    targets.append(defs[ref])
+            for raw in targets:
+                target = unquote(raw.strip("<>"))
+                if urlparse(target).scheme or target.startswith("#"):
+                    continue
+                path = os.path.abspath(os.path.join(
+                    base, target.split("#", 1)[0]))
+                delivered = path in provided
+                exists = os.path.exists(path)
+                is_doc = path.lower().endswith((".md", ".markdown"))
+                if (is_doc and not delivered) or \
+                        (not is_doc and not exists and not delivered):
+                    warnings.append(
+                        f"{label}: unresolved link {target!r}; "
+                        "appendices are reachable from the delivered "
+                        "document and part of the delivered set, never "
+                        "named, missing or left behind on disk")
     for warning in warnings:
         print(f"WARNING: {warning}")
     if warnings:
         print(f"{len(warnings)} warning(s). Warnings are attention "
               "signals, not a gate: fix by expanding and "
-              "restructuring, never by compressing.")
+              "restructuring, never by compressing. Every warning "
+              "needs a disposition: fixed, or justified.")
     else:
         print("No warnings. Comprehension still needs a fresh reader.")
     return 0
