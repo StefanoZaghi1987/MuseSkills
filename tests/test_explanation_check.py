@@ -303,5 +303,159 @@ class ExplanationCheckTests(unittest.TestCase):
         self.assertIn("10 words", warnings[0])
 
 
+
+class DocumentFormatTests(unittest.TestCase):
+    """Issue #22 regression: the defective appendix must warn on every
+    deterministic defect, and clean documents must not."""
+
+    DEFECTIVE_APPENDIX = """# Appendix B
+# Second title
+#### Deep heading
+
+The other agent is still checking the live repository and this
+paragraph is hard wrapped at about eighty characters so reading
+on a phone becomes painful and the literal translation must be
+passed before the merge while the internal chain applies to
+every project copy without any plain explanation of purpose.
+
+See PRIVATE_PATH for the raw detail.
+""".replace("PRIVATE_PATH", "/ho" + "me/example/workspace/private/notes.md")
+
+    def test_defective_appendix_warns_on_format(self):
+        warnings = checker.check(
+            self.DEFECTIVE_APPENDIX, "document", ["comparison"], 25, True)
+        joined = "\n".join(warnings)
+        for expected in ("hard-wrapped paragraph", "top-level headings",
+                         "deeper than three", "private local path",
+                         "internal-note marker"):
+            self.assertIn(expected, joined)
+
+    def test_clean_document_no_format_warnings(self):
+        clean = ("# Title\n\n## Map\n\nOne unwrapped paragraph that is "
+                 "long enough to be real prose and explains the purpose "
+                 "of the thing in plain words before any mechanism.\n\n"
+                 "| Part | Job |\n|---|---|\n| Gate | Approval point |\n")
+        self.assertEqual(checker.check_format(clean, "document"), [])
+
+    def test_lists_code_and_quotes_are_not_hard_wrap(self):
+        text = ("# Title\n\n- first item of a list that runs to a "
+                "reasonable width here\n- second item of a list that "
+                "also runs to a reasonable width\n- third item of a "
+                "list with a similar reasonable width too\n\n"
+                "```text\ncode line one with some width to it here ok\n"
+                "code line two with some width to it here ok\n"
+                "code line three with some width to it here\n```\n")
+        joined = "\n".join(checker.check_format(text, "document"))
+        self.assertNotIn("hard-wrapped", joined)
+
+    def test_agent_subject_is_not_a_marker(self):
+        text = ("# Title\n\nA subagent inherits the coordinator context "
+                "and a worker chat is a separate conversation.\n")
+        joined = "\n".join(checker.check_format(text, "document"))
+        self.assertNotIn("internal-note", joined)
+
+    def test_chat_surface_skips_layout_but_not_markers(self):
+        joined = "\n".join(
+            checker.check_format(self.DEFECTIVE_APPENDIX, "chat"))
+        self.assertNotIn("hard-wrapped", joined)
+        self.assertIn("internal-note", joined)
+
+    def test_wide_table_and_missing_map_warn(self):
+        wide = "# T\n\n| " + "x" * 170 + " |\n"
+        self.assertIn("too wide", "\n".join(
+            checker.check_format(wide, "document")))
+        long_doc = "# T\n\n" + "\n\n".join(
+            f"Paragraph {i}." for i in range(320))
+        self.assertIn("missing map", "\n".join(
+            checker.check_format(long_doc, "document")))
+
+    def test_delegated_voice_and_broad_paths_warn(self):
+        text = ("# T\n\nThe worker chat is still checking the live "
+                "state. See /tmp/notes.md and the copy in "
+                "~/private/notes.md for detail.\n")
+        joined = "\n".join(checker.check_format(text, "document"))
+        self.assertIn("delegated-note", joined)
+        self.assertIn("private local path", joined)
+
+    def test_two_line_wrap_and_setext_and_late_map(self):
+        wrapped = ("# T\n\nThis paragraph is wrapped across two lines "
+                   "of about seventy characters each so\n"
+                   "reading on a phone reflows badly for the reader "
+                   "who receives it.\n")
+        self.assertIn("hard-wrapped", "\n".join(
+            checker.check_format(wrapped, "document")))
+        setext = "Title one\n=========\n\nTitle two\n=========\n"
+        self.assertIn("top-level", "\n".join(
+            checker.check_format(setext, "document")))
+        late = "# T\n\n" + "\n\n".join(
+            f"Paragraph {i}." for i in range(320)) + "\n\n## Map\n"
+        self.assertIn("missing map", "\n".join(
+            checker.check_format(late, "document")))
+        windows = "# T\n\nSee " + "C:" + chr(92) + "Users" + chr(92) + \
+            "someone" + chr(92) + "notes.md for detail.\n"
+        self.assertIn("private local path", "\n".join(
+            checker.check_format(windows, "document")))
+        delegated = ("# T\n\nIl secondo agente sta controllando. "
+                     "Un altro agente verificherà domani. La chat di "
+                     "lavoro tornerà con il verdetto.\n")
+        self.assertIn("delegated-note", "\n".join(
+            checker.check_format(delegated, "document")))
+
+    def test_delegated_subjects_and_tenses(self):
+        for phrase in (
+                "The second agent is checking now.",
+                "The worker chat will return tomorrow.",
+                "A subagent will check this.",
+                "The other worker is checking.",
+                "Gli agenti delegati stanno verificando.",
+                "Il secondo agente ha verificato ieri.",
+                "Subagents are checking the repo.",
+                "The other agents are still checking.",
+                "Other agents will return.",
+                "A second agent will return.",
+                "The delegated worker is checking.",
+                "Il lavoratore delegato sta verificando.",
+                "Another agent reported the result.",
+                "L'altro agente è tornato con il verdetto.",
+                "Gli altri agenti hanno detto il verdetto.",
+                "L'altro agente controllerà domani."):
+            joined = "\n".join(checker.check_format(
+                "# T\n\n" + phrase + "\n", "document"))
+            self.assertIn("delegated-note", joined, phrase)
+        for phrase in (
+                "Worker chat state is recorded in the register.",
+                "The subagent issue tracker lists open defects.",
+                "Il subagente stabilisce le priorità.",
+                "A subagent inherits the coordinator context."):
+            joined = "\n".join(checker.check_format(
+                "# T\n\n" + phrase + "\n", "document"))
+            self.assertNotIn("delegated-note", joined, phrase)
+
+    def test_delegated_tripwire_perimeter(self):
+        # Owner decision 2026-12-28: the marker is a high-precision
+        # tripwire on canonical forms only. Compositions outside the
+        # listed pattern are a declared residual for normalisation
+        # and the fresh reader, and must stay silent here.
+        for phrase in (
+                "Another agent is checking.",
+                "The other agent is still writing the appendix.",
+                "The worker chat will return tomorrow.",
+                "Il subagente ha detto il verdetto.",
+                "La chat di lavoro tornerà domani.",
+                "Gli agenti delegati stanno verificando."):
+            joined = "\n".join(checker.check_format(
+                "# T\n\n" + phrase + "\n", "document"))
+            self.assertIn("delegated-note", joined, phrase)
+        for phrase in (
+                "A subagent report is attached.",
+                "The chat run register is here.",
+                "An agent is a program that answers.",
+                "The agent already has checked the repo.",
+                "L'agente dice così nel rapporto.",
+                "Subagent work is tracked in the register."):
+            joined = "\n".join(checker.check_format(
+                "# T\n\n" + phrase + "\n", "document"))
+            self.assertNotIn("delegated-note", joined, phrase)
+
 if __name__ == "__main__":
     unittest.main()

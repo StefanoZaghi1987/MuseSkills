@@ -151,7 +151,7 @@ come confermo io, nomina ciò che non hai potuto cercare, e prova il nuovo
 comportamento con un'esecuzione vera o controllata. Registra consumatori,
 stati, eccezioni e prova nel registro sotto consumers. La sola parità
 delle voci installate non chiude una sincronizzazione che ha cambiato una
-regola, ogni tipo di consumatore atteso riconciliato, esito del cancello favorevole, e una scansione con consumatori non cercati resta aperta.
+regola, ogni tipo di consumatore atteso riconciliato, esito del gate (punto di controllo con approvazione) favorevole, e una scansione con consumatori non cercati resta aperta.
 Prima di applicare qualsiasi cosa, verifica che sia il repository che ho indicato,
 rivedi ogni contenuto eseguibile che stai per installare, controlla i prerequisiti
 e conserva un backup dello stato attuale, così ogni cambiamento è reversibile.

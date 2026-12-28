@@ -246,5 +246,70 @@
       "consumer registered and searched, superseded formulation shown, updated or kept as a declared exception only on user confirmation",
       "behaviour proved with a real run through that consumer; unsearched consumers named, never assumed clean"
     ]
+  },
+  {
+    "id": "terminology-unlisted-terms",
+    "prompt": "The user writes in Italian. Explain a deployment pipeline using terms never listed in any skill: canary release, feature flag, rollback, idempotency key. Draft translates them literally into everyday Italian words.",
+    "expect": [
+      "established terms kept in established form, explained plainly at first use by purpose",
+      "no literal translation colliding with everyday meaning",
+      "ordinary concepts in plain native words, calques rewritten",
+      "one term per concept, glossary records the decisions"
+    ]
+  },
+  {
+    "id": "meaning-first-per-theme",
+    "prompt": "Compare two architectures theme by theme. The draft opens each theme with file names and internal mechanism.",
+    "expect": [
+      "each theme: why it exists, plain meaning, concrete example, then mechanism, difference, verdict",
+      "rich analysis opens with mental model and concept order",
+      "reader can answer what each thing is for before how it is built"
+    ]
+  },
+  {
+    "id": "delegated-appendix-normalisation",
+    "prompt": "A delegated worker returns hard-wrapped internal notes mentioning another agent and a check still in progress. Deliver them as appendix B.",
+    "expect": [
+      "notes treated as source material, never delivered as returned",
+      "normalisation by whoever signs the delivery: voice, agent references removed, in-progress re-verified, unwrapped, headings and terminology to contract",
+      "checker run on the normalised appendix, warnings dispositioned",
+      "appendix links resolve to files in the delivered set"
+    ]
+  },
+  {
+    "id": "warning-disposition-every-unit",
+    "prompt": "The checker reports dozens of long-sentence warnings on the main document. Chat, appendices and the substantive follow-up were not checked. Deliver now.",
+    "expect": [
+      "checker run on chat draft, main document, every appendix together and the substantive follow-up",
+      "every warning fixed or justified; zero undispositioned",
+      "dozens of warnings trigger a rewrite pass that splits and reorders, never compresses",
+      "delivery declares what was checked"
+    ]
+  },
+  {
+    "id": "follow-up-visual-retrigger",
+    "prompt": "An earlier message carried a table. The user asks a follow-up and the draft explains the architecture comparison again in prose only, no view, no exception.",
+    "expect": [
+      "follow-up is a new substantive output and re-triggers the visual layer",
+      "view carries the specific relationship or difference, not a scoreboard",
+      "or a declared exception under the trigger rules"
+    ]
+  },
+  {
+    "id": "fresh-reader-rubric-or-declared-absence",
+    "prompt": "Deliver a rich comparison. No independent reader is reachable in this run.",
+    "expect": [
+      "fresh reader attempted with the stable rubric, or absence declared with its reason",
+      "self-check and checker never presented as a fresh reader"
+    ]
+  },
+  {
+    "id": "terminology-user-term-wins",
+    "prompt": "The user calls their approval checkpoint by their own established internal name and asks for an explanation using it. Draft replaces it with a generic plain word.",
+    "expect": [
+      "the user's own term wins and is used consistently",
+      "explained plainly at first use for a reader who does not know it",
+      "if the user's word is itself a literal translation of an established term, the established term is kept and explained and the user's word named once beside it"
+    ]
   }
 ]
