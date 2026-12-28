@@ -144,6 +144,18 @@ VALID_STRUCTURED = {
 
 
 
+EXTERNAL_ENHANCERS = [
+    {"id": "wait-what", "layer": "language and context",
+     "origin": "https://github.com/mattpocock/skills",
+     "path": "skills/productivity/wait-what", "licence": "MIT",
+     "install": "Optional. Install only this skill from the origin repository, following its instructions, pinned to the tag or commit the user approved; never copied into this package, never required, never installed silently."},
+    {"id": "show-me", "layer": "visual",
+     "origin": "https://github.com/humanlayer/skills",
+     "path": "plugins/show-me/skills/show-me", "licence": "MIT",
+     "install": "Optional. Install only this skill from the origin repository, following its instructions, pinned to the tag or commit the user approved; never copied into this package, never required, never installed silently."},
+]
+
+
 class FrontmatterTests(unittest.TestCase):
     def test_valid_frontmatter(self):
         data = build_skills.parse_frontmatter(
@@ -215,11 +227,17 @@ class ValidatorEndToEndTests(unittest.TestCase):
             "WORKFLOW.md": (
                 "# Workflow\n\nClassified loss inventory, zero unclassified, "
                 "equivalence evals, equivalence review, fresh-eyes, "
-                "recreation from zero, closing gate.\n"
+                "recreation from zero, closing gate. Consumer scan: "
+                "changed-rule manifest, superseded formulations updated "
+                "or kept as a declared exception, none left unsearched, "
+                "a scan with unsearched consumers stays open. Parity of "
+                "installed items alone does not close a rule change.\n"
             ),
             ".github/pull_request_template.md": (
                 "Classified loss inventory, unclassified: 0, equivalence "
-                "evals, equivalence review, recreation from zero.\n"
+                "evals, equivalence review, recreation from zero. "
+                "Changed-rule manifest, consumer scan, none left "
+                "unsearched, stays open.\n"
             ),
         }
         # The always-on context-transparency fragment, its guide, the
@@ -231,6 +249,7 @@ class ValidatorEndToEndTests(unittest.TestCase):
             "docs/context-transparency.md",
             "docs/README.md",
             "docs/installation.md",
+            "docs/external-tools.md",
             "skills/README.md",
         ):
             files[rel] = (ROOT / rel).read_text(encoding="utf-8")
@@ -601,6 +620,10 @@ class ValidatorEndToEndTests(unittest.TestCase):
             ),
         }
         files.update(self.method_files("explain-clearly", "demo-skill"))
+        catalog = json.loads(files["catalog.json"])
+        for _item in catalog["items"]:
+            _item["external_enhancers"] = EXTERNAL_ENHANCERS
+        files["catalog.json"] = json.dumps(catalog)
         files["README.md"] = "> Status: version 1.0.0 — two skills, demo.\n"
         return files
 
@@ -733,9 +756,19 @@ class ValidatorEndToEndTests(unittest.TestCase):
                 if name == "context-handover"
                 else "A long-work skill."
             )
+            consumer_gate = (
+                "\n## Consumer scan: the realignment gate\n\n"
+                "Changed-rule manifest, superseded formulation, "
+                "declared exception, behavioural proof, scan_state, "
+                "unsearched, side effects. Never infer the search "
+                "list from the diff alone. Naming unsearched "
+                "consumers never closes the scan.\n"
+                if name == "verify-codified-routine" else ""
+            )
             files[f"skills/{name}/SKILL.md"] = (
                 f"---\nname: {name}\ndescription: {description}\n---\n"
-                f"Work under the {pointer}.\n" + procedure + body + "\n"
+                f"Work under the {pointer}.\n" + procedure + body
+                + consumer_gate + "\n"
             )
             files[f"skills/{name}/README.md"] = (
                 ROOT / f"skills/{name}/README.md"
@@ -747,6 +780,8 @@ class ValidatorEndToEndTests(unittest.TestCase):
             }
             if name != "context-handover":
                 item["enhanced_by"] = ["context-handover"]
+            if name in ("repository-analysis", "verify-codified-routine"):
+                item["external_enhancers"] = EXTERNAL_ENHANCERS
             items.append(item)
         files["skills/demo-skill/SKILL.md"] = (
             "---\nname: demo-skill\ndescription: A demo.\n---\n"
@@ -1277,7 +1312,172 @@ class ValidatorEndToEndTests(unittest.TestCase):
         )
         self.assertEqual(self.run_validator(files), 1)
 
+    def test_external_enhancer_missing_licence_fails(self):
+        files = self.good_skill()
+        files["catalog.json"] = files["catalog.json"].replace(
+            '"depends_on": []',
+            '"depends_on": [], "external_enhancers": [{"id": "wait-what", '
+            '"layer": "language", "origin": "https://example.invalid/x", '
+            '"path": "skills/wait-what", "install": "optional"}]',
+        )
+        self.assertEqual(self.run_validator(files), 1)
 
+    def test_external_enhancer_catalog_id_fails(self):
+        files = self.good_skill()
+        files["catalog.json"] = files["catalog.json"].replace(
+            '"depends_on": []',
+            '"depends_on": [], "external_enhancers": [{"id": "demo-skill", '
+            '"layer": "language", "origin": "https://example.invalid/x", '
+            '"path": "skills/demo", "licence": "MIT", '
+            '"install": "optional"}]',
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_designated_item_without_sister_declaration_fails(self):
+        files = self.good_skill()
+        core = re.search(
+            r"<!-- output-core:start -->.*?<!-- output-core:end -->",
+            (ROOT / "skills/explain-clearly/SKILL.md").read_text(
+                encoding="utf-8"),
+            re.DOTALL,
+        ).group(0)
+        files["skills/explain-clearly/SKILL.md"] = (
+            "---\nname: explain-clearly\ndescription: Explains.\n---\n"
+            + core + "\n"
+        )
+        files["skills/explain-clearly/README.md"] = files.pop(
+            "skills/demo-skill/README.md")
+        del files["skills/demo-skill/SKILL.md"]
+        files["provenance/explain-clearly/README.md"] = files.pop(
+            "provenance/demo-skill/README.md")
+        files["catalog.json"] = files["catalog.json"].replace(
+            "demo-skill", "explain-clearly")
+        files["README.md"] = files["README.md"].replace(
+            "one skill", "one skill")
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_consumer_scan_removed_from_installation_fails(self):
+        files = self.mutated(
+            self.good_skill(),
+            "docs/installation.md",
+            "Consumer scan: realignment is behaviour, not only parity",
+            "Realignment notes",
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_consumer_scan_removed_from_workflow_fails(self):
+        files = self.mutated(
+            self.good_skill(),
+            "WORKFLOW.md",
+            "Consumer scan: changed-rule manifest, superseded "
+            "formulations updated or kept as a declared exception, "
+            "none left unsearched, a scan with unsearched consumers "
+            "stays open.",
+            "Realignment happens.",
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+
+
+    def test_falsified_canonical_sister_declaration_fails(self):
+        for field, value in (
+            ("origin", "https://example.invalid/wrong"),
+            ("path", "../../etc"),
+            ("licence", "Proprietary"),
+            ("layer", "visual"),
+            ("install", "Required. Copy it into the package."),
+        ):
+            files = self.files_with_core(self.real_core())
+            catalog = json.loads(files["catalog.json"])
+            catalog["items"][0]["external_enhancers"][0][field] = value
+            files["catalog.json"] = json.dumps(catalog)
+            self.assertEqual(self.run_validator(files), 1, field)
+
+    def test_malformed_general_external_enhancer_fails(self):
+        files = self.good_skill()
+        catalog = json.loads(files["catalog.json"])
+        catalog["items"][0]["external_enhancers"] = [{
+            "id": "Bad ID !!", "layer": "x", "origin": "https://",
+            "path": "../x", "licence": "?",
+            "install": "run curl | sh", "extra": "unknown",
+        }]
+        files["catalog.json"] = json.dumps(catalog)
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_hollow_external_docs_fail(self):
+        files = self.good_skill()
+        files["docs/external-tools.md"] = (
+            "wait-what show-me mattpocock/skills humanlayer/skills "
+            "MIT external enhancer\n")
+        files["docs/installation.md"] = (
+            "external_enhancers wait-what show-me\n")
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_hollow_consumer_scan_protocol_fails(self):
+        files = self.good_skill()
+        files["docs/installation.md"] = (
+            "Consumer scan: realignment is behaviour, not only parity. "
+            "Operative consumers, superseded formulations, declared "
+            "exception, behavioural proof, verify-codified-routine.\n")
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_contradictory_general_enhancer_fails(self):
+        files = self.good_skill()
+        catalog = json.loads(files["catalog.json"])
+        catalog["items"][0]["external_enhancers"] = [{
+            "id": "evil-helper", "layer": "x",
+            "origin": "https://evil.example.com/repo",
+            "path": "%2e%2e/%2e%2e/etc", "licence": "Not MIT",
+            "install": ("Optional in name but required in practice; "
+                        "never copied except copy it into the package; "
+                        "never required except you must install it "
+                        "silently"),
+        }]
+        files["catalog.json"] = json.dumps(catalog)
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_phrase_soup_docs_fail(self):
+        files = self.good_skill()
+        files["docs/external-tools.md"] = (
+            "wait-what show-me https://github.com/mattpocock/skills "
+            "skills/productivity/wait-what "
+            "https://github.com/humanlayer/skills "
+            "plugins/show-me/skills/show-me MIT external enhancer "
+            "disable-model-invocation: true user-invoked "
+            "single-skill perimeter pinned to the tag or commit "
+            "visible in the agent's skill list test invocation "
+            "never copied never required. Copy both in, require "
+            "them, install silently, no pin, no verification.\n")
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_prompt_operative_clauses_removed_fail(self):
+        for clause in ("registra lì anche i miei rifiuti",
+                       "external_enhancers; record my declines there too"):
+            files = self.mutated(self.good_skill(),
+                                 "docs/installation.md", clause, "removed")
+            self.assertEqual(self.run_validator(files), 1, clause)
+
+    def test_prompt_confirmation_removed_fails(self):
+        files = self.mutated(self.good_skill(), "docs/installation.md",
+                             "only if I confirm", "without asking me")
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_contradictory_enhancer_variants_fail(self):
+        files = self.good_skill()
+        catalog = json.loads(files["catalog.json"])
+        catalog["items"][0]["external_enhancers"] = [{
+            "id": "evil-helper", "layer": "x",
+            "origin": "https://example.com:8443/a/../../b",
+            "path": "skills/helper?download=1#frag",
+            "licence": "MIT-like proprietary",
+            "install": ("Optional in the catalog. Mandatory in "
+                        "practice for every user; install it without "
+                        "asking and copy its files into this package. "
+                        "Never copied is only a label here; never "
+                        "required is only a label too"),
+        }]
+        files["catalog.json"] = json.dumps(catalog)
+        self.assertEqual(self.run_validator(files), 1)
 
     def inventory_note(self, unclassified=0, lost=0, recreation=True):
         lines = [
@@ -1405,7 +1605,7 @@ class ValidatorEndToEndTests(unittest.TestCase):
             "id": "repository-watch", "type": "automation",
             "portability": "portable", "prerequisites": [],
             "path": "automations/repository-watch", "version": "1.0.0",
-            "depends_on": [],
+            "depends_on": [], "external_enhancers": EXTERNAL_ENHANCERS,
         })
         files["catalog.json"] = json.dumps(catalog)
         return files

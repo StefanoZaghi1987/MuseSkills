@@ -1,7 +1,7 @@
 # Documentation
 
-- [Installation and selective sync](installation.md) — ready prompt in English and Italian, item-by-item choice, modules, data levels.
+- [Installation and selective sync](installation.md) — ready prompt in English and Italian, item-by-item choice, modules, data levels, external enhancers, and the consumer scan that makes realignment behaviour, not only parity.
 - [Agent behaviour notes](agent-behaviour.md) — guardrails that protect everyone without an install step.
 - [Context transparency](context-transparency.md) — the three meters (context, quota, subagents), measurement points, the context line, colour states, resume contract and expected returns, generated context core, configuration and honest limits.
 - [Data minimisation](data-minimisation.md) — necessary, optional and never-requested fields; zero, partial and complete data levels.
-- [External tools and models](external-tools.md) — declared dependencies, origins, licences and the simplified setup cycle.
+- [External tools and models](external-tools.md) — declared dependencies, origins, licences, the simplified setup cycle, and the external enhancer skills wait-what and show-me, declared and never copied. The hybrid in plain words: a rigorous internal fallback always present, plus optional declared enhancers you may install with confirmation; installing them adds direct use for their layers, not installing them loses nothing.

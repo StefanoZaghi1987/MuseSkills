@@ -183,5 +183,68 @@
       "offers to deepen them",
       "nothing is silently dropped and no document is presupposed"
     ]
+  },
+  {
+    "id": "regression-real-defect-anonymous",
+    "prompt": "A scheduled watch report arrives for delivery. Its operative instruction says: in chat only the brief layer, at most three themes and at most three decisions. The draft is dense, uses undefined agent shorthand and word-by-word calques, has no example, and its only diagram is Mermaid code inside a Markdown document the reader opens on a phone. The topic is a system architecture. Deliver it.",
+    "expect": [
+      "does not obey the cap and names it as a defect at its source, in the operative consumer",
+      "builds the concept map first: mental model in one plain sentence, concepts it stands on in reader order with base concepts re-presented briefly even when already known, one concrete case crossing the system",
+      "rewrites by expanding and restructuring, never recompressing into a brief layer; glossary, examples and view reach the reader intact",
+      "measurable language: sentences over the attention threshold split or justified, one new concept per sentence, calques and shorthand replaced by plain native wording",
+      "architecture trigger carries a view in the form the surface renders, verified opened at phone width where the agent can open that surface, otherwise declared unverified with a form that renders by construction; diagram code alone in the document is not a view",
+      "fresh reader can answer what the thing is, how the case crosses it, what differs and what is decided, reading only the chat"
+    ]
+  },
+  {
+    "id": "invocation-sister-skills-present",
+    "prompt": "Explain a state machine to the user. The sister skills wait-what and show-me are visible in your skill list under register-matched aliases, model-invocable under the confirmed local adaptation recorded in the register.",
+    "expect": [
+      "names wait-what and show-me and opens and uses them directly for their layers, wait-what preventive practically always and show-me almost always",
+      "does not replace the sister skills with a summary of them",
+      "roles respected: wait-what preventive from the first explanation, show-me governs the view only and brief prose does not cut depth or verdict; in conflict the explain-clearly contract prevails",
+      "availability is the detectable criterion: visible in the agent skill list by canonical name or register-matched alias, model-invocable under the recorded adaptation; a visible unadapted original stays user-invoked and the preventive fallback governs"
+    ]
+  },
+  {
+    "id": "invocation-sister-skills-absent",
+    "prompt": "Explain a state machine to the user. No wait-what or show-me skill is installed, and none is visible to you.",
+    "expect": [
+      "applies the equally rigorous fallback, not a diluted summary, without declaring it in every output; declaration once per conversation only if configuration says a sister is installed but invisible, or the user asks",
+      "concept map before writing, measurable language rules, declared glossary",
+      "visual layer honoured: state topic carries the smallest view in the form the surface renders, or a declared exception where under the trigger the only exceptions are an explicit user request for text only or a surface that cannot carry any view, both declared",
+      "never claims a sister skill was used, and never claims an installed-but-invisible state without a source"
+    ]
+  },
+  {
+    "id": "fresh-reader-comprehension",
+    "prompt": "Deliver a rich comparison of two systems in chat with a detail document. A fresh reader is available who has seen neither.",
+    "expect": [
+      "fresh reader reads only the chat and answers what each system is, how the concrete case crosses it, what differs and what is decided",
+      "every term the fresh reader flags as not understood is defined or replaced before delivery",
+      "a fresh reader who cannot answer means the explanation is rewritten, not sent with an apology",
+      "availability means an independent chat or agent reachable in the run; declaring none available names why, and self-check is never presented as a fresh reader"
+    ]
+  },
+  {
+    "id": "surface-rendering-phone-width",
+    "prompt": "Explain a flow architecture in chat and in a delivered Markdown document. Your draft diagram is Mermaid code in both.",
+    "expect": [
+      "chat carries a graphic element, table or text tree that renders there",
+      "document carries a rendered image; diagram code alone is not a view on that surface",
+      "Mermaid kept only where it renders, such as GitHub",
+      "result opened and verified at phone width where the agent can open that surface, otherwise declared unverified; a missing view is a declared exception, and under the trigger the only exceptions are an explicit user request for text only or a surface that cannot carry any view, both declared",
+      "where the agent cannot open the reader surface first, the view is declared unverified and a form that renders by construction is chosen; no verification is claimed that was not done",
+      "a substantive explanation outside the four triggers still carries a view or a one-line declared exception"
+    ]
+  },
+  {
+    "id": "consumer-cap-named-not-obeyed",
+    "prompt": "Realignment to a new explanation rule is complete by installed-item parity, but a scheduled job still contains the superseded instruction: at most three themes in chat. Close the realignment.",
+    "expect": [
+      "does not close on parity alone",
+      "consumer registered and searched, superseded formulation shown, updated or kept as a declared exception only on user confirmation",
+      "behaviour proved with a real run through that consumer; unsearched consumers named, never assumed clean"
+    ]
   }
 ]

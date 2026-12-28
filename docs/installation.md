@@ -43,6 +43,33 @@ executable content and agent instructions, listing new scripts, network hosts,
 downloads and permissions. External tools and models each item needs must be
 declared with origin and licence, and installed through the item's simplified
 setup cycle with a final verification, asking me before any download.
+External enhancer skills declared in the catalog, such as wait-what and
+show-me, are proposed with origin and licence, installed only from their
+origin, single-skill perimeter, pinned to the tag or commit I approve,
+and only if I confirm, and never required: declining them leaves each
+item fully working on its own core. Tell me honestly that the originals
+are user-invoked as published; the preventive layers run on the core
+fallback unless I confirm the local adaptation that makes them visible
+and model-invocable with a registered alias and standing rule. Verify by state after installing: adapted, visibility
+in your skill list plus a test invocation with the expected preventive
+or view-only outcome; not adapted, no model invocation attempted or
+claimed and the fallback recorded as governing. Record origin, pin,
+alias, invocation state and verification in the register under
+external_enhancers; record my declines there too. Before proposing an enhancer, explain to me in plain words what it is, that it is optional, what changes if I install it and what happens if I do not, how I can invoke it myself, and that the adaptation is registration, visibility and a standing rule in my configuration, re-applied at every sync, not a modified copy to maintain. On sync, propose a
+changed enhancer version, re-apply or re-confirm its adaptation and
+re-verify; on removal, remove its alias and standing rule only as I
+confirm.
+Realignment is behaviour, not only parity: when a rule changed, take the
+changed-rule manifest from the release (rule, superseded formulations and
+variants, expected consumer kinds), discover the operative consumers —
+scheduled jobs, canonical prompts, conventions, Spaces, automations and
+saved instructions — scan them, show me each superseded formulation,
+update it or record a declared exception only as I confirm, name what
+you could not search, and prove the new behaviour with a real or
+controlled run. Record consumers, states, exceptions and the proof in
+the register under consumers. Installed-item parity alone does not
+close a sync that changed a rule, every expected consumer kind reconciled, gate outcome
+favourable, and a scan with unsearched consumers stays open.
 Before applying anything, verify this is the repository I named, review any
 executable content you are about to install, check prerequisites, and keep a
 backup of the current state so every change can be rolled back. Also propose, once, the context-transparency convention in
@@ -96,7 +123,35 @@ l'installazione al tag o commit che ho approvato. Rivedi contenuti eseguibili
 e istruzioni per l'agente, elencando nuovi script, host di rete, download e
 permessi. Strumenti e modelli esterni vanno dichiarati con origine e licenza
 e installati con il ciclo semplificato della voce, con verifica finale,
-chiedendomi prima di ogni download.
+chiedendomi prima di ogni download. Le skill potenzianti esterne dichiarate
+nel catalogo, come wait-what e show-me, vanno proposte con origine e
+licenza, installate solo dalla loro origine, perimetro di una sola skill,
+fissate al tag o commit che approvo, e solo se confermo, e non sono mai un
+requisito: rifiutarle lascia ogni voce pienamente funzionante con il suo
+nucleo. Dimmi onestamente che le originali sono invocabili solo
+dall'utente così come pubblicate; gli strati preventivi girano sulla
+riserva del nucleo, a meno che io confermi l'adattamento locale che le
+rende visibili e invocabili dal modello, con alias registrato e regola
+permanente. Dopo l'installazione verifica per stato: adattata, visibilità
+nella tua lista di skill più un'invocazione di prova con l'esito
+preventivo o solo-vista atteso; non adattata, nessuna invocazione del
+modello tentata o rivendicata e riserva registrata come governante.
+Registra origine, pin, alias, stato di invocazione e verifica nel
+registro sotto external_enhancers; registra lì anche i miei rifiuti. Prima di proporre una potenziate, spiegami in parole semplici che cos'è, che è facoltativa, cosa cambia se la installo e cosa succede se non la installo, come posso richiamarla io stesso, e che l'adattamento è registrazione, visibilità e regola permanente nella mia configurazione, riapplicati a ogni sincronizzazione, non una copia modificata da mantenere.
+Alla sincronizzazione proponi una versione cambiata della potenziate,
+riapplica o riconferma il suo adattamento e riverifica; alla rimozione
+rimuovi alias e regola permanente solo come confermo io.
+Il riallineamento è comportamento, non solo parità: quando una regola è
+cambiata, prendi il manifesto delle regole cambiate dal rilascio (regola,
+formulazioni superate e varianti, tipi di consumatore attesi), scopri i
+consumatori operativi — lavori schedulati, prompt canonici, convenzioni,
+Space, automazioni e istruzioni salvate — cercali, mostrami ogni
+formulazione superata, aggiornala o registra un'eccezione dichiarata solo
+come confermo io, nomina ciò che non hai potuto cercare, e prova il nuovo
+comportamento con un'esecuzione vera o controllata. Registra consumatori,
+stati, eccezioni e prova nel registro sotto consumers. La sola parità
+delle voci installate non chiude una sincronizzazione che ha cambiato una
+regola, ogni tipo di consumatore atteso riconciliato, esito del cancello favorevole, e una scansione con consumatori non cercati resta aperta.
 Prima di applicare qualsiasi cosa, verifica che sia il repository che ho indicato,
 rivedi ogni contenuto eseguibile che stai per installare, controlla i prerequisiti
 e conserva un backup dello stato attuale, così ogni cambiamento è reversibile.
@@ -135,6 +190,7 @@ flowchart TD
 
 - **`catalog.json`** in the repository lists every installable item: skill, Space template, automation recipe, with type, version, portability, dependencies, enhancements, prerequisites and a **content hash** of the item's files. The validator checks that the catalog matches the real contents and that every hash is current, so a change is detected even without a version bump.
 - **`enhanced_by`** names items that make this item better without being required by it, for example a shared method skill. In selective install the enhancer is proposed together with the item, never installed silently and never required: declining it leaves the item fully working on its own core. Generated core copies travel inside the designated skill folders and their single-item archives; the one editable source under `shared/` is authoring material, not a catalog item, and is not installed separately. In sync it is treated as its own item with its own choices, and removing it later does not break the item it enhanced. `depends_on` is the opposite relation: a real requirement, installed or the item does not work.
+- **`external_enhancers`** names third-party skills outside this catalog that improve an item without being required by it, each with its layer, origin, path in the origin repository, licence and installation. Before proposing them, the agent explains to the user, in plain words: what the sister skills are, that they are optional, what changes if installed (direct use for their layers under the recorded adaptation), what happens if not (the rigorous internal fallback governs, nothing lost), that the user can invoke the originals personally, and that the adaptation is register entry, visibility and standing rule in the user's configuration, re-applied at every sync — not a modified copy to maintain. They are proposed in selective install with origin and licence shown, installed only from their origin, single-skill perimeter, pinned to the approved tag or commit, and only on confirmation, and never copied into this package. Declining one is recorded like any declined choice and leaves the item fully working on its own core. Every item carrying the output quality core declares `wait-what` (language and context layer, MIT) and `show-me` (visual layer, MIT). As published, both originals are user-invoked (`disable-model-invocation: true`), `wait-what` reactive and `show-me` brief-prose: without the confirmed local adaptation in [external-tools.md](external-tools.md) — visible and model-invocable where the platform allows, alias registered, standing rule that wait-what logic is preventive and show-me governs the view only — the core fallback governs the preventive layers and the originals stay user-invoked. After installation the agent verifies by state: adapted, visibility in its skill list by canonical name or register-matched alias plus a test invocation with the expected preventive or view-only outcome checked; not adapted, no model invocation attempted or claimed, the user-invoked state and governing fallback recorded. Origin, pin, alias, invocation state and verification are recorded in the register under `external_enhancers`. Visible and model-invocable under the recorded adaptation, a sister skill is opened and used directly for its layer, the core prevailing in conflict; a visible unadapted original stays user-invoked and the fallback applies, declared once per conversation or run only when configuration says one is installed but invisible, or the user asks. On sync a changed enhancer version is proposed, its adaptation re-applied or re-confirmed and verification re-run; on removal its alias and standing rule are removed on confirmation. An agent never claims an installed-but-invisible state without a source.
 - **Versions before the first release tag** stay at the planned release version while contents change; the content hash is what sync compares, so a change is detected and proposed even when the version number does not move. Version numbers start moving at the release tag.
 - **The local install register** lives in your instance at a fixed place, `musesskills/install-register.json` in your Muse workspace, never in the repository. Its schema: repository URL, and per item the id, installed version, content hash, modules, configuration choices and declined choices, with dates. A fixed place and schema mean a later chat, or a new instance with the register restored, finds the same state instead of proposing everything again. The register reveals your tools and choices: treat it as personal data.
 - **Synchronisation** compares the two and presents the choices. Applying a choice updates the register. Declining leaves everything untouched and is remembered as a choice, not treated as an error.
@@ -158,7 +214,9 @@ The register is JSON with a schema version. Example:
 
 ```json
 {
-  "schema_version": 1,
+  "schema_version": 2,
+  "migrated_from": null,
+  "pre_v2_state": null,
   "repository": "https://github.com/OWNER/REPO",
   "items": {
     "explain-clearly": {
@@ -172,6 +230,48 @@ The register is JSON with a schema version. Example:
     },
     "voice-note-inbox": {"state": "declined", "updated_at": "2026-01-01"}
   },
+  "external_enhancers": {
+    "wait-what": {
+      "state": "installed",
+      "origin": "https://github.com/OWNER/REPO",
+      "path": "skills/example",
+      "licence": "MIT",
+      "pinned_ref": "v1.0.0",
+      "alias": "wait_what",
+      "invocation": "model",
+      "adaptation": "visible, model-invocable, preventive standing rule",
+      "verified_at": "2026-01-01",
+      "verification": "visible in skill list; test invocation opened it",
+      "updated_at": "2026-01-01"
+    },
+    "show-me": {
+      "state": "declined",
+      "origin": "https://github.com/OWNER/REPO",
+      "path": "skills/example",
+      "licence": "MIT",
+      "pinned_ref": null,
+      "updated_at": "2026-01-01"
+    }
+  },
+  "consumers": [
+    {
+      "rule": "No cap on themes, sentences or length in chat delivery",
+      "introduced_by": "1.7.0",
+      "superseded_formulations": ["at most three themes", "brief layer only"],
+      "expected_consumer_kinds": ["scheduled job", "canonical prompt", "convention", "Space", "automation", "saved instruction"],
+      "consumers": [
+        {"kind": "scheduled job", "location": "local job name", "found": "at most three themes", "state": "updated", "exception_reason": null, "reason": null, "updated_at": "2026-01-01"},
+        {"kind": "Space", "location": null, "found": null, "state": "unsearched", "exception_reason": null, "reason": "Spaces list not readable with available permissions", "updated_at": "2026-01-01"}
+      ],
+      "expected_kind_states": {"scheduled job": "searched", "canonical prompt": "searched", "convention": "searched", "Space": "unsearched", "automation": "searched", "saved instruction": "searched"},
+      "gate": {"skill": "verify-codified-routine", "state": "installed", "outcome": "open: one unsearched consumer"},
+      "proof": {"kind": "controlled run", "consumer": "local job name", "expected": "report delivered without a theme cap", "outcome": "passed", "side_effects": "none; dry run", "consent": "user confirmed the controlled run", "run_at": "2026-01-01"},
+      "scan_state": "open",
+      "opened_at": "2026-01-01",
+      "closed_at": null,
+      "updated_at": "2026-01-01"
+    }
+  ],
   "conventions": {
     "context-transparency": {
       "state": "installed",
@@ -198,6 +298,8 @@ The register is JSON with a schema version. Example:
 }
 ```
 
+Schema version 2 adds `external_enhancers` and `consumers`. A version 1 register is migrated at first read: a dated backup is kept, both objects are added, and the migrated register is written back immediately as version 2 with top-level `migrated_from: 1` and `pre_v2_state: "unknown"` (both `null` in a register born at version 2), so an open scan or a declined enhancer from before version 2 is never silently read as never proposed; the first sync after migration asks about enhancer choices and any rule change since the last recorded version, and records the answers before closing. An unknown schema version stops the sync. `external_enhancers` is keyed by enhancer id with exactly these fields when installed: `state` (`installed`, `declined` or `removed`), `origin`, `path`, `licence`, `pinned_ref` (the approved tag or commit), `alias` (the registered platform alias, or the canonical name), `invocation` (`model` or `user`), `adaptation` (the confirmed local adaptation in plain words, or `none`), `verified_at`, `verification` (what was executed and its outcome), `updated_at` and, only after a refused update, `refused_pinned_ref`. A failed verification is a state, not an improvisation: the enhancer records `state: "installed"`, `invocation: "user"`, `adaptation: "failed: <what was attempted>"`, `verified_at` and the failed `verification` outcome, and the fallback governs until a later confirmed adaptation verifies. An adaptation is never claimed on a failed verification. Cross-field invariant: `adaptation: "none"` or a failed adaptation requires `invocation: "user"`; `invocation: "model"` requires a recorded confirmed adaptation and a passed verification. A refused enhancer update records `refused_pinned_ref` beside the installed fields, so the same version is not proposed again; a further version may be. Removal has two confirmations, the enhancer and its alias/standing rule: if the user confirms removing the enhancer but not the alias or rule, the state stays `installed` with the disagreement recorded in `verification`, never overwriting the confirmed `adaptation`, and nothing is removed silently; `removed` is recorded only when both are gone. A declined enhancer records exactly `state`, `origin`, `path`, `licence`, `pinned_ref` (the version declined, or `null`) and `updated_at`. A removed enhancer records exactly `state`, `origin`, `path`, `licence`, `pinned_ref`, `alias`, `invocation`, `adaptation`, `verified_at`, `verification` and `updated_at` as history, with alias and standing rule already removed from the instance. `consumers` is a list of changed-rule entries, each with `rule`, `introduced_by`, `superseded_formulations`, `expected_consumer_kinds`, `expected_kind_states` (every expected kind mapped to `searched`, `none-found` or `unsearched`, so an expected kind cannot vanish), `consumers` (each with `kind`, `location` — `null` when the location is unknown — `found`, `state` — `updated`, `exception` or `unsearched` — `exception_reason`, `reason` (why unsearched or location unknown, else `null`) and `updated_at`), `gate` (`skill`, `state` — `installed` or `missing-declared` — and `outcome`), `proof` (`kind`, `consumer`, `expected`, `outcome`, `side_effects`, `consent` — the specific consent for side effects, or `"not required"` for a controlled or dry run without side effects — `run_at`, or `null` before the proof), `scan_state` (`open` or `closed`), `opened_at`, `closed_at` and `updated_at`.
+
 States are installed, declined, removed and never proposed. The content hash is SHA-256 over each file's path and contents, each length-prefixed, in sorted order, excluding hidden files and caches; `build_skills.py` is the canonical implementation. Sync compares three hashes: catalog, register and the installed files. Catalog different from register means an update exists. Installed different from register means local modifications: they are shown, preserved by default, and never overwritten without explicit confirmation. A documentation-only change is reported as such and does not reopen a declined choice. An item missing from the catalog is reported as removed upstream and kept until you decide. A corrupt or unknown-schema register stops the sync with a plain report and a backup copy; nothing is guessed. Backups live beside the register with a date, are kept for the last three changes, and rollback restores files, configuration and register together, then verifies with the item's test case. Repository identity is verified against the URL and the release tag or commit you approved; executable changes list new scripts, network hosts, downloads and permissions before approval.
 
 The `conventions` object records conventions that are not catalog items. Its one current key is `context-transparency`, with exactly these fields: `state` (`installed`, `declined` or `removed`; a missing key means never proposed and not active), `fragment_hash` (the hash of the last upstream fragment the user considered, accepted or refused), `installed_fragment_hash` (the hash of the fragment text actually written in the rules file, or `null` when none is installed), `refused_fragment_hash` (the hash of the currently refused proposal, or `null`), `rules_file` (the local path of the instance rules file, recorded at install time), `configuration` (the choices below, `{}` when none were chosen), and `proposed_at` / `updated_at` dates. The configuration fields are `reporting` (`on`, `quiet` or `off`), `context_line_language`, `checkpoint_alarm_absolute_tokens`, `yellow_percent_of_compaction_trigger`, `red_percent_of_compaction_trigger`, `quota_warning_percent`, `resume_default_policy` (`automatic-approved-run`, `announce-and-ask` or `manual`, with announce-and-ask the general default and automatic recorded per run only inside an approved run shape), `watchdog_poll_minutes`, `watchdog_max_poll_minutes` and `watchdog_max_armed_hours` (polling cadence, its maximum and maximum armed time, absolute ceilings of 1440 minutes and 168 hours that configuration may only lower; a watchdog is armed only while a chain is open), each stating its form in its name.
@@ -217,6 +319,21 @@ State transitions, each applied only on the user's confirmation and recorded bef
 - **Removed**: on the user's request, delete the fragment, markers included, from `rules_file`; record `state: "removed"` and `installed_fragment_hash: null`, keep `fragment_hash` as the last considered hash so the same fragment is not immediately re-proposed, and keep `configuration` until the user asks to delete it. A later upstream change may propose it again, like a declined choice.
 - **Locally edited**: the fragment found in `rules_file` hashes differently from `installed_fragment_hash`. Show the difference and offer merge, overwrite or keep-yours, as for items. Merge writes the merged fragment, preserving the recorded configuration, and records `installed_fragment_hash` as the hash of the merged text written and `fragment_hash` as the upstream hash merged from, with `refused_fragment_hash: null`. Overwrite lists exactly which local changes would be lost, backs them up, writes the upstream fragment with the recorded configuration applied, and records `fragment_hash` as that upstream hash, `installed_fragment_hash` as the hash of the text written, and `refused_fragment_hash: null`. Keep-yours writes nothing, records the local hash as `installed_fragment_hash`, and leaves `fragment_hash` at the last considered upstream hash, so a later upstream change is still proposed, with the local edit shown.
 - **Configuration changed by asking**: rewrite the fragment's configuration lines in `rules_file`, and update `configuration` and `installed_fragment_hash`; `fragment_hash` does not move, because the upstream fragment did not change.
+
+## Consumer scan: realignment is behaviour, not only parity
+
+Parity answers one question: do the installed items match the released catalog? Realignment must answer a wider one: does the instance behave under the new rules? Between the two stand the operative consumers. A consumer is every place that applies a rule: a scheduled job, a canonical prompt, a convention in the instance rules, a Space, an automation, a saved instruction. A consumer can hold a copy of a superseded rule, and the copy nearest the task wins over the new rule. A theme cap removed from every skill survived in a scheduled job exactly this way, through complete parity checks.
+
+When a sync changes a rule — a contract, a delivery shape, an ordering, a threshold — the sync is not complete until the consumer scan closes. The scan starts from a manifest, never from inference over the diff: the pull request and the release that change a rule list, per changed rule, the rule in plain words, the superseded formulations and their close variants to search for, and the consumer kinds expected to carry it. Whoever synchronises copies that manifest into the register entry before searching.
+
+1. **Discover the consumers.** Enumerate the operative surfaces from the instance itself, kind by kind: the scheduled-jobs list, the Spaces list, the canonical prompts and saved instructions on disk, the instance rules and conventions file, the automations and their configurations, and the installed skills. Each enumeration uses the access the instance exposes; a kind that cannot be enumerated, or a consumer that cannot be read with the available permissions, is recorded as `unsearched` with the reason, never assumed clean and never silently skipped.
+2. **Register per rule.** The local register records, under `consumers`, one entry per changed rule with the schema above: manifest, consumers found with kind, location and formulation found, each consumer's state, the proof, and `scan_state`. The register is personal data, like the rest of it; locations and formulations never enter the repository.
+3. **Search for superseded formulations.** Search every discovered consumer for the manifest's old wording and variants, and for the semantic equivalent in other words: a cap, threshold or ordering can survive reworded. A search that only reads installed items is not a scan.
+4. **Update or declare the exception.** Each superseded formulation is shown to the user, old beside new. It is updated to the new rule, or kept as a declared exception with its reason, only as the user confirms. Silence is not an exception. A consumer the user cannot evaluate is explained before any change, under the output contract.
+5. **Prove the behaviour.** This behavioural proof is one run that exercises the changed rule through a consumer that carried the old formulation, with the expected outcome stated before and the result recorded in `proof`. Where no consumer carried the old formulation, or every consumer that carried it is a declared exception keeping it, the proof runs through one registered non-exception consumer of the rule, or a controlled fixture consumer built for the proof, and says which; an exception consumer never proves the new behaviour it was excepted from. Where a real run would cause side effects — sending a message, changing external state — the proof is a controlled or dry run with the same decision path, or a real run only with the user's specific consent for those side effects, recorded in `proof.consent`. Parity of installed files is necessary and no longer sufficient.
+6. **Gate it.** The verify-codified-routine audit is the gate of this step when that skill is installed: rules as contract, wide analysis across consumers, proposal before change, confirmation, end-to-end verification of the real output. Without it, the steps above are the minimum and the missing gate is declared.
+
+Closure is a state, not a feeling. `scan_state` becomes `closed` only when every expected consumer kind is reconciled in `expected_kind_states` as `searched` or `none-found` — an expected kind omitted or `unsearched` keeps the scan open, and zero discovered consumers closes nothing by itself — every discovered consumer is `updated` or `exception`, no consumer is `unsearched`, the gate outcome is recorded and favourable — an open or failed gate outcome keeps the scan open — and the proof outcome is recorded as passed. A manifest with empty `expected_consumer_kinds` or empty `superseded_formulations` is incomplete and closes nothing: the incompleteness is declared and the scan stays open. In `expected_kind_states`, `searched` means the kind was enumerated and its consumers searched, `none-found` means enumeration found no consumer of that kind; `none-found` beside a registered consumer of that kind is a contradiction and keeps the scan open until corrected. Consumer kinds are the closed set: scheduled job, canonical prompt, convention, Space, automation, saved instruction, installed skill. A scan with unsearched consumers, or with every consumer an exception and no proof, stays `open` and is named as open at every sync until it closes; naming unsearched consumers never closes it. A later sync that changes the same rule reopens the entry (`scan_state` back to `open`, `closed_at` cleared); a sync that changes no rule does not rescan, and says so.
 
 ## Customisation and updates
 

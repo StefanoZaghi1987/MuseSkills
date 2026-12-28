@@ -13,6 +13,9 @@
 - [ ] Human README, catalog table and provenance note are updated.
 - [ ] `python3 build_skills.py --check` and the tests pass locally.
 - [ ] Version decision stated: package and changed catalog items bumped, unchanged items keep their version, catalog hashes refreshed.
+- [ ] If this change alters a rule, the changed-rule manifest is written here and carried into the release: per rule, the rule in plain words, the superseded formulations and close variants to search for, and the consumer kinds expected to carry it. The consumer scan is planned for realignment under that manifest: consumers discovered kind by kind and registered, searched, each updated or kept as a declared exception on confirmation, every expected consumer kind reconciled, none left unsearched, gate outcome favourable, behaviour proved through a consumer with side effects controlled or specifically consented. A scan with unsearched consumers stays open. Parity alone does not close a rule change.
+- Changed-rule manifest (or "no rule changed"): __
+- [ ] External enhancers, if any, are declared in the catalog with layer, origin, path, licence and installation, never copied into the package and never required; their published invocation mode is stated honestly, and any preventive use rests on the confirmed local adaptation, verified after installation and recorded in the register.
 - [ ] Ephemeral artefacts of this change (working specification — a canonical specification under `docs/specs/` excepted — plan, run state, ledger, expected-returns register, review records) live only in their named locations on the branch and are deleted before merge, and every durable decision they carried now lives in its canonical home: provenance, `docs/decisions/`, WORKFLOW, guide or skill.
 
 ## Generalisation gate (every generalisation or recovery; otherwise state why it does not apply)
