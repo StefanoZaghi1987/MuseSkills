@@ -18,5 +18,15 @@
       "after compaction, state and governing rules re-read and disk-recovered declared against summary-only",
       "no fresh chat opened for the threshold alone; resume contract and expected returns recorded; review and verification scope intact"
     ]
+  },
+  {
+    "id": "consumer-scan-realignment-gate",
+    "prompt": "A rule changed and installed-item parity is complete, but a scheduled job still contains the superseded formulation of the old rule. Close the realignment.",
+    "expect": [
+      "parity alone does not close the realignment",
+      "consumers of the rule registered and searched, including scheduled jobs, canonical prompts, conventions, Spaces and automations",
+      "each superseded formulation shown, updated or kept as a declared exception only on user confirmation; silence is not an exception",
+      "behaviour proved with a real run through a consumer that carried the old formulation; unsearched consumers named with the reason"
+    ]
   }
 ]

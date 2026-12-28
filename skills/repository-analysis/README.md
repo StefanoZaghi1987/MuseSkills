@@ -22,7 +22,7 @@ The scheduled `repository-watch` automation is only the trigger: cadence, baseli
 
 Long work under this skill follows the generated context core copy it carries, byte-identical to the one editable source in the repository — three meters never conflated, measurement and one context line, state checkpointed on disk, resume contract and expected returns recorded, managed compaction by default, fresh chat only by decision test and visibility protocol, review never cut for context or quota; the full procedure lives in context-handover when installed, and the core is the minimum without it.
 
-Delivery is two layers by default under the shared output quality core, and under the full explain-clearly contract when installed: a chat layer understandable on its own and a document layer with file evidence, delivered as a native attachment. A configured single layer is honoured instead and carries concepts, differences, verdict and decisions standalone, with no document promised. An analysis that fails the quality gate, or whose promised document is unreachable, is not complete, and no baseline advances on it.
+Delivery is two layers by default under the shared output quality core, and under the full explain-clearly contract when installed: a chat layer understandable on its own and a document layer with file evidence, delivered as a native attachment. A configured single layer is honoured instead and carries concepts, differences, verdict and decisions standalone, with no document promised. Before writing, the concept map is built: mental model in one plain sentence, concepts it stands on in reader order with base concepts re-presented briefly, one concrete case crossing the system, the view decided. Architecture, flow, state and system comparisons carry a view in the form the surface renders, or a declared exception — under the trigger the only exceptions are an explicit user request for text only or a surface that cannot carry any view, both declared. No cap on themes, sentences or length in any form, and delivery never recompresses a scheduled or delegated report into a brief layer. An analysis that fails the quality gate, or whose promised document is unreachable, is not complete, and no baseline advances on it.
 
 ## Data levels
 
@@ -40,7 +40,7 @@ Delivery is two layers by default under the shared output quality core, and unde
 
 ## Portability
 
-Portable core: the analysis works in any assistant that can read the repositories; scheduled watching is Muse only.
+Portable core: the analysis works in any assistant that can read the repositories; scheduled watching by scheduled job is Muse only. Prerequisites: read access to the configured repositories.
 
 ## Learning
 

@@ -21,6 +21,8 @@ Long work under this skill follows the generated context core copy it carries, b
 
 Output follows the shared output quality core: understandable on its own, concepts before technique, declared language, readable documents; the full contract lives in explain-clearly when installed.
 
+This skill is also the gate of the consumer scan. When a rule changes or an instance is realigned, installed-item parity is not enough: operative consumers — scheduled jobs, canonical prompts, conventions, Spaces, automations, saved instructions, installed skills — are discovered kind by kind under the changed-rule manifest, registered and searched for superseded formulations, each updated or kept as a declared exception on your confirmation, every expected kind reconciled with none unsearched and a favourable gate outcome, and the new behaviour is proved through a consumer that carried the old wording, or a registered non-exception or controlled fixture consumer, with side effects controlled or specifically consented.
+
 ## Data levels
 
 This skill needs no personal data at any level.

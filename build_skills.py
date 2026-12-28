@@ -65,6 +65,29 @@ Validation fails when:
   formulation survives in a governed document;
 - a catalog item declares an enhanced_by relation that is not a list of
   known item ids, names itself, or duplicates a hard dependency;
+- a catalog item declares external_enhancers that are malformed — not a
+  list of objects with exactly id, layer, origin, path, licence and
+  install as non-empty strings, a non-kebab id, an origin that is not a
+  plain https URL with a host, a path escaping the origin repository, an
+  install text that does not state optional/never copied/never
+  required, a duplicate id, or an id that is also a catalog item — or an
+  item carrying the output quality core does not declare both wait-what
+  and show-me exactly as the canonical declaration (layer, origin,
+  path, licence, install), or docs/external-tools.md and
+  docs/installation.md lose the operative declaration clauses (origins,
+  paths, licence, user-invoked originals, single-skill perimeter, pin,
+  visibility and test-invocation verification): third-party enhancers
+  are declared, never copied and never required;
+- the consumer-scan realignment protocol is not codified where it must
+  live: docs/installation.md without the changed-rule manifest,
+  consumer discovery, register schema (consumers and
+  external_enhancers, schema version 2), search for superseded
+  formulations, update-or-declared-exception, behavioural proof with
+  controlled side effects and the closure state; WORKFLOW.md or the
+  pull request template without the manifest and consumer-scan items;
+  or verify-codified-routine without its realignment gate. Parity of
+  installed items alone must never close a rule change, and a scan
+  with unsearched consumers stays open;
 - the generalisation method is not codified where it must live: WORKFLOW.md
   without the classified loss inventory, equivalence evals, double review
   gate and recreation-from-zero closing gate; a pull request template
@@ -91,6 +114,7 @@ import os
 import re
 import sys
 import unicodedata
+import urllib.parse
 import tempfile
 import zipfile
 from dataclasses import dataclass
@@ -2980,6 +3004,121 @@ def _no_duplicate_json_keys(pairs):
         result[key] = value
     return result
 
+def check_consumer_scan(errors: list[str]) -> None:
+    """Realignment is behaviour, not only parity, codified in place.
+
+    The phrase sets are the operative clauses, not tokens: manifest,
+    discovery, register schema, closure state and proof must all be
+    present, so hollowing the protocol to a title plus keywords fails.
+    """
+    required = (
+        ("docs/installation.md",
+         ("Consumer scan: realignment is behaviour, not only parity",
+          "changed-rule manifest", "superseded formulations",
+          "expected consumer kinds", "Discover the consumers",
+          "scheduled-jobs list", "Spaces list", "unsearched",
+          "declared exception", "Silence is not an exception",
+          "behavioural proof", "controlled or dry run",
+          "specific consent", "scan_state", "stays `open`",
+          "verify-codified-routine", '"consumers"',
+          '"external_enhancers"', '"schema_version": 2',
+          "pinned_ref", "invocation",
+          "the scan starts from a manifest, never from inference",
+          "Closure is a state, not a feeling",
+          "every expected consumer kind is reconciled",
+          "A scan with unsearched consumers",
+          "Realignment is behaviour, not only parity: when a rule changed",
+          "Il riallineamento è comportamento, non solo parità",
+          "external_enhancers; record my declines there too",
+          "registra lì anche i miei rifiuti",
+          "no model invocation attempted or",
+          "nessuna invocazione del",
+          "expected_kind_states", "migrated_from",
+          "only if I confirm", "solo se confermo",
+          "only as I confirm", "solo come confermo io",
+          "every expected consumer kind reconciled",
+          "ogni tipo di consumatore atteso riconciliato")),
+        ("WORKFLOW.md",
+         ("consumer scan", "changed-rule manifest",
+          "superseded formulations", "declared exception",
+          "none left unsearched", "stays open",
+          "Parity of installed items alone does not close a rule change")),
+        ("skills/verify-codified-routine/SKILL.md",
+         ("Consumer scan: the realignment gate",
+          "changed-rule manifest", "superseded formulation",
+          "declared exception", "behavioural proof",
+          "scan_state", "unsearched", "side effects",
+          "Never infer the search list from the diff alone",
+          "Naming unsearched consumers never closes the scan")),
+        (".github/pull_request_template.md",
+         ("changed-rule manifest", "consumer scan",
+          "none left unsearched", "stays open")),
+    )
+    installation = ROOT / "docs/installation.md"
+    if installation.is_file():
+        text = installation.read_text(encoding="utf-8")
+        for clause, minimum in (("only if I confirm", 2),
+                                ("solo se confermo", 2),
+                                ("exception only as I confirm", 1),
+                                ("come confermo io, nomina", 1)):
+            if text.count(clause) < minimum:
+                errors.append(
+                    "docs/installation.md: prompt confirmation clause "
+                    f"{clause!r} appears {text.count(clause)} time(s), "
+                    f"expected at least {minimum} (enhancer and "
+                    "consumer prompts)"
+                )
+    for rel, phrases in required:
+        path = ROOT / rel
+        if not path.is_file():
+            if rel.startswith("skills/"):
+                continue
+            errors.append(f"{rel}: missing; the consumer-scan protocol "
+                          "lives there")
+            continue
+        text = path.read_text(encoding="utf-8").lower()
+        for phrase in phrases:
+            if phrase.lower() not in text:
+                errors.append(
+                    f"{rel}: consumer-scan protocol missing {phrase!r}"
+                )
+
+# The canonical sister-skill declarations. Every item carrying the
+# output quality core declares both, exactly as here: origin, path,
+# licence, layer and installation semantics are not free text, because
+# a falsified origin or licence is a false declaration to the user.
+CANONICAL_EXTERNAL_ENHANCERS = {
+    "wait-what": {
+        "id": "wait-what",
+        "layer": "language and context",
+        "origin": "https://github.com/mattpocock/skills",
+        "path": "skills/productivity/wait-what",
+        "licence": "MIT",
+        "install": (
+            "Optional. Install only this skill from the origin "
+            "repository, following its instructions, pinned to the "
+            "tag or commit the user approved; never copied into this "
+            "package, never required, never installed silently."
+        ),
+    },
+    "show-me": {
+        "id": "show-me",
+        "layer": "visual",
+        "origin": "https://github.com/humanlayer/skills",
+        "path": "plugins/show-me/skills/show-me",
+        "licence": "MIT",
+        "install": (
+            "Optional. Install only this skill from the origin "
+            "repository, following its instructions, pinned to the "
+            "tag or commit the user approved; never copied into this "
+            "package, never required, never installed silently."
+        ),
+    },
+}
+EXTERNAL_ENHANCER_FIELDS = frozenset(
+    ("id", "layer", "origin", "path", "licence", "install"))
+
+
 def check_catalog(errors: list[str]) -> None:
     """catalog.json must match the real contents, item by item."""
     catalog_path = ROOT / "catalog.json"
@@ -3132,6 +3271,152 @@ def check_catalog(errors: list[str]) -> None:
                     f"catalog.json: {item_id!r} lists {enhancer!r} as both "
                     "dependency and enhancement; choose one relation"
                 )
+        external = item.get("external_enhancers", [])
+        if not isinstance(external, list):
+            errors.append(
+                f"catalog.json: {item_id!r} external_enhancers must be a list"
+            )
+            external = []
+        external_ids = []
+        for entry in external:
+            if not isinstance(entry, dict):
+                errors.append(
+                    f"catalog.json: {item_id!r} external_enhancers entries "
+                    "must be objects"
+                )
+                continue
+            if set(entry) != EXTERNAL_ENHANCER_FIELDS:
+                errors.append(
+                    f"catalog.json: {item_id!r} external enhancer "
+                    f"{entry.get('id')!r} fields must be exactly "
+                    f"{sorted(EXTERNAL_ENHANCER_FIELDS)}, got "
+                    f"{sorted(entry)}"
+                )
+            for field in sorted(EXTERNAL_ENHANCER_FIELDS):
+                value = entry.get(field)
+                if not isinstance(value, str) or not value.strip():
+                    errors.append(
+                        f"catalog.json: {item_id!r} external enhancer "
+                        f"{entry.get('id')!r} field {field!r} must be a "
+                        "non-empty string"
+                    )
+            entry_id = entry.get("id")
+            if isinstance(entry_id, str):
+                external_ids.append(entry_id)
+                if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", entry_id):
+                    errors.append(
+                        f"catalog.json: {item_id!r} external enhancer id "
+                        f"{entry_id!r} is not a kebab-case identifier"
+                    )
+                if entry_id in ids:
+                    errors.append(
+                        f"catalog.json: {item_id!r} external enhancer "
+                        f"{entry_id!r} is also a catalog item; external "
+                        "enhancers live outside the catalog"
+                    )
+            origin = entry.get("origin")
+            if isinstance(origin, str):
+                parsed = urllib.parse.urlparse(origin)
+                if (parsed.scheme != "https" or not parsed.netloc
+                        or "." not in parsed.netloc
+                        or parsed.username or parsed.password
+                        or parsed.port is not None
+                        or ".." in parsed.path.split("/")
+                        or "%" in origin
+                        or parsed.query or parsed.fragment):
+                    errors.append(
+                        f"catalog.json: {item_id!r} external enhancer "
+                        f"{entry_id!r} origin is not a plain https URL "
+                        "with a host"
+                    )
+            path_value = entry.get("path")
+            if isinstance(path_value, str):
+                parts = path_value.split("/")
+                decoded = urllib.parse.unquote(path_value)
+                if (path_value.startswith("/") or "\\" in path_value
+                        or "%" in path_value or "?" in path_value
+                        or "#" in path_value
+                        or decoded != path_value
+                        or any(part in ("", ".", "..")
+                               for part in decoded.split("/"))):
+                    errors.append(
+                        f"catalog.json: {item_id!r} external enhancer "
+                        f"{entry_id!r} path must be a relative path "
+                        "inside the origin repository, without .."
+                    )
+            licence = entry.get("licence")
+            if isinstance(licence, str) and re.match(
+                    r"(?i)(?:not|no|non|unlicensed|proprietary)\b",
+                    licence.strip()):
+                errors.append(
+                    f"catalog.json: {item_id!r} external enhancer "
+                    f"{entry_id!r} licence {licence!r} is a negation, "
+                    "not a licence name"
+                )
+            if isinstance(licence, str) and not re.fullmatch(
+                    r"(?:MIT|Apache-2\.0|BSD-(?:2|3)-Clause|ISC|Zlib|"
+                    r"GPL-[23]\.0(?:-only|-or-later)?|"
+                    r"LGPL-[23](?:\.1)?(?:-only|-or-later)?|"
+                    r"AGPL-3\.0(?:-only|-or-later)?|MPL-2\.0|EPL-2\.0|"
+                    r"CC0-1\.0|CC-BY(?:-SA)?-4\.0|Unlicense)",
+                    licence.strip()):
+                errors.append(
+                    f"catalog.json: {item_id!r} external enhancer "
+                    f"{entry_id!r} licence is not a licence name"
+                )
+            install = entry.get("install")
+            if isinstance(install, str):
+                lowered = install.lower()
+                contradictory = re.search(
+                    r"required in practice|mandatory|except|must install|"
+                    r"must use it|automatically|compulsory|obligatory|"
+                    r"do not ask|bundle it|"
+                    r"without asking|copy (?:it|its files) into|"
+                    r"in name but|only a label|"
+                    r"(?<!never )(?<!never be )install(?:ed)? silently",
+                    lowered)
+                if ("optional" not in lowered
+                        or "never copied" not in lowered
+                        or "never required" not in lowered
+                        or contradictory):
+                    errors.append(
+                        f"catalog.json: {item_id!r} external enhancer "
+                        f"{entry_id!r} install must state optional, "
+                        "never copied and never required"
+                    )
+            canonical = CANONICAL_EXTERNAL_ENHANCERS.get(entry_id)
+            if canonical is not None and entry != canonical:
+                errors.append(
+                    f"catalog.json: {item_id!r} external enhancer "
+                    f"{entry_id!r} differs from the canonical "
+                    "declaration (layer, origin, path, licence, "
+                    "install); a falsified origin or licence is a "
+                    "false declaration"
+                )
+        if len(external_ids) != len(set(external_ids)):
+            errors.append(
+                f"catalog.json: {item_id!r} external_enhancers duplicates "
+                "an id"
+            )
+        # Criterion: every item carrying the output quality core
+        # declares both sister skills, canonically.
+        carries_core = False
+        for core_rel in ("SKILL.md", "analysis-prompt.md"):
+            core_file = ROOT / item_path / core_rel
+            if core_file.is_file() and "<!-- output-core:start -->" in \
+                    core_file.read_text(encoding="utf-8",
+                                        errors="replace"):
+                carries_core = True
+        if carries_core:
+            for required in CANONICAL_EXTERNAL_ENHANCERS:
+                if required not in external_ids:
+                    errors.append(
+                        f"catalog.json: {item_id!r} carries the output "
+                        f"quality core but does not declare the "
+                        f"external enhancer {required!r}; the "
+                        "explanation layers declare their sister "
+                        "skills, never copy them"
+                    )
         catalogued.add(item_path)
     for section in CATALOG_SECTIONS.values():
         section_dir = ROOT / section
@@ -3141,6 +3426,39 @@ def check_catalog(errors: list[str]) -> None:
             rel = folder.relative_to(ROOT).as_posix()
             if rel not in catalogued:
                 errors.append(f"catalog.json: {rel} exists but is not catalogued")
+    for doc_rel, phrases in (
+        ("docs/external-tools.md",
+         ("wait-what", "show-me", "https://github.com/mattpocock/skills",
+          "skills/productivity/wait-what",
+          "https://github.com/humanlayer/skills",
+          "plugins/show-me/skills/show-me", "MIT", "external enhancer",
+          "disable-model-invocation: true", "user-invoked",
+          "single-skill perimeter", "pinned to the tag or commit",
+          "visible in the agent's skill list",
+          "test invocation", "never copied", "never required",
+          "So there are exactly two honest states",
+          "A visible original without that adaptation stays user-invoked",
+          "no model invocation is attempted or claimed")),
+        ("docs/installation.md",
+         ("external_enhancers", "wait-what", "show-me",
+          "disable-model-invocation: true", "user-invoked",
+          "single-skill perimeter", "pinned_ref",
+          "test invocation", "never copied into this package",
+          "a visible unadapted original stays user-invoked",
+          "the core prevailing in conflict")),
+    ):
+        doc = ROOT / doc_rel
+        if not doc.is_file():
+            errors.append(f"{doc_rel}: missing; external enhancers are "
+                          "declared there")
+            continue
+        doc_text = doc.read_text(encoding="utf-8")
+        for phrase in phrases:
+            if phrase not in doc_text:
+                errors.append(
+                    f"{doc_rel}: external enhancer declaration missing "
+                    f"{phrase!r}"
+                )
 
 
 
@@ -3234,6 +3552,7 @@ def main() -> int:
     check_context_transparency(errors)
     check_structured_run_state(errors)
     check_generalisation_method(errors, dirs)
+    check_consumer_scan(errors)
     check_catalog(errors)
     check_symlinks(errors)
     check_json(errors)
