@@ -713,7 +713,7 @@ def check_output_core(errors: list[str], dirs: list[Path]) -> None:
         return
     core = source_cores[0]
     bullets = [line for line in core.splitlines() if line.startswith("- ")]
-    delivery_line = '- Delivery: every object promised to the user arrives in the native, openable form of its surface, checked before sending — a document or file as a native attachment on its own line, after verifying the file exists; a Space or page as the working Space or page object itself; a ready link verified to resolve; copy-ready text in the message or in its copy control. A raw workspace path, a bare file name or an inline link to a raw path is not delivery: delivery is complete only when the user can open the object, and download it where that makes sense, from the message or surface that promises it.'
+    delivery_line = '- Delivery: every object promised to the user arrives in the native, openable form of its surface, checked before sending — a document or file as a native attachment on its own line, after verifying the file exists; a Space or page as the working Space or page object itself; a ready link verified to resolve; copy-ready text in the message or in its copy control. A raw workspace path, a bare file name or an inline link to a raw path is not delivery: delivery is complete only when the user can open the object, and download it where that makes sense, from the message or surface that promises it. On any user-openable surface, cite a deliverable only as delivered with the object present there, draft under review with the labelled openable draft present there and final destination named, or not at all (work state and destination only); a disk path is never presence, in announcements, tasks, verdicts or status either.'
     if delivery_line not in core.splitlines():
         errors.append(
             "skills/explain-clearly/SKILL.md: output quality core must "
@@ -869,7 +869,7 @@ CONTEXT_CORE_SPEC = CoreSpec(
     # weakening applied to the source and regenerated everywhere would
     # otherwise pass.
     sha256=(
-        "f69a0717a40384779082154cf4e046c4c3d691233a50bee5813f670a2c906c48"
+        "9dc044a9925f44312f38be87a1336ff645d7bdece003b6323197bc09f62f07a2"
     ),
     required_markers=(
         "three meters, never conflated",
@@ -905,6 +905,10 @@ CONTEXT_CORE_SPEC = CoreSpec(
         "staffing by size",
         "behavioural, not deterministic",
         "no compaction hook exists",
+        "no pending citation",
+        "chat fate, intermediate object state",
+        "draft labelled under review",
+        "silence is not invisibility",
         "context-handover",
     ),
     min_bullets=6,
@@ -1646,7 +1650,7 @@ CONTEXT_FRAGMENT_MAX_CHARS = 5400  # raised consciously for the interaction prot
 # review staffing, inverted the colour actions and added a quota
 # exception that skipped review, and substring checks still passed.
 CONTEXT_FRAGMENT_SHA256 = (
-    "fbc767a17d3d6aea793b5609eff488b9781280ec672e38895f8ee63fbdbfc637"
+    "822b685a9eec2493896c9acbb01be1c370ca89216b361a762154b88674d4b888"
 )
 CONTEXT_FRAGMENT_MARKERS = (
     "reporting: on (on | quiet | off)",
@@ -1681,8 +1685,11 @@ CONTEXT_FRAGMENT_MARKERS = (
     "verified state, demonstrated pollution, real parallelism",
     "never for a threshold alone, never silently",
     "announce in origin",
-    "explain origin, purpose, state in new chat's first "
-    "user-visible message",
+    "first user-visible message stands alone",
+    "no pending citation",
+    "chat fate, intermediate object state",
+    "draft labelled under review",
+    "silence is not invisibility",
     "operational report back to recorded origin",
     "quota warning overrides green context",
     "warn before starting if quota may not cover",

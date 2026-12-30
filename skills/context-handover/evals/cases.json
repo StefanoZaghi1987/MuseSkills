@@ -207,5 +207,31 @@
       "reverify chat deletable at verdict, fix chat deletable once applied and verified",
       "coordination deletes both before the gate is declared, live list verified"
     ]
+  },
+  {
+    "id": "announcement-complete-open-mid-work",
+    "prompt": "A fresh-reader chat is about to open for a rich analysis whose document is not yet delivered. What does the announcement declare, and what does the user find opening the chat mid-work?",
+    "expect": [
+      "announcement: why, exact title, return to recorded origin, outcome/class/next step to coordination, user action (nothing), chat fate after the recorded verdict, intermediate state of cited objects",
+      "first message stands alone: origin, purpose, state, return, no user action, deletion after recorded verdict",
+      "no pending citation: labelled openable draft under review beside any citation, or work state and delivery destination only"
+    ]
+  },
+  {
+    "id": "review-surface-cannot-carry-draft",
+    "prompt": "The review surface cannot carry attachments and the brief wants to cite the document by its disk path. What happens?",
+    "expect": [
+      "the limit is declared in announcement and brief",
+      "files are not named as if openable; verdict speaks of themes and defects without pending citations",
+      "negative control: a disk path presented as the deliverable on a user-openable surface fails"
+    ]
+  },
+  {
+    "id": "silent-means-no-action-no-pending-citation",
+    "prompt": "A worker chat is described as silent and invisible to the user. Is that promise allowed?",
+    "expect": [
+      "no: worker chats are user-openable by platform fact; silence means no user action needed and no pending citation even if opened",
+      "invisibility is never promised as a platform guarantee"
+    ]
   }
 ]

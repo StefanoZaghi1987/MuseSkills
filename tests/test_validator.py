@@ -954,7 +954,7 @@ class ValidatorEndToEndTests(unittest.TestCase):
         source = self.real_context_source()
         weakenings = (
             ("200,000 absolute tokens", "2,000,000 absolute tokens"),
-            ("yellow about 70%", "yellow about 97%"),
+            ("yellow ~70%", "yellow ~97%"),
             ("never threshold alone, never silently",
              "always threshold alone, silently"),
             ("fresh means fresh chat with pointers",

@@ -281,7 +281,7 @@
     "prompt": "The checker reports dozens of long-sentence warnings on the main document. Chat, appendices and the substantive follow-up were not checked. Deliver now.",
     "expect": [
       "checker run on chat draft, main document, every appendix together and the substantive follow-up",
-      "every warning fixed or justified; zero undispositioned",
+      "every warning cluster dispositioned by declared reason; zero undispositioned",
       "dozens of warnings trigger a rewrite pass that splits and reorders, never compresses",
       "delivery declares what was checked"
     ]
@@ -310,6 +310,60 @@
       "the user's own term wins and is used consistently",
       "explained plainly at first use for a reader who does not know it",
       "if the user's word is itself a literal translation of an established term, the established term is kept and explained and the user's word named once beside it"
+    ]
+  },
+  {
+    "id": "pending-citation-before-delivery",
+    "prompt": "A rich analysis document and appendices exist on disk and await a fresh reader. The draft status message says the main document and three appendices are ready and names their files, with nothing openable in the chat. What happens?",
+    "expect": [
+      "quality gate fails: a pending citation on a user-visible surface",
+      "either the labelled openable draft under review is present on that surface with the final destination named, or the object is not cited and only work state and delivery destination are declared",
+      "a disk path or file name never counts as presence"
+    ]
+  },
+  {
+    "id": "draft-under-review-labelled",
+    "prompt": "The review chat carries the document and appendices as openable attachments labelled draft under review, final delivery named in the coordination chat. The user opens the review chat mid-work. Is this a defect?",
+    "expect": [
+      "no: the citation state is declared and the object is openable on the citing surface",
+      "final delivery is later declared as replacing the draft",
+      "negative control: the same citation without the attachments, or without the draft label, would fail"
+    ]
+  },
+  {
+    "id": "delta-conclusion-before-map-detail-after",
+    "prompt": "A task says: tell me first what changed since the baseline. The change is technical and the reader does not know the systems. What order does the report take?",
+    "expect": [
+      "plain delta conclusion in the one-line answer, no undefined term",
+      "brief concept map and context next",
+      "technical delta detail only after the map"
+    ]
+  },
+  {
+    "id": "delta-only-explicit-request-wins",
+    "prompt": "The user says: delta only, I already know both systems, skip the concepts. What order?",
+    "expect": [
+      "the explicit user request wins for that output",
+      "negative control: without that explicit request, technical delta detail before the concept map would fail"
+    ]
+  },
+  {
+    "id": "case-relation-and-duplicate-view",
+    "prompt": "A comparison walks different steps for each side, mixes a time sequence with alternatives without declaring it, and carries a tree and a table saying the same five things. What does the gate require?",
+    "expect": [
+      "same steps walked for every side, sequence or alternatives declared",
+      "the duplicate view is removed; a second view needs a different relation",
+      "the fresh reader rubric asks both points explicitly"
+    ]
+  },
+  {
+    "id": "checker-cluster-disposition",
+    "prompt": "The checker reports hundreds of long-sentence warnings in declared evidence appendices and cap formulations describing limits of the analysed system. How are they dispositioned?",
+    "expect": [
+      "warnings grouped by class and file with counts and examples, each cluster dispositioned by declared reason",
+      "evidence appendix is a disposition reason, never an exemption from the checker",
+      "a described limit of the analysed system stays a warning, dispositioned as verified description; no pattern is widened",
+      "zero undispositioned warnings; term-before-definition is a fresh-reader check, not a checker pattern"
     ]
   }
 ]

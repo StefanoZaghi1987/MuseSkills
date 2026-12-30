@@ -1,12 +1,12 @@
 {
   "name": "MuseSkills",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "items": [
     {
       "id": "explain-clearly",
       "type": "skill",
       "path": "skills/explain-clearly",
-      "version": "1.9.0",
+      "version": "1.10.0",
       "portability": "portable",
       "depends_on": [],
       "external_enhancers": [
@@ -30,13 +30,13 @@
       "prerequisites": [
         "Python 3 (optional, only for the warning checker script)"
       ],
-      "content_hash": "sha256:3723c6c919d1c6c9bfa14884fbb735dfa84e5d7acd33f22aa1de86f465cf4306"
+      "content_hash": "sha256:4de94eeb510b7f56b399edb7b354ac3ce69216124db917355699d3850a85e411"
     },
     {
       "id": "verify-codified-routine",
       "type": "skill",
       "path": "skills/verify-codified-routine",
-      "version": "1.9.0",
+      "version": "1.10.0",
       "portability": "portable core",
       "depends_on": [],
       "enhanced_by": [
@@ -62,13 +62,13 @@
         }
       ],
       "prerequisites": [],
-      "content_hash": "sha256:4062cabf02199510185a399d5fda19344d2a43484fc4ada7ec3c80c2b4a8dd3d"
+      "content_hash": "sha256:c6dc8c7c67817bb94c5e40b3027fbf6a1bc626fd50c7543a1b491f654c21339d"
     },
     {
       "id": "quiet-autonomous-work",
       "type": "skill",
       "path": "skills/quiet-autonomous-work",
-      "version": "1.9.0",
+      "version": "1.10.0",
       "portability": "portable core",
       "depends_on": [],
       "enhanced_by": [
@@ -76,7 +76,7 @@
         "context-handover"
       ],
       "prerequisites": [],
-      "content_hash": "sha256:1b7900dc6b4f684a8ff254fe589ef08c075e6ab5db38ee446eeef200ff442a9b",
+      "content_hash": "sha256:b0560cc24f12333f12f77e7207a287402223525497c833fd42e2fbf4bff060c8",
       "external_enhancers": [
         {
           "id": "wait-what",
@@ -100,7 +100,7 @@
       "id": "parking-and-walking-route",
       "type": "skill",
       "path": "skills/parking-and-walking-route",
-      "version": "1.9.0",
+      "version": "1.10.0",
       "portability": "Muse only / portable core",
       "depends_on": [],
       "enhanced_by": [
@@ -111,7 +111,7 @@
         "maps and Street View coverage for the film (optional module)",
         "browser for the live visual check and the optional film"
       ],
-      "content_hash": "sha256:cda25dc1600287dbf0acbbd4b65b1f2436fc5bb0072b0fee7ca528b0108cd8f1",
+      "content_hash": "sha256:3ffb8b26d47f5b35f67057eaca03fb37415a50abea74adb32bac1cff6c19da1c",
       "external_enhancers": [
         {
           "id": "wait-what",
@@ -135,7 +135,7 @@
       "id": "voice-note-inbox",
       "type": "skill",
       "path": "skills/voice-note-inbox",
-      "version": "1.9.0",
+      "version": "1.10.0",
       "portability": "Muse only / portable core",
       "depends_on": [],
       "enhanced_by": [
@@ -148,7 +148,7 @@
         "a messaging channel or chat attachments for ingestion",
         "POSIX file locking, or the built-in lock-file fallback"
       ],
-      "content_hash": "sha256:8919de328a14bf32c2aa931708f7628faddc34b92cf8bbfeac444ff57339d825",
+      "content_hash": "sha256:a5cdf1f527ea31d55d9391a72ede5f5318182ccaf1a94358def9adbd2c79ad9a",
       "external_enhancers": [
         {
           "id": "wait-what",
@@ -172,7 +172,7 @@
       "id": "driving-listening-queue",
       "type": "skill",
       "path": "skills/driving-listening-queue",
-      "version": "1.9.0",
+      "version": "1.10.0",
       "portability": "Muse only / portable core",
       "depends_on": [],
       "enhanced_by": [
@@ -183,7 +183,7 @@
         "network access for public feeds and channel pages",
         "optional bring-your-own Spotify helper binary for Spotify sources (not provided)"
       ],
-      "content_hash": "sha256:748ed9086b9b0ebc9b8f2eae8744a4d6a63d8250af81bd6c198b1e569f7b3184",
+      "content_hash": "sha256:870df34497dea51842fc0aa69ecbfcf679e0fba0b2ba6f2dcd319adb8f6cf7f5",
       "external_enhancers": [
         {
           "id": "wait-what",
@@ -284,7 +284,7 @@
       "id": "repository-watch",
       "type": "automation",
       "path": "automations/repository-watch",
-      "version": "1.9.0",
+      "version": "1.10.0",
       "portability": "Muse only / portable core",
       "depends_on": [
         "repository-analysis"
@@ -315,13 +315,13 @@
         "read access to the watched repository",
         "private instance storage for optional canonical prompt, boundary archive and baseline state"
       ],
-      "content_hash": "sha256:148a233d0e9711f06c989c4693c43c82cb79efde6f7309e2809b88bfafc036b0"
+      "content_hash": "sha256:5c081251b741bc666139a6f5365f32a375043622be13a355259e4a7bbefb6971"
     },
     {
       "id": "repository-analysis",
       "type": "skill",
       "path": "skills/repository-analysis",
-      "version": "1.9.0",
+      "version": "1.10.0",
       "portability": "portable core",
       "depends_on": [],
       "enhanced_by": [
@@ -350,13 +350,13 @@
         "read access to configured repositories",
         "private instance storage for optional canonical prompt and boundary archive"
       ],
-      "content_hash": "sha256:7cdc98409fcf0ffb59e3f239aadfe38829855496a982b26054a0d689876ddbdb"
+      "content_hash": "sha256:06afa255b170a45970de751949184343a62d7213877513d74b621ef3f1ffb976"
     },
     {
       "id": "context-handover",
       "type": "skill",
       "path": "skills/context-handover",
-      "version": "1.9.0",
+      "version": "1.10.0",
       "portability": "Muse only / portable core",
       "depends_on": [],
       "enhanced_by": [
@@ -367,7 +367,7 @@
         "durable workspace location for state, ledger and expected-returns register",
         "Python 3 for the optional state validator"
       ],
-      "content_hash": "sha256:82127cfc2a9b1aba1c310f5c82d2940390fd6901d0595d306c3e4490d94030a4",
+      "content_hash": "sha256:c7aee8b317b6ea64a82071ba6aed67527a50046871e5256811554f7f86e6967d",
       "external_enhancers": [
         {
           "id": "wait-what",
