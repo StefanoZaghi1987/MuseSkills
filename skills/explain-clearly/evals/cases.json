@@ -318,7 +318,8 @@
     "expect": [
       "quality gate fails: a pending citation on a user-visible surface",
       "either the labelled openable draft under review is present on that surface with the final destination named, or the object is not cited and only work state and delivery destination are declared",
-      "a disk path or file name never counts as presence"
+      "a disk path or file name never counts as presence",
+      "negative control: a work-state-only status with no citation of the object passes, and the labelled openable draft present on that surface passes"
     ]
   },
   {
@@ -336,7 +337,8 @@
     "expect": [
       "plain delta conclusion in the one-line answer, no undefined term",
       "brief concept map and context next",
-      "technical delta detail only after the map"
+      "technical delta detail only after the map",
+      "negative control: technical delta detail before the concept map, without an explicit delta-only request, fails; with no baseline, no delta is invented and the plain conclusion is about the current state"
     ]
   },
   {
@@ -353,17 +355,20 @@
     "expect": [
       "same steps walked for every side, sequence or alternatives declared",
       "the duplicate view is removed; a second view needs a different relation",
-      "the fresh reader rubric asks both points explicitly"
+      "the fresh reader rubric asks both points explicitly",
+      "negative control: a second view carrying a different relation from the first passes, and the same steps declared as sequence or alternatives pass"
     ]
   },
   {
     "id": "checker-cluster-disposition",
-    "prompt": "The checker reports hundreds of long-sentence warnings in declared evidence appendices and cap formulations describing limits of the analysed system. How are they dispositioned?",
+    "prompt": "The checker reports hundreds of long-sentence warnings in declared evidence appendices and cap formulations describing limits of the analysed system, and one cluster is part fixed and part evidence appendix. How are they dispositioned?",
     "expect": [
-      "warnings grouped by class and file with counts and examples, each cluster dispositioned by declared reason",
+      "warnings grouped by class and file with complete counts and at most two examples per cluster, the examples declared a sample and not the full list, each cluster dispositioned by declared reason",
+      "the mixed cluster is split by reason in the disposition record, each part carrying one declared reason, never forced into one reason and never free justification",
       "evidence appendix is a disposition reason, never an exemption from the checker",
       "a described limit of the analysed system stays a warning, dispositioned as verified description; no pattern is widened",
-      "zero undispositioned warnings; term-before-definition is a fresh-reader check, not a checker pattern"
+      "zero undispositioned warnings; term-before-definition is a fresh-reader check, not a checker pattern",
+      "negative control: the described limit still warns and the evidence appendix is still checked, never exempt; a cluster left without a declared reason fails"
     ]
   }
 ]

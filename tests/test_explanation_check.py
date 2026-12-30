@@ -360,6 +360,16 @@ See PRIVATE_PATH for the raw detail.
         self.assertNotIn("hard-wrapped", joined)
         self.assertIn("internal-note", joined)
 
+    def test_delegated_reference_warning_names_closed_reason(self):
+        # A reference kept as the verified subject is dispositioned
+        # under a closed reason, never as an open-ended justification.
+        for surface in ("document", "chat"):
+            joined = "\n".join(checker.check_format(
+                self.DEFECTIVE_APPENDIX, surface))
+            self.assertIn("verified description of the analysed "
+                          "system", joined, surface)
+            self.assertNotIn("justif", joined, surface)
+
     def test_wide_table_and_missing_map_warn(self):
         wide = "# T\n\n| " + "x" * 170 + " |\n"
         self.assertIn("too wide", "\n".join(
@@ -471,7 +481,8 @@ class TestAggregatedOutput(unittest.TestCase):
         self.assertIn("appendix.md — long sentence: 5", joined)
         self.assertIn("appendix.md — cap formulation: 1", joined)
         self.assertIn("main.md — long sentence: 1", joined)
-        self.assertIn("(+3 more in this cluster)", joined)
+        self.assertIn("(+3 more in this cluster; examples are a sample, "
+                      "not the full list)", joined)
         # Examples are capped, counts are not: 5 + 1 + 1 accounted.
         self.assertEqual(joined.count("example:"), 4)
 

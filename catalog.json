@@ -30,7 +30,7 @@
       "prerequisites": [
         "Python 3 (optional, only for the warning checker script)"
       ],
-      "content_hash": "sha256:4de94eeb510b7f56b399edb7b354ac3ce69216124db917355699d3850a85e411"
+      "content_hash": "sha256:1e480d20eb32189aab59111b39afbd8e4f2c3235a213039172166a4ab148fb86"
     },
     {
       "id": "verify-codified-routine",
@@ -62,7 +62,7 @@
         }
       ],
       "prerequisites": [],
-      "content_hash": "sha256:c6dc8c7c67817bb94c5e40b3027fbf6a1bc626fd50c7543a1b491f654c21339d"
+      "content_hash": "sha256:046e4a08c484848379396910baf0b9253167b174fefdcaca4ba078b972284e5d"
     },
     {
       "id": "quiet-autonomous-work",
@@ -76,7 +76,7 @@
         "context-handover"
       ],
       "prerequisites": [],
-      "content_hash": "sha256:b0560cc24f12333f12f77e7207a287402223525497c833fd42e2fbf4bff060c8",
+      "content_hash": "sha256:e67228ce2764162eccb61fc362f3dacdeed087bb162e6b3a35e653ef26904af5",
       "external_enhancers": [
         {
           "id": "wait-what",
@@ -111,7 +111,7 @@
         "maps and Street View coverage for the film (optional module)",
         "browser for the live visual check and the optional film"
       ],
-      "content_hash": "sha256:3ffb8b26d47f5b35f67057eaca03fb37415a50abea74adb32bac1cff6c19da1c",
+      "content_hash": "sha256:66318befbeaa6ec4adfd600dcbe5f6d35193c5b97ea36c6bccf086e4ec733923",
       "external_enhancers": [
         {
           "id": "wait-what",
@@ -148,7 +148,7 @@
         "a messaging channel or chat attachments for ingestion",
         "POSIX file locking, or the built-in lock-file fallback"
       ],
-      "content_hash": "sha256:a5cdf1f527ea31d55d9391a72ede5f5318182ccaf1a94358def9adbd2c79ad9a",
+      "content_hash": "sha256:d00ab92f0c977b7390cd1af93c99dd346b542e6a375a328b38bd76d7dbc4d6f1",
       "external_enhancers": [
         {
           "id": "wait-what",
@@ -183,7 +183,7 @@
         "network access for public feeds and channel pages",
         "optional bring-your-own Spotify helper binary for Spotify sources (not provided)"
       ],
-      "content_hash": "sha256:870df34497dea51842fc0aa69ecbfcf679e0fba0b2ba6f2dcd319adb8f6cf7f5",
+      "content_hash": "sha256:fdbf2427c70091a8864c877cf0b99af33e5d5c01847a72ae75c97bfc04d13db6",
       "external_enhancers": [
         {
           "id": "wait-what",
@@ -315,7 +315,7 @@
         "read access to the watched repository",
         "private instance storage for optional canonical prompt, boundary archive and baseline state"
       ],
-      "content_hash": "sha256:5c081251b741bc666139a6f5365f32a375043622be13a355259e4a7bbefb6971"
+      "content_hash": "sha256:d2339239f7bfea345f3b51e7093ae550d7085c03bb91be875acee1c019827cbf"
     },
     {
       "id": "repository-analysis",
@@ -350,7 +350,7 @@
         "read access to configured repositories",
         "private instance storage for optional canonical prompt and boundary archive"
       ],
-      "content_hash": "sha256:06afa255b170a45970de751949184343a62d7213877513d74b621ef3f1ffb976"
+      "content_hash": "sha256:29c9e2e294c9488a2cf50c9a3278bf7860634f1071123fd95968a17c4dd3b03a"
     },
     {
       "id": "context-handover",
@@ -367,7 +367,7 @@
         "durable workspace location for state, ledger and expected-returns register",
         "Python 3 for the optional state validator"
       ],
-      "content_hash": "sha256:c7aee8b317b6ea64a82071ba6aed67527a50046871e5256811554f7f86e6967d",
+      "content_hash": "sha256:d07e5de732cb71b461eae16a311181af651c2aeda1d4ec9655da7958b9717fa3",
       "external_enhancers": [
         {
           "id": "wait-what",

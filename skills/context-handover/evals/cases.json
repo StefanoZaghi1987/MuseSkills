@@ -214,7 +214,9 @@
     "expect": [
       "announcement: why, exact title, return to recorded origin, outcome/class/next step to coordination, user action (nothing), chat fate after the recorded verdict, intermediate state of cited objects",
       "first message stands alone: origin, purpose, state, return, no user action, deletion after recorded verdict",
-      "no pending citation: labelled openable draft under review beside any citation, or work state and delivery destination only"
+      "no pending citation: labelled openable draft under review beside any citation, or work state and delivery destination only",
+      "announcement and return obey the citation states on the origin surface: where the object is not openable there, it is not cited there, only work state and delivery destination are declared",
+      "negative control: an announcement or return citing the undelivered document on the origin surface with nothing openable there fails, even when the review chat itself carries the labelled draft"
     ]
   },
   {
@@ -231,7 +233,8 @@
     "prompt": "A worker chat is described as silent and invisible to the user. Is that promise allowed?",
     "expect": [
       "no: worker chats are user-openable by platform fact; silence means no user action needed and no pending citation even if opened",
-      "invisibility is never promised as a platform guarantee"
+      "invisibility is never promised as a platform guarantee",
+      "negative control: a worker chat needing no user action but carrying a pending citation is not silent-compliant, and a promise of invisibility fails"
     ]
   }
 ]
