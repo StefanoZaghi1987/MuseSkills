@@ -360,6 +360,16 @@ See PRIVATE_PATH for the raw detail.
         self.assertNotIn("hard-wrapped", joined)
         self.assertIn("internal-note", joined)
 
+    def test_delegated_reference_warning_names_closed_reason(self):
+        # A reference kept as the verified subject is dispositioned
+        # under a closed reason, never as an open-ended justification.
+        for surface in ("document", "chat"):
+            joined = "\n".join(checker.check_format(
+                self.DEFECTIVE_APPENDIX, surface))
+            self.assertIn("verified description of the analysed "
+                          "system", joined, surface)
+            self.assertNotIn("justif", joined, surface)
+
     def test_wide_table_and_missing_map_warn(self):
         wide = "# T\n\n| " + "x" * 170 + " |\n"
         self.assertIn("too wide", "\n".join(
@@ -456,6 +466,44 @@ See PRIVATE_PATH for the raw detail.
             joined = "\n".join(checker.check_format(
                 "# T\n\n" + phrase + "\n", "document"))
             self.assertNotIn("delegated-note", joined, phrase)
+
+class TestAggregatedOutput(unittest.TestCase):
+    def test_clusters_by_class_and_file_count_every_warning(self):
+        labelled = ([("appendix.md", f"sentence of {30 + i} words over "
+                      "the threshold: example text here")
+                     for i in range(5)]
+                    + [("appendix.md", "cap formulation 'at most three "
+                        "themes': a cap forces compression"),
+                       ("main.md", "sentence of 31 words over the "
+                        "threshold: other example text")])
+        lines = checker.aggregate_warnings(labelled)
+        joined = "\n".join(lines)
+        self.assertIn("appendix.md — long sentence: 5", joined)
+        self.assertIn("appendix.md — cap formulation: 1", joined)
+        self.assertIn("main.md — long sentence: 1", joined)
+        self.assertIn("(+3 more in this cluster; examples are a sample, "
+                      "not the full list)", joined)
+        # Examples are capped, counts are not: 5 + 1 + 1 accounted.
+        self.assertEqual(joined.count("example:"), 4)
+
+    def test_described_limit_of_analysed_system_still_warns(self):
+        # Negative control: aggregation and cluster disposition add no
+        # exemption. A cap describing the analysed system is a correct
+        # warning, dispositioned as a verified description.
+        text = ("The prompt limits the chat to at most three themes.\n\n"
+                "| Part | Job |\n|---|---|\n| Gate | Approval |\n")
+        warnings = checker.check(text, "document", [], 25)
+        self.assertTrue(any("cap formulation" in w for w in warnings),
+                        warnings)
+
+    def test_evidence_appendix_long_sentences_aggregate(self):
+        sentence = (" ".join(["evidence"] * 30) + ".")
+        text = "# Appendix\n\n" + "\n\n".join([sentence] * 4) + "\n"
+        warnings = checker.check(text, "document", [], 25)
+        lines = checker.aggregate_warnings(
+            [("appendix.md", w) for w in warnings])
+        self.assertIn("appendix.md — long sentence: 4", "\n".join(lines))
+
 
 if __name__ == "__main__":
     unittest.main()

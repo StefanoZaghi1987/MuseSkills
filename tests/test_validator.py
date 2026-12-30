@@ -231,13 +231,22 @@ class ValidatorEndToEndTests(unittest.TestCase):
                 "changed-rule manifest, superseded formulations updated "
                 "or kept as a declared exception, none left unsearched, "
                 "a scan with unsearched consumers stays open. Parity of "
-                "installed items alone does not close a rule change.\n"
+                "installed items alone does not close a rule change. "
+                "Budgets are guards, never caps: no operative clause is "
+                "shortened, weakened or deleted to fit a budget; "
+                "equivalence inventory against the previous version, "
+                "zero unclassified; size before, size after, budget "
+                "before, budget after, estimated cost per payment; "
+                "regression markers only.\n"
             ),
             ".github/pull_request_template.md": (
                 "Classified loss inventory, unclassified: 0, equivalence "
                 "evals, equivalence review, recreation from zero. "
                 "Changed-rule manifest, consumer scan, none left "
-                "unsearched, stays open.\n"
+                "unsearched, stays open. Budget guard: size before, "
+                "size after, budget before, budget after, estimated "
+                "cost per payment, zero weakened or lost clauses "
+                "without approved trade-off.\n"
             ),
         }
         # The always-on context-transparency fragment, its guide, the
@@ -1541,6 +1550,49 @@ class ValidatorEndToEndTests(unittest.TestCase):
     def test_pr_template_without_inventory_gate_fails(self):
         files = self.good_skill()
         files[".github/pull_request_template.md"] = "## Checklist\n"
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_workflow_without_budget_guard_rule_fails(self):
+        files = self.good_skill()
+        files["WORKFLOW.md"] = files["WORKFLOW.md"].replace(
+            "Budgets are guards, never caps",
+            "Budgets are limits",
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_pr_template_without_budget_guard_line_fails(self):
+        files = self.good_skill()
+        files[".github/pull_request_template.md"] = files[
+            ".github/pull_request_template.md"].replace(
+            "estimated cost per payment", "cost")
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_output_core_over_budget_guard_fails(self):
+        padded = self.real_core().replace(
+            "<!-- output-core:end -->",
+            "Padding that bloats the minimum. " * 40
+            + "\n<!-- output-core:end -->",
+        )
+        self.assertGreater(len(padded),
+                           build_skills.OUTPUT_CORE_MAX_CHARS)
+        files = self.files_with_core(padded)
+        files["skills/explain-clearly/SKILL.md"] = (
+            "---\nname: explain-clearly\ndescription: Explains.\n---\n"
+            + padded + "\n"
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_output_core_regression_clause_weakened_fails(self):
+        weakened = self.real_core().replace(
+            "registered alias whose origin and path match the register",
+            "register-matched alias",
+        )
+        self.assertNotEqual(weakened, self.real_core())
+        files = self.files_with_core(weakened)
+        files["skills/explain-clearly/SKILL.md"] = (
+            "---\nname: explain-clearly\ndescription: Explains.\n---\n"
+            + weakened + "\n"
+        )
         self.assertEqual(self.run_validator(files), 1)
 
 

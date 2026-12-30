@@ -19,3 +19,5 @@ Anonymous summary of the classified inventory for this item. The private invento
 - Recreation from zero: passed in the previous run, before this revision; that proof does not cover the units added here. The new units are covered by the executed warning-checker tests and the eval cases added with this revision, and recreation from zero is re-run before this revision is called closed at release and realignment.
 
 Personal or platform, correctly excluded: repository names, focus themes, and local prompt and archive paths and values. Deliberate simplifications: writing-method detail out of perimeter, not duplicated; the repository-specific post-merge chain kept in the workflow rather than in this skill. Recreation is evidence within this inventory and these golden cases, not proof that no absence exists anywhere.
+
+Design decision carried by this item: the plain delta conclusion may lead in the answer line, while technical delta detail follows a brief concept map; an explicit delta-only request wins for that output. The copyable prompt carries the same precedence, so a task instruction cannot silently override the explanation contract.

@@ -12,9 +12,17 @@ paragraphs, heading defects, a missing map in a long document,
 internal-note markers (private local paths, delegated-note
 references to another agent) and table rows too wide for a phone. Several document
 files of one delivery may be passed together; links between them are
-then checked for resolution. The checker cannot judge terminology,
-stale statements or whether a view carries its point: a fresh reader
-does that. Cap and recompression formulations are recognised in English
+then checked for resolution. The checker cannot judge terminology, a term used before its
+definition, a duplicated view, an undeclared relation in the concrete
+case, stale statements or whether a view carries its point: those are
+declared semantic residuals and a fresh reader does that. Output is
+aggregated by warning class and file, with complete counts and at most
+two examples per cluster: the examples are a sample, not the full list,
+so a distinct defect inside a large cluster can hide behind them until
+the file is read. A cluster is dispositioned with a declared reason,
+and a mixed cluster is split by reason in the disposition record, each
+part carrying one declared reason; aggregation is presentation only and
+no pattern is widened to silence a cluster. Cap and recompression formulations are recognised in English
 and Italian, the two languages of the contract.
 
 The checker cannot judge comprehension. A fresh reader does that. This
@@ -338,7 +346,9 @@ def check_format(text: str, surface: str) -> list[str]:
         if AGENT_MARKER_RE.search(prose):
             out.append("internal-note marker: delegated-note reference "
                        "to another agent in a delivered message; "
-                       "normalise for the reader or justify it")
+                       "normalise for the reader; a reference kept as the "
+                       "verified subject is dispositioned as a verified "
+                       "description of the analysed system")
         return out
     warnings: list[str] = []
     visible = FENCE_RE.sub(lambda m: "\n" * m.group(0).count("\n"), text)
@@ -420,7 +430,9 @@ def check_format(text: str, surface: str) -> list[str]:
             f"internal-note marker: {len(markers)} delegated-note "
             "reference(s) to another agent in a delivered document; "
             "delegated notes are normalised for the reader before "
-            "delivery, or each reference is justified as the subject")
+            "delivery; a reference kept as the verified subject "
+            "is dispositioned as a verified description of the "
+            "analysed system")
     wide = [i for i, line in enumerate(lines, 1)
             if line.count("|") >= 2 and len(line) > 160]
     if wide:
@@ -555,6 +567,53 @@ def check(text: str, surface: str, triggers: list[str],
     return warnings
 
 
+def warning_class(warning: str) -> str:
+    """Deterministic class of one warning, for aggregated output.
+
+    Presentation only: the class names the measurable defect the
+    warning already states. It adds no detection and no exemption.
+    """
+    for prefix, label in (
+            ("cap formulation", "cap formulation"),
+            ("recompression formulation", "recompression formulation"),
+            ("sentence of ", "long sentence"),
+            ("diagram code only", "diagram code only"),
+            ("missing view", "missing view"),
+            ("heading defect", "heading defect"),
+            ("missing map", "missing map"),
+            ("hard-wrapped paragraph", "hard-wrapped paragraph"),
+            ("internal-note marker", "internal-note marker"),
+            ("unresolved link", "unresolved link")):
+        if warning.startswith(prefix):
+            return label
+    if "table row(s) over" in warning:
+        return "wide table row"
+    return "other warning"
+
+
+def aggregate_warnings(labelled: list[tuple[str, str]]) -> list[str]:
+    """Group (file label, warning) pairs by file and class.
+
+    Complete counts and up to two examples per cluster, in first-seen
+    order. The examples are a sample, not the full list. Every warning
+    is counted exactly once; nothing is dropped, so a cluster
+    disposition still accounts for the whole total.
+    """
+    clusters: dict[tuple[str, str], list[str]] = {}
+    for label, warning in labelled:
+        clusters.setdefault((label, warning_class(warning)),
+                            []).append(warning)
+    lines = []
+    for (label, label_class), items in clusters.items():
+        lines.append(f"WARNING {label} — {label_class}: {len(items)}")
+        for example in items[:2]:
+            lines.append(f"  example: {example}")
+        if len(items) > 2:
+            lines.append(f"  (+{len(items) - 2} more in this cluster; "
+                             "examples are a sample, not the full list)")
+    return lines
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("files", nargs="*", default=["-"],
@@ -588,7 +647,7 @@ def main(argv: list[str] | None = None) -> int:
 
     import os
     from urllib.parse import unquote, urlparse
-    warnings: list[str] = []
+    warnings: list[tuple[str, str]] = []
     provided = {os.path.abspath(f) for f in args.files if f != "-"}
     for name in args.files:
         if name == "-":
@@ -603,8 +662,7 @@ def main(argv: list[str] | None = None) -> int:
                              args.trigger if first else [],
                              args.max_words,
                              args.substantive and first):
-            warnings.append(f"{label}: {warning}" if len(args.files) > 1
-                            else warning)
+            warnings.append((label, warning))
         if name != "-" and args.surface in ("document", "github"):
             base = os.path.dirname(os.path.abspath(name))
             link_text = re.sub(r"`[^`]*`", "", FENCE_RE.sub("", text))
@@ -627,18 +685,24 @@ def main(argv: list[str] | None = None) -> int:
                 is_doc = path.lower().endswith((".md", ".markdown"))
                 if (is_doc and not delivered) or \
                         (not is_doc and not exists and not delivered):
-                    warnings.append(
-                        f"{label}: unresolved link {target!r}; "
+                    warnings.append((label,
+                        f"unresolved link {target!r}; "
                         "appendices are reachable from the delivered "
                         "document and part of the delivered set, never "
-                        "named, missing or left behind on disk")
-    for warning in warnings:
-        print(f"WARNING: {warning}")
+                        "named, missing or left behind on disk"))
+    for line in aggregate_warnings(warnings):
+        print(line)
     if warnings:
-        print(f"{len(warnings)} warning(s). Warnings are attention "
+        print(f"{len(warnings)} warning(s) in "
+              f"{len({(label, warning_class(w)) for label, w in warnings})} "
+              "cluster(s) by class and file. Warnings are attention "
               "signals, not a gate: fix by expanding and "
-              "restructuring, never by compressing. Every warning "
-              "needs a disposition: fixed, or justified.")
+              "restructuring, never by compressing. Every cluster "
+              "needs a disposition with a declared reason (a mixed "
+              "cluster is split by reason in the disposition "
+              "record, each part one declared reason): fixed, "
+              "declared evidence appendix, verified description of "
+              "the analysed system, or faithful quotation.")
     else:
         print("No warnings. Comprehension still needs a fresh reader.")
     return 0

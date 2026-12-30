@@ -24,10 +24,14 @@ Validation fails when:
   job, device calendar) without declaring it in its portability label or
   prerequisites;
 - a skill does not carry the output quality core, word for word as written
-  in explain-clearly, between the output-core markers: selective install
-  must never lose the minimum output contract;
+  in explain-clearly, between the output-core markers, or that core is
+  over its budget guard: selective install must never lose the minimum
+  output contract, and a budget guard is a signal to declare growth,
+  never a cap to compress operative clauses into;
 - the one editable context-core source in shared/context-core.md is
-  missing, over budget, missing a minimum logic or differs from its
+  missing, over its single source budget guard (generated copies are
+  protected by byte identity, not a second budget), missing a minimum
+  logic or differs from its
   canonical hash, a designated long-work skill does not carry the
   generated copy byte-identical to that source between exactly one
   pair of context-core markers, a core marker (context or output)
@@ -53,7 +57,7 @@ Validation fails when:
   anywhere in the repository (extension case-insensitive) is not
   strict JSON with duplicate keys and non-standard constants refused;
 - the context-transparency always-on fragment in docs/agent-behaviour.md
-  is missing, duplicated, over its length budget, differs from its
+  is missing, duplicated, over its length budget guard, differs from its
   canonical hash (updated only consciously with a fragment change), or
   has lost a key logic (three meters, configuration forms, measurement
   points, context line, colour behaviour, quota override, state
@@ -625,6 +629,22 @@ def check_skills(errors: list[str]) -> list[Path]:
 
 OUTPUT_CORE_START = "<!-- output-core:start -->"
 OUTPUT_CORE_END = "<!-- output-core:end -->"
+# Budget guard, not a cap: above this size the change stops and declares
+# what enters, what it costs per skill load and what was not weakened,
+# then raises the guard consciously in the same change with the
+# equivalence inventory (WORKFLOW.md, "Budgets are guards, never caps").
+# No operative clause is shortened, weakened or deleted to fit it.
+OUTPUT_CORE_MAX_CHARS = 9600
+# Regression markers only: clauses really weakened by compression in a
+# real run, kept narrow. Semantic residue belongs to the equivalence
+# review, never to a widened pattern.
+OUTPUT_CORE_REGRESSION_MARKERS = (
+    "registered alias whose origin and path match the register",
+    "When no adapted sister skill is visible",
+    "checker run on every delivered unit with every warning cluster "
+    "dispositioned by declared reason, a mixed cluster split by "
+    "reason, and zero undispositioned warnings where installed",
+)
 
 
 def extract_marked_cores(text: str, start_marker: str,
@@ -712,14 +732,46 @@ def check_output_core(errors: list[str], dirs: list[Path]) -> None:
         )
         return
     core = source_cores[0]
+    if len(core) > OUTPUT_CORE_MAX_CHARS:
+        errors.append(
+            "skills/explain-clearly/SKILL.md: output quality core is "
+            f"{len(core)} characters, over its "
+            f"{OUTPUT_CORE_MAX_CHARS}-character budget guard; do not "
+            "compress or weaken operative clauses to fit: restore the "
+            "logic and raise the guard consciously in the same change "
+            "with the equivalence inventory and the four size/budget "
+            "numbers, or move the detail into the full contract with "
+            "a pointer from the core"
+        )
+        return
+    missing = [marker for marker in OUTPUT_CORE_REGRESSION_MARKERS
+               if marker not in core]
+    if missing:
+        errors.append(
+            "skills/explain-clearly/SKILL.md: output quality core "
+            f"regression clause missing or weakened: {missing!r}; "
+            "these clauses were really weakened by compression in a "
+            "real run and stay in full"
+        )
+        return
     bullets = [line for line in core.splitlines() if line.startswith("- ")]
-    delivery_line = '- Delivery: every object promised to the user arrives in the native, openable form of its surface, checked before sending — a document or file as a native attachment on its own line, after verifying the file exists; a Space or page as the working Space or page object itself; a ready link verified to resolve; copy-ready text in the message or in its copy control. A raw workspace path, a bare file name or an inline link to a raw path is not delivery: delivery is complete only when the user can open the object, and download it where that makes sense, from the message or surface that promises it.'
+    delivery_line = '- Delivery: every object promised to the user arrives in the native, openable form of its surface, checked before sending — a document or file as a native attachment on its own line, after verifying the file exists; a Space or page as the working Space or page object itself; a ready link verified to resolve; copy-ready text in the message or in its copy control. A raw workspace path, a bare file name or an inline link to a raw path is not delivery: delivery is complete only when the user can open the object, and download it where that makes sense, from the message or surface that promises it. On any user-openable surface, cite a deliverable only as delivered with the object present there, draft under review with the labelled openable draft present there and final destination named, or not at all (work state and destination only); a disk path is never presence, in announcements, tasks, verdicts or status either.'
     if delivery_line not in core.splitlines():
         errors.append(
             "skills/explain-clearly/SKILL.md: output quality core must "
             "carry the exact delivery rule line; a core without it "
             "promises documents it does not deliver"
         )
+        return
+    if ("fresh reader checked for a rich analysis or comparison" not in core
+            or "an independent reader, never an inheriting subagent or "
+            "self-check"
+            not in core):
+        errors.append(
+            "skills/explain-clearly/SKILL.md: output quality core must "
+            "carry the fresh-reader scope and independence rule; a "
+            "subagent inheriting the coordinator context is not a "
+            "fresh reader")
         return
     if "explain-clearly" not in core or len(bullets) < 6 or len(core) < 800:
         errors.append(
@@ -777,7 +829,8 @@ def check_output_core(errors: list[str], dirs: list[Path]) -> None:
 # The registry is deliberately generic from the start: a core names its
 # single editable source, its markers, the designated skills that carry
 # a generated copy, the procedure pointer each designated skill must
-# keep, its budgets, the canonical hash of the source, the minimum
+# keep, its single source budget guard, the canonical hash of the
+# source, the minimum
 # logics the source must name, and the optional catalog enhancer. The
 # context core is the first registered core. The output quality core
 # has not migrated to this registry yet: explain-clearly still holds
@@ -802,8 +855,6 @@ class CoreSpec:
     pointers: tuple[tuple[str, str], ...]
     source_max_lines: int
     source_max_chars: int
-    generated_max_lines: int
-    generated_max_chars: int
     sha256: str
     required_markers: tuple[str, ...]
     min_bullets: int
@@ -852,14 +903,18 @@ CONTEXT_CORE_SPEC = CoreSpec(
         ("verify-codified-routine", "context core at the end of this skill"),
         ("repository-analysis", "context core at the end of this skill"),
     ),
-    # The generated block keeps the old 14-line, 3,300-character budget:
-    # the generated comment and the resume clause are paid by
-    # compressing the core, not by widening the budget in silence.
+    # One budget guard, on the editable source only. The generated
+    # copy adds fixed markers and a generation comment, so its length
+    # is a deterministic consequence of the source and byte identity
+    # already protects it; a second independent budget would only be
+    # a second number to keep aligned, and a tighter one silently
+    # pressures editors to compress operative clauses. The guard is
+    # a signal, not a cap: above it, declare the growth with the
+    # equivalence inventory and raise the guard consciously in the
+    # same change, or move detail into the full skill with a pointer
+    # from the core. Never shorten, weaken or delete a clause to fit.
     source_max_lines=11,
-    source_max_chars=4400,
-    generated_max_lines=14,
-    # Budget raised consciously for the interaction protocol bullet.
-    generated_max_chars=4500,
+    source_max_chars=4900,
     # Canonical hash of the editable source: SHA-256 over its exact
     # UTF-8 bytes. The source form below fixes LF line endings and
     # exactly one trailing LF, so exact bytes are canonical. Deliberate
@@ -869,7 +924,7 @@ CONTEXT_CORE_SPEC = CoreSpec(
     # weakening applied to the source and regenerated everywhere would
     # otherwise pass.
     sha256=(
-        "f69a0717a40384779082154cf4e046c4c3d691233a50bee5813f670a2c906c48"
+        "330191f6020010781eebd297cd28e6943d06a91f5f68d40dcd89ecf1423c103f"
     ),
     required_markers=(
         "three meters, never conflated",
@@ -882,7 +937,13 @@ CONTEXT_CORE_SPEC = CoreSpec(
         "worker lifecycle",
         "no gate declared while deletable chats remain",
         "preventive estimate",
+        "provisional configurable guardrails",
         "required review as a non-optional line",
+        "installed context-handover governs in full",
+        "checkpoint canonical state in a durable location",
+        "operational report to recorded origin, user only in "
+        "coordination",
+        "work plus required review",
         "checkpoint canonical state",
         "never a temporary folder",
         "state on disk is the truth",
@@ -905,6 +966,10 @@ CONTEXT_CORE_SPEC = CoreSpec(
         "staffing by size",
         "behavioural, not deterministic",
         "no compaction hook exists",
+        "no pending citation",
+        "chat fate, intermediate object state",
+        "draft labelled under review",
+        "silence is not invisibility",
         "context-handover",
     ),
     min_bullets=6,
@@ -915,8 +980,6 @@ CORE_REGISTRY = (CONTEXT_CORE_SPEC,)
 CONTEXT_CORE_START = CONTEXT_CORE_SPEC.start_marker
 CONTEXT_CORE_END = CONTEXT_CORE_SPEC.end_marker
 CONTEXT_CORE_SKILLS = CONTEXT_CORE_SPEC.targets
-CONTEXT_CORE_MAX_LINES = CONTEXT_CORE_SPEC.generated_max_lines
-CONTEXT_CORE_MAX_CHARS = CONTEXT_CORE_SPEC.generated_max_chars
 
 # Designated selective-install declarations, enumerated here and
 # executed here: every declaration below must be present in live
@@ -1198,8 +1261,12 @@ def _validate_core_source(
             f"{spec.source}: {spec.name} source is "
             f"{len(text.splitlines())} lines and {len(text)} characters, "
             f"over its {spec.source_max_lines}-line and "
-            f"{spec.source_max_chars}-character budget; the core is the "
-            "short minimum, the full procedure lives in the skill"
+            f"{spec.source_max_chars}-character budget guard; do not "
+            "compress or weaken operative clauses to fit: restore the "
+            "logic and raise the guard consciously in the same change "
+            "with the equivalence inventory and the four size/budget "
+            "numbers, or move the detail into the full skill with a "
+            "pointer from the core"
         )
     actual_hash = hashlib.sha256(raw).hexdigest()
     if actual_hash != spec.sha256:
@@ -1306,19 +1373,6 @@ def sync_cores(check: bool = False) -> int:
         if _validate_core_source(spec, source_raw, errors) is None:
             continue
         generated = _generated_core_block(spec, source_raw)
-        generated_text = generated.decode("utf-8")
-        if (
-            len(generated_text.splitlines()) > spec.generated_max_lines
-            or len(generated_text) > spec.generated_max_chars
-        ):
-            errors.append(
-                f"{spec.source}: generated {spec.name} block is "
-                f"{len(generated_text.splitlines())} lines and "
-                f"{len(generated_text)} characters, over its "
-                f"{spec.generated_max_lines}-line and "
-                f"{spec.generated_max_chars}-character budget"
-            )
-            continue
         for name in spec.targets:
             rel = f"skills/{name}/SKILL.md"
             path = ROOT / rel
@@ -1435,7 +1489,8 @@ def check_generated_cores(errors: list[str], dirs: list[Path]) -> None:
     """Generated core copies are byte-identical to their one source.
 
     Provable properties only: the source is present once in the
-    registry and on disk, inside budget and matching its canonical
+    registry and on disk, inside its budget guard and matching its
+    canonical
     hash; each designated skill carries exactly one marked block,
     byte-identical to the generated block built from the source, in
     live procedure text with its tailored pointer; a marked block in
@@ -1488,18 +1543,6 @@ def check_generated_cores(errors: list[str], dirs: list[Path]) -> None:
             continue
         generated = _generated_core_block(spec, source_raw)
         generated_text = generated.decode("utf-8")
-        if (
-            len(generated_text.splitlines()) > spec.generated_max_lines
-            or len(generated_text) > spec.generated_max_chars
-        ):
-            errors.append(
-                f"{spec.source}: generated {spec.name} block is "
-                f"{len(generated_text.splitlines())} lines and "
-                f"{len(generated_text)} characters, over its "
-                f"{spec.generated_max_lines}-line and "
-                f"{spec.generated_max_chars}-character budget; the core "
-                "is the short minimum selective install can carry"
-            )
         for name in spec.targets:
             rel = f"skills/{name}/SKILL.md"
             if name not in texts:
@@ -1633,10 +1676,14 @@ def check_delivery_surfaces(errors: list[str]) -> None:
 CONTEXT_FRAGMENT_START = "<!-- context-transparency:start -->"
 CONTEXT_FRAGMENT_END = "<!-- context-transparency:end -->"
 # Every always-on line is paid in every session by every user, so the
-# fragment carries a length budget the validator enforces, not just a
-# hope that editors stay brief.
+# fragment carries a length budget guard the validator enforces, not
+# just a hope that editors stay brief. The guard is a signal, not a
+# cap: above it, declare the growth with the equivalence inventory and
+# raise the guard consciously in the same change, or move detail into
+# the full skill with a pointer. Never compress an operative clause
+# to fit it (WORKFLOW.md, "Budgets are guards, never caps").
 CONTEXT_FRAGMENT_MAX_LINES = 40
-CONTEXT_FRAGMENT_MAX_CHARS = 5400  # raised consciously for the interaction protocol bullet
+CONTEXT_FRAGMENT_MAX_CHARS = 5900
 # Canonical hash of the fragment: SHA-256 over its UTF-8 bytes, markers
 # included, line endings normalised to LF, exactly one trailing LF.
 # This is deliberate friction, not a checksum to refresh mechanically:
@@ -1646,7 +1693,7 @@ CONTEXT_FRAGMENT_MAX_CHARS = 5400  # raised consciously for the interaction prot
 # review staffing, inverted the colour actions and added a quota
 # exception that skipped review, and substring checks still passed.
 CONTEXT_FRAGMENT_SHA256 = (
-    "fbc767a17d3d6aea793b5609eff488b9781280ec672e38895f8ee63fbdbfc637"
+    "cbe9942349b81437ef695d107503f1c28c4bf732948be593d09292cb2701584b"
 )
 CONTEXT_FRAGMENT_MARKERS = (
     "reporting: on (on | quiet | off)",
@@ -1681,8 +1728,19 @@ CONTEXT_FRAGMENT_MARKERS = (
     "verified state, demonstrated pollution, real parallelism",
     "never for a threshold alone, never silently",
     "announce in origin",
-    "explain origin, purpose, state in new chat's first "
-    "user-visible message",
+    "first user-visible message stands alone (origin, purpose, "
+    "state, return",
+    "parallelism sequenced by quota",
+    "workers designed to be opened: no user action, no pending "
+    "citation; operational return to recorded origin",
+    "deep dive each intermediate step, decide, record decision "
+    "with reason",
+    "the run coordination chat",
+    "review/reverify/analysis chats deleted, never archived",
+    "no pending citation",
+    "chat fate, intermediate object state",
+    "draft labelled under review",
+    "silence is not invisibility",
     "operational report back to recorded origin",
     "quota warning overrides green context",
     "warn before starting if quota may not cover",
@@ -2239,15 +2297,23 @@ def check_context_transparency(errors: list[str]) -> None:
         errors.append(
             "docs/agent-behaviour.md: context-transparency fragment is "
             f"{len(fragment.splitlines())} lines, over its "
-            f"{CONTEXT_FRAGMENT_MAX_LINES}-line budget; every always-on "
-            "line is paid in every session"
+            f"{CONTEXT_FRAGMENT_MAX_LINES}-line budget guard; do not "
+            "compress or weaken operative clauses to fit: restore the "
+            "logic and raise the guard consciously in the same change "
+            "with the equivalence inventory and the four size/budget "
+            "numbers, or move the detail into the full skill with a "
+            "pointer from the fragment"
         )
     if len(fragment) > CONTEXT_FRAGMENT_MAX_CHARS:
         errors.append(
             "docs/agent-behaviour.md: context-transparency fragment is "
             f"{len(fragment)} characters, over its "
-            f"{CONTEXT_FRAGMENT_MAX_CHARS}-character budget; every "
-            "always-on line is paid in every session"
+            f"{CONTEXT_FRAGMENT_MAX_CHARS}-character budget guard; do "
+            "not compress or weaken operative clauses to fit: restore "
+            "the logic and raise the guard consciously in the same "
+            "change with the equivalence inventory and the four "
+            "size/budget numbers, or move the detail into the full "
+            "skill with a pointer from the fragment"
         )
     actual_hash = canonical_fragment_hash(fragment)
     if actual_hash != CONTEXT_FRAGMENT_SHA256:
@@ -2556,6 +2622,30 @@ PR_TEMPLATE_MARKERS = (
     "equivalence review",
     "recreation from zero",
 )
+# The budget-guard rule must stay codified where it lives: its own
+# WORKFLOW section beside the generalisation method, and the
+# four-numbers line in the pull request template. Narrow phrases,
+# the operative clauses themselves; the equivalence reviewer enforces
+# that inventories are true.
+BUDGET_GUARD_WORKFLOW_MARKERS = (
+    "budgets are guards, never caps",
+    "no operative clause is shortened, weakened or deleted to fit "
+    "a budget",
+    "equivalence inventory against the previous version",
+    "zero unclassified",
+    "size before, size after, budget before, budget after",
+    "estimated cost per payment",
+    "regression markers only",
+)
+BUDGET_GUARD_TEMPLATE_MARKERS = (
+    "budget guard",
+    "size before",
+    "size after",
+    "budget before",
+    "budget after",
+    "estimated cost per payment",
+    "zero weakened or lost clauses without approved",
+)
 INVENTORY_COUNT_LABELS = (
     "Preserved with pointer",
     "Personal or platform, excluded",
@@ -2816,6 +2906,22 @@ def check_generalisation_method(errors: list[str], dirs: list[Path]) -> None:
                 errors.append(
                     ".github/pull_request_template.md: generalisation gate "
                     f"marker missing: {marker!r}"
+                )
+    if workflow.is_file():
+        text = live_text(workflow.read_text(encoding="utf-8")).lower()
+        for marker in BUDGET_GUARD_WORKFLOW_MARKERS:
+            if marker not in text:
+                errors.append(
+                    f"WORKFLOW.md: budget-guard rule marker missing: "
+                    f"{marker!r}"
+                )
+    if template.is_file():
+        text = live_text(template.read_text(encoding="utf-8")).lower()
+        for marker in BUDGET_GUARD_TEMPLATE_MARKERS:
+            if marker not in text:
+                errors.append(
+                    ".github/pull_request_template.md: budget-guard "
+                    f"line marker missing: {marker!r}"
                 )
     for item_id in _catalog_item_ids(dirs):
         note = ROOT / "provenance" / item_id / "README.md"
