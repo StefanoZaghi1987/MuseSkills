@@ -2828,15 +2828,14 @@ class WorkflowDeclarationMutationTests(unittest.TestCase):
             "consent independent from the context convention |\n",
             "| Companions declared, never silent | Both "
             "companions are present with role, origin, path, "
-            "licence, full pin and vendoring installation; the "
-            "same role stands with the pin, and vendoring is "
-            "stated wherever role and pin stand together, in "
-            "the catalogue reference and the external-tools "
-            "guide; "
-            "removal, swapped roles, a changed pin or a changed "
-            "licence refuses, and a contradictory installation "
-            "text refuses inside the catalog declaration "
-            "itself |\n",
+            "licence, full pin and vendoring installation; "
+            "every sentence or row carrying a companion pin "
+            "carries the same role and vendoring, in the "
+            "catalogue reference and the external-tools guide; "
+            "removal, swapped roles, a role altered in one "
+            "declaration, a changed pin or a changed licence "
+            "refuses, and a contradictory installation text "
+            "refuses inside the catalog declaration itself |\n",
             "| Licence verified at origin at the approved pin "
             "| The validator proves the licence name, the full "
             "pin and agreement across surfaces, not the origin "
@@ -2860,3 +2859,62 @@ class WorkflowDeclarationMutationTests(unittest.TestCase):
             "# MuseSkills\n",
             "# MuseSkills\n\nA missing companion key means "
             "never proposed.\n")), 1)
+
+    # The three identity-or-form families a fresh reverify planted
+    # beyond the five above: presence proved less than the identity
+    # or row form the map declares.
+
+    def test_companion_role_altered_in_one_declaration_fails(self):
+        declarations = (
+            "is the software-workflow companion: proposed in "
+            "selective installation as vendoring",
+            "ClaudeHarness software-workflow companion "
+            "(optional)")
+        for declaration in declarations:
+            with self.subTest(declaration=declaration[:40]):
+                self.assertEqual(self.run_copy(self.text_mutation(
+                    "docs/external-tools.md", declaration,
+                    declaration.replace(
+                        "software-workflow companion",
+                        "documentation companion"))), 1)
+
+    def test_exceptions_extra_row_without_closing_pipe_fails(self):
+        anchor = ("Override to record, reapply and re-verify at "
+                  "every sync |")
+        extra = ("| Extra exception | a verified reason long "
+                 "enough | a cost long enough")
+        for rel, row in (
+                ("docs/agent-behaviour.md", extra),
+                ("docs/agent-behaviour.md", "  " + extra),
+                ("skills/workflow-orchestration/references/"
+                 "declared-exceptions.md", extra)):
+            with self.subTest(rel=rel, row=row[:20]):
+                self.assertEqual(self.run_copy(self.text_mutation(
+                    rel, anchor, anchor + "\n" + row)), 1)
+
+    def test_validation_map_row_loses_expected_cell_fails(self):
+        rel = ("skills/workflow-orchestration/references/"
+               "validation-and-residuals.md")
+        residual = ("| Description triggers: one trigger per "
+                    "branch, no duplicated synonyms | Trigger "
+                    "quality is judgement over wording, not a "
+                    "pattern | Fresh review of any description "
+                    "change |\n")
+        mutations = (
+            # Review cell removed from a residual row.
+            (residual, residual.replace(
+                " | Fresh review of any description change", "")),
+            # Review cell emptied, form kept.
+            (residual, residual.replace(
+                "Fresh review of any description change", "")),
+            # Check cell removed from an executable row.
+            ("| Fragment protected | Canonical hash, budget "
+             "guard and operative markers for the fragment, its "
+             "guide section and the installation protocol; "
+             "consent independent from the context convention "
+             "|\n", "| Fragment protected |\n"),
+        )
+        for old, new in mutations:
+            with self.subTest(row=old[:40]):
+                self.assertEqual(self.run_copy(
+                    self.text_mutation(rel, old, new)), 1)

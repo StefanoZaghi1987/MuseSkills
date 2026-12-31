@@ -82,13 +82,15 @@ Validation fails when:
   phase, regime, fallback, origin, path, licence, pin, phase-tool
   layer) or companion declarations (both companions present, role,
   licence and pin identical in catalog, catalogue reference and
-  external-tools guide, vendoring stated wherever role and pin
-  stand together) diverge, a fallback is not a meaningful generic
-  procedure, the declared-exceptions table differs between guide
-  and skill (a malformed extra row included) or a row lacks reason
-  or cost, a behavioural eval case is missing or malformed,
-  third-party content is copied into the skill under a declared
-  name, a row of the validation-and-residuals map is removed, an
+  external-tools guide, role and vendoring stated in every
+  sentence or row carrying the pin) diverge, a fallback is not a
+  meaningful generic procedure, the declared-exceptions table
+  differs between guide and skill (a malformed extra row
+  included, with or without the closing pipe) or a row lacks
+  reason or cost, a behavioural eval case is missing or
+  malformed, third-party content is copied into the skill under a
+  declared name, a row of the validation-and-residuals map is
+  removed or loses its expected non-empty cells, an
   enumerated contradictory formulation survives in a governed
   surface (the package README and the catalog declaration texts
   included), or the corrupt-register definition (invalid state
@@ -2333,11 +2335,14 @@ WORKFLOW_CONTRADICTIONS = (
     "merge and release are one gate",
     "incomplete register is read as never proposed",
 )
-# Every row of the validation-and-residuals map, by its family name:
-# the map is the artefact that proves each acceptance family has an
-# executable check or a declared residual with review assigned, so a
-# removed row refuses like a removed behavioural case.
-WORKFLOW_VALIDATION_ROWS = (
+# Every row of the validation-and-residuals map, by its family name
+# and section: the map is the artefact that proves each acceptance
+# family has an executable check or a declared residual with review
+# assigned, so a removed row, or a row that loses its expected
+# non-empty cells (two executable, three residual), refuses like a
+# removed behavioural case. What the cells say stays semantic
+# residual for the fresh review.
+WORKFLOW_VALIDATION_EXECUTABLE_ROWS = (
     "catalog declares the skill completely",
     "enhancer declarations complete",
     "level counts agree everywhere",
@@ -2348,6 +2353,8 @@ WORKFLOW_VALIDATION_ROWS = (
     "declared exceptions closed and identical",
     "no third-party content copied",
     "behavioural cases declared",
+)
+WORKFLOW_VALIDATION_RESIDUAL_ROWS = (
     "description triggers",
     "completion criteria are checkable",
     "decision sheet covers every normative clause",
@@ -2364,9 +2371,14 @@ def _table_rows(text: str) -> list[list[str]]:
     rows = []
     for line in text.splitlines():
         line = line.strip()
-        if not line.startswith("|") or not line.endswith("|"):
+        if not line.startswith("|"):
             continue
-        cells = [cell.strip() for cell in line.strip("|").split("|")]
+        # A Markdown table row is a row with or without the closing
+        # pipe; discarding the form without it would let a row
+        # diverge between surfaces while rendering as declared.
+        body = line[1:-1] if line.endswith("|") and len(line) > 1 \
+            else line[1:]
+        cells = [cell.strip() for cell in body.split("|")]
         if not cells or cells[0] in ("Exception", "Enhancer", "---") \
                 or set(cells[0]) <= {"-", " "}:
             continue
@@ -2653,11 +2665,13 @@ def check_workflow_declarations(errors: list[str]) -> None:
                 "docs/external-tools.md: enhancer licence summary "
                 f"{cell!r} is not declared; the table licence cell "
                 "agrees with the catalog licences")
-    # Companions: role, licence and pin identical on every surface,
-    # vendoring stated wherever role and pin stand together. The
-    # role is checked in the sentence or table row carrying the
-    # pin, so swapping the two roles in the catalog refuses even
-    # though both role phrases stay on the surface.
+    # Companions: role, licence and pin identical on every surface.
+    # Identity is checked on every sentence or table row carrying
+    # the pin, not on the existence of one declaring unit: each
+    # such unit carries the catalog role and vendoring, so altering
+    # the role in one of two declarations on a surface, or swapping
+    # the two roles in the catalog, refuses even though a correct
+    # declaration stays beside it.
     for entry in companions:
         if not isinstance(entry, dict):
             continue
@@ -2678,26 +2692,28 @@ def check_workflow_declarations(errors: list[str]) -> None:
                     "the catalog")
             units = [unit for line in surfaces[rel].splitlines()
                      for unit in line.split(". ")]
-            declaring = [unit for unit in units
-                         if pin and pin in unit and entry.get(
-                             "role", "").lower() in unit.lower()]
-            if not declaring:
+            carrying_pin = [unit for unit in units
+                            if pin and pin in unit]
+            role = entry.get("role", "").lower()
+            if not carrying_pin or not all(
+                    role in unit.lower() for unit in carrying_pin):
                 errors.append(
                     f"{rel}: companion {entry.get('id')!r} role "
-                    f"{entry.get('role')!r} does not stand with its "
-                    "approved pin; the role is part of the "
-                    "declaration, not a free label")
+                    f"{entry.get('role')!r} does not stand in "
+                    "every sentence or row carrying its approved "
+                    "pin; the role is part of the declaration, "
+                    "not a free label")
             elif not all("vendoring" in unit.lower()
-                         for unit in declaring):
+                         for unit in carrying_pin):
                 errors.append(
                     f"{rel}: companion {entry.get('id')!r} is "
-                    "declared without vendoring where its role "
-                    "and pin stand; vendoring is how a companion "
-                    "enters, never a silent copy")
-    # Declared exceptions identical in guide and skill. Guide rows
-    # are read from the exceptions section without discarding
-    # malformed rows: an extra row with a fourth column is a
-    # divergence, not a row to filter away before comparing.
+                    "declared without vendoring in a sentence or "
+                    "row carrying its pin; vendoring is how a "
+                    "companion enters, never a silent copy")
+    # Declared exceptions identical in guide and skill. Rows are
+    # read without discarding malformed ones: an extra row with a
+    # fourth column, or without the closing pipe, is a divergence,
+    # not a row to filter away before comparing.
     skill_rows = _table_rows(surfaces[
         "skills/workflow-orchestration/references/"
         "declared-exceptions.md"])
@@ -2803,18 +2819,44 @@ def check_workflow_declarations(errors: list[str]) -> None:
                     r"\s+", " ", surfaces[rel].lower()):
             errors.append(
                 f"{rel}: source-document residual is not declared")
-    validation = re.sub(r"\s+", " ", surfaces[
+    validation_text = surfaces[
         "skills/workflow-orchestration/references/"
-        "validation-and-residuals.md"].lower())
+        "validation-and-residuals.md"]
+    validation = re.sub(r"\s+", " ", validation_text.lower())
     for marker in ("executable checks", "semantic residual, with "
                    "review assigned", "never a natural-language "
-                   "grammar") + WORKFLOW_VALIDATION_ROWS:
+                   "grammar"):
         if marker not in validation:
             errors.append(
                 "validation-and-residuals.md: missing "
                 f"{marker!r}; every acceptance family has a check "
                 "or a declared residual, and every row of the map "
                 "is protected like a behavioural case")
+    # Map form, not only presence: each family occupies a table row
+    # of its own section with the expected non-empty cells, two for
+    # an executable check and three for a residual, whose third
+    # cell is the assigned review. A family name surviving as a
+    # substring while its row loses that cell proves nothing.
+    for families, heading, expected_cells in (
+            (WORKFLOW_VALIDATION_EXECUTABLE_ROWS,
+             "## Executable checks", 2),
+            (WORKFLOW_VALIDATION_RESIDUAL_ROWS,
+             "## Semantic residual, with review assigned", 3)):
+        section = re.search(
+            rf"^{re.escape(heading)}$(.*?)(?=^## |\Z)",
+            validation_text, flags=re.MULTILINE | re.DOTALL)
+        rows = _table_rows(section.group(1)) if section else []
+        for family in families:
+            if not any(len(row) == expected_cells and all(row)
+                       and row[0].lower().startswith(family)
+                       for row in rows):
+                errors.append(
+                    "validation-and-residuals.md: family "
+                    f"{family!r} has no row with "
+                    f"{expected_cells} non-empty cells in its "
+                    "section; every acceptance family has a check "
+                    "or a declared residual with review assigned, "
+                    "in the form the map declares")
     # Enumerated contradictions in governed surfaces, the package
     # README and the catalog declaration texts included: a
     # contradiction inside the declaration itself refuses beside
