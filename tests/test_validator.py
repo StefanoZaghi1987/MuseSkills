@@ -837,8 +837,9 @@ class ValidatorEndToEndTests(unittest.TestCase):
         files["skills/context-handover/scripts/detect_watchdog.py"] = (
             ROOT / "skills/context-handover/scripts/detect_watchdog.py"
         ).read_text(encoding="utf-8")
+        count_words = {5: "five", 6: "six", 7: "seven"}
         files["README.md"] = (
-            "> Status: version 1.0.0 — five skills, demo.\n\n"
+            f"> Status: version 1.0.0 — {count_words[len(names) + 1]} skills, demo.\n\n"
             "Context-handover carries the generated context core the "
             "long-work skills also carry.\n"
         )
@@ -1613,6 +1614,26 @@ class ValidatorEndToEndTests(unittest.TestCase):
                 )
             )
             self.assertEqual(self.run_validator(files), 1, outcome)
+
+    def test_recreation_pending_not_released_passes(self):
+        files = self.good_skill()
+        files["provenance/demo-skill/README.md"] = (
+            self.inventory_note().replace(
+                "passed, 2 of 2 golden cases",
+                "pending — pilot and recreation units not yet run, "
+                "item not released",
+            )
+        )
+        self.assertEqual(self.run_validator(files), 0)
+
+    def test_recreation_pending_without_not_released_fails(self):
+        files = self.good_skill()
+        files["provenance/demo-skill/README.md"] = (
+            self.inventory_note().replace(
+                "passed, 2 of 2 golden cases", "pending — later"
+            )
+        )
+        self.assertEqual(self.run_validator(files), 1)
 
     def test_legacy_combined_with_counts_fails(self):
         files = self.good_skill()

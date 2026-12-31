@@ -1,0 +1,41 @@
+# workflow-orchestration
+
+Declares the route before non-trivial work, so phase tools are reached by signal instead of by the agent remembering to look for them.
+
+## How it works
+
+```mermaid
+flowchart TD
+    A[Non-trivial work] --> B[Declare route: kind, size, tools or fallbacks, gates, allowed effects]
+    B --> C[Research facts, then ask with hypotheses and recommendation]
+    C --> D[Specification with decision sheet, fresh-review gate]
+    D --> E[Plan gate chooses the execution form]
+    E --> F[Execute inside allowed effects, stop and redeclare on deviation]
+    F --> G[Fresh review, human approval, closing summary]
+```
+
+Before Phase 1 the agent names the kind and size of work, the route, the tool or generic fallback per phase, the gates and the allowed effects. An effect outside the declaration stops the work and redeclares the route before it runs. Questions come after researching the facts, with hypotheses, trade-offs and a motivated recommendation. Gates present a plain-language decision sheet beside the full artefact, checked first by a reviewer in a fresh chat. Merge and release are separate gates.
+
+The skill is a complete heart on its own: declared external enhancers deepen one phase each and are never required, and refusing one leaves the named generic fallback governing. Level One enhancers are proposed with the skill; Level Two enhancers are proposed when a declared route first requires one. Pure information and comparative analysis trigger no interview, and small clear work uses the smallest declared form.
+
+Long work under this skill follows the generated context core copy it carries, byte-identical to the one editable source in the repository — three meters never conflated, measurement and one context line, state checkpointed on disk, resume contract and expected returns recorded, managed compaction by default, fresh chat only by decision test and visibility protocol, review never cut for context or quota; the full procedure lives in context-handover when installed, and the core is the minimum without it.
+
+Output follows the shared output quality core: understandable on its own, concepts before technique, declared language, readable documents; the full contract lives in explain-clearly when installed.
+
+## Data levels
+
+This skill needs no personal data at any level.
+
+| Field | Class | Without it |
+| --- | --- | --- |
+| Task, decisions and approvals | Necessary, not stored | Nothing to orchestrate. |
+| Standing preferences: declaration language, question form, preferred rhythm, worker chat names | Optional, stored locally | General defaults apply. |
+| Anything beyond the task | Never requested | — |
+
+## Portability
+
+Portability: **portable core**. The route declaration, scale, question logic, decision sheet and fallbacks are plain text and travel anywhere. The declared Muse exceptions in the skill references name where this platform realises the heart differently: question interface, fresh-chat gate reviewer, always-active fragment, native artefact delivery.
+
+## Example
+
+You ask for a non-trivial feature with unclear intent. Muse declares the route first, interview then grilling, generic fallbacks named for any enhancer you refused, specification and plan gates ahead, allowed effects listed. It researches the doubtful facts before asking, asks with hypotheses and a recommendation, and presents the specification with its decision sheet for fresh review before your approval. If the work grows mid-way, it stops, redeclares at the new size, and names the added gates before continuing.

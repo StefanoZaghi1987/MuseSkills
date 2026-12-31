@@ -387,6 +387,112 @@
           "install": "Optional. Install only this skill from the origin repository, following its instructions, pinned to the tag or commit the user approved; never copied into this package, never required, never installed silently."
         }
       ]
+    },
+    {
+      "id": "workflow-orchestration",
+      "type": "skill",
+      "path": "skills/workflow-orchestration",
+      "version": "1.11.0",
+      "portability": "portable core",
+      "depends_on": [],
+      "enhanced_by": [
+        "explain-clearly",
+        "context-handover"
+      ],
+      "external_enhancers": [
+        {
+          "id": "wait-what",
+          "layer": "language and context",
+          "origin": "https://github.com/mattpocock/skills",
+          "path": "skills/productivity/wait-what",
+          "licence": "MIT",
+          "install": "Optional. Install only this skill from the origin repository, following its instructions, pinned to the tag or commit the user approved; never copied into this package, never required, never installed silently."
+        },
+        {
+          "id": "show-me",
+          "layer": "visual",
+          "origin": "https://github.com/humanlayer/skills",
+          "path": "plugins/show-me/skills/show-me",
+          "licence": "MIT",
+          "install": "Optional. Install only this skill from the origin repository, following its instructions, pinned to the tag or commit the user approved; never copied into this package, never required, never installed silently."
+        },
+        {
+          "id": "interview-me",
+          "layer": "phase tool",
+          "origin": "https://github.com/addyosmani/agent-skills",
+          "path": "skills/interview-me",
+          "licence": "MIT",
+          "install": "Optional Level One enhancer, proposed with workflow-orchestration and refusable on its own. Install only this skill from the origin repository, following its instructions, pinned to the tag or commit the user approved; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing."
+        },
+        {
+          "id": "idea-refine",
+          "layer": "phase tool",
+          "origin": "https://github.com/addyosmani/agent-skills",
+          "path": "skills/idea-refine",
+          "licence": "MIT",
+          "install": "Optional Level One enhancer, proposed with workflow-orchestration and refusable on its own. Install only this skill from the origin repository, following its instructions, pinned to the tag or commit the user approved; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing."
+        },
+        {
+          "id": "grilling",
+          "layer": "phase tool",
+          "origin": "https://github.com/mattpocock/skills",
+          "path": "skills/productivity/grilling",
+          "licence": "MIT",
+          "install": "Optional Level One enhancer, proposed with workflow-orchestration and refusable on its own. Install only this skill from the origin repository, following its instructions, pinned to the tag or commit the user approved; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing."
+        },
+        {
+          "id": "brainstorming",
+          "layer": "phase tool",
+          "origin": "https://github.com/obra/superpowers",
+          "path": "skills/brainstorming",
+          "licence": "MIT",
+          "install": "Optional Level One enhancer, proposed with workflow-orchestration and refusable on its own. Install only this skill from the origin repository, following its instructions, pinned to the tag or commit the user approved; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing."
+        },
+        {
+          "id": "research",
+          "layer": "phase tool",
+          "origin": "https://github.com/mattpocock/skills",
+          "path": "skills/engineering/research",
+          "licence": "MIT",
+          "install": "Optional Level One enhancer, proposed with workflow-orchestration and refusable on its own. Install only this skill from the origin repository, following its instructions, pinned to the tag or commit the user approved; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing."
+        },
+        {
+          "id": "spec-driven-development",
+          "layer": "phase tool",
+          "origin": "https://github.com/addyosmani/agent-skills",
+          "path": "skills/spec-driven-development",
+          "licence": "MIT",
+          "install": "Optional Level One enhancer, proposed with workflow-orchestration and refusable on its own. Install only this skill from the origin repository, following its instructions, pinned to the tag or commit the user approved; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing."
+        },
+        {
+          "id": "writing-plans",
+          "layer": "phase tool",
+          "origin": "https://github.com/obra/superpowers",
+          "path": "skills/writing-plans",
+          "licence": "MIT",
+          "install": "Optional Level One enhancer, proposed with workflow-orchestration and refusable on its own. Install only this skill from the origin repository, following its instructions, pinned to the tag or commit the user approved; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing."
+        },
+        {
+          "id": "planning-and-task-breakdown",
+          "layer": "phase tool",
+          "origin": "https://github.com/addyosmani/agent-skills",
+          "path": "skills/planning-and-task-breakdown",
+          "licence": "MIT",
+          "install": "Optional Level One enhancer, proposed with workflow-orchestration and refusable on its own. Install only this skill from the origin repository, following its instructions, pinned to the tag or commit the user approved; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing."
+        },
+        {
+          "id": "code-review-and-quality",
+          "layer": "phase tool",
+          "origin": "https://github.com/addyosmani/agent-skills",
+          "path": "skills/code-review-and-quality",
+          "licence": "MIT",
+          "install": "Optional Level One enhancer, proposed with workflow-orchestration and refusable on its own. Install only this skill from the origin repository, following its instructions, pinned to the tag or commit the user approved; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing."
+        }
+      ],
+      "prerequisites": [
+        "always-active fragment for the automatic route trigger (optional convention, declared separately; without it the skill is invocable on request and the limit is declared)"
+      ],
+      "content_hash": "sha256:2612df872fb8100b5be95e2db1ef9882085f8c9add890e9ad7716bbafc205d47"
     }
   ]
 }

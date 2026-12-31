@@ -896,12 +896,14 @@ CONTEXT_CORE_SPEC = CoreSpec(
         "quiet-autonomous-work",
         "verify-codified-routine",
         "repository-analysis",
+        "workflow-orchestration",
     ),
     pointers=(
         ("context-handover", "context core at the end of this file"),
         ("quiet-autonomous-work", "context core at the end of this skill"),
         ("verify-codified-routine", "context core at the end of this skill"),
         ("repository-analysis", "context core at the end of this skill"),
+        ("workflow-orchestration", "context core at the end of this skill"),
     ),
     # One budget guard, on the editable source only. The generated
     # copy adds fixed markers and a generation comment, so its length
@@ -3070,11 +3072,17 @@ def check_generalisation_method(errors: list[str], dirs: list[Path]) -> None:
             )
         if not re.search(
             r"^-\s*Recreation from zero:\s*passed\b", section, re.MULTILINE
+        ) and not re.search(
+            r"^-\s*Recreation from zero:\s*pending\b.*"
+            r"\bnot released\b", section, re.MULTILINE
         ):
             errors.append(
                 f"{rel}: recreation-from-zero outcome must be anchored "
-                "to 'passed'; failed, not run or absent does not close "
-                "a generalisation"
+                "to 'passed', or declared 'pending ... not released' "
+                "while the item is unreleased and its pilot and "
+                "recreation units have not run; failed or absent does "
+                "not close a generalisation, and pending never "
+                "satisfies the merge gate"
             )
         passed_match = None
         if recreation_lines:
