@@ -881,9 +881,9 @@ class ValidatorEndToEndTests(unittest.TestCase):
             if name in ("repository-analysis", "verify-codified-routine"):
                 item["external_enhancers"] = EXTERNAL_ENHANCERS
             if name == "workflow-orchestration":
-                # The declarations are cross-checked across surfaces,
-                # so the fixture carries the real ones and the real
-                # reference and eval files they are checked against.
+                # The declarations live in one source and reach the
+                # surfaces as generated blocks, so the fixture carries
+                # the real source and the real generated references.
                 real = json.loads((ROOT / "catalog.json").read_text(
                     encoding="utf-8"))
                 real_item = next(
@@ -2718,52 +2718,48 @@ class WorkflowDeclarationMutationTests(unittest.TestCase):
                 "Copied third-party skill.\n", encoding="utf-8")
         self.assertEqual(self.run_copy(mutate), 1)
 
-    # The five families a fresh adversarial review planted beyond
-    # the first list: guide summaries, companion role and silent
-    # installation, malformed exception row, hollowed corrupt
-    # definition, removable validation-map rows.
+    # Hand edits inside generated blocks, in the forms the old
+    # cross-surface checks chased one by one: counts, origins,
+    # companion role and vendoring, malformed exception row,
+    # hollowed corrupt definition, removable validation-map rows.
+    # Byte identity refuses each form without a form reader.
 
     def test_guide_summary_counts_changed_fails(self):
         self.assertEqual(self.run_copy(self.text_mutation(
             "docs/external-tools.md",
-            "Eleven phase tools are offered with it and "
+            "eleven phase tools are offered with it and "
             "twenty-six more",
-            "Twelve phase tools are offered with it and "
+            "twelve phase tools are offered with it and "
             "twenty-five more")), 1)
 
     def test_guide_origins_licence_changed_fails(self):
         self.assertEqual(self.run_copy(self.text_mutation(
             "docs/external-tools.md",
-            "StefanoZaghi1987/ClaudeSkills, Apache-2.0, for the "
-            "two closing consolidation enhancers",
-            "StefanoZaghi1987/ClaudeSkills, MIT, for the two "
-            "closing consolidation enhancers")), 1)
+            "Apache-2.0: StefanoZaghi1987/ClaudeSkills",
+            "MIT: StefanoZaghi1987/ClaudeSkills")), 1)
 
-    def test_guide_table_licence_changed_fails(self):
+    def test_guide_counts_block_changed_fails(self):
         self.assertEqual(self.run_copy(self.text_mutation(
             "docs/external-tools.md",
-            "MIT, except the two consolidation enhancers "
-            "Apache-2.0",
-            "MIT for all enhancers")), 1)
+            "Declared enhancers: 11 plus 26",
+            "Declared enhancers: 11 plus 25")), 1)
 
     def test_guide_companion_without_vendoring_fails(self):
         self.assertEqual(self.run_copy(self.text_mutation(
             "docs/external-tools.md",
-            "proposed in selective installation as vendoring "
-            "with pin and licence shown",
-            "proposed in selective installation with pin and "
-            "licence shown")), 1)
+            "proposed in selective installation as vendoring at "
+            "the approved pin with licence shown",
+            "proposed in selective installation at the approved "
+            "pin with licence shown")), 1)
 
     def test_catalogue_companion_without_vendoring_fails(self):
         self.assertEqual(self.run_copy(self.text_mutation(
             "skills/workflow-orchestration/references/"
             "enhancer-catalogue.md",
-            "approved pin "
-            "`27f76abdf247ae48fe8118c8072a5b68bcccb860`, "
-            "proposed as vendoring; it carries",
-            "approved pin "
-            "`27f76abdf247ae48fe8118c8072a5b68bcccb860`; "
-            "it carries")), 1)
+            "proposed in selective installation as vendoring at "
+            "the approved pin with licence shown",
+            "proposed in selective installation at the approved "
+            "pin with licence shown")), 1)
 
     def test_companion_roles_swapped_fails(self):
         def change(item):
@@ -2826,20 +2822,22 @@ class WorkflowDeclarationMutationTests(unittest.TestCase):
             "guard and operative markers for the fragment, its "
             "guide section and the installation protocol; "
             "consent independent from the context convention |\n",
-            "| Companions declared, never silent | Both "
-            "companions are present with role, origin, path, "
-            "licence, full pin and vendoring installation; "
-            "every sentence or row carrying a companion pin "
-            "carries the same role and vendoring, in the "
-            "catalogue reference and the external-tools guide; "
-            "removal, swapped roles, a role altered in one "
-            "declaration, a changed pin or a changed licence "
-            "refuses, and a contradictory installation text "
-            "refuses inside the catalog declaration itself |\n",
+            "| Generated declaration blocks identical to their "
+            "source | The signal table, the companion blocks, the "
+            "counts block, the declared-exceptions copy and this "
+            "map are generated from their single source between "
+            "marked blocks; the validator requires exactly one "
+            "marker pair per designated block, in live text, "
+            "byte-identical to what generation produces. A hand "
+            "edit inside a block, a source changed without "
+            "regeneration, or a missing or duplicated block "
+            "refuses in any Markdown form; regenerate with "
+            "build_skills.py --sync-declarations |\n",
             "| Licence verified at origin at the approved pin "
             "| The validator proves the licence name, the full "
-            "pin and agreement across surfaces, not the origin "
-            "itself | Inventory at declaration; first use and "
+            "pin, the source structure and the generated "
+            "identity, not the origin itself | Inventory at "
+            "declaration; first use and "
             "any pin change, before the new pin is declared |\n",
             "| Third-party content copied under another name "
             "or pasted into a reference | A name check cannot "
@@ -2860,23 +2858,20 @@ class WorkflowDeclarationMutationTests(unittest.TestCase):
             "# MuseSkills\n\nA missing companion key means "
             "never proposed.\n")), 1)
 
-    # The three identity-or-form families a fresh reverify planted
-    # beyond the five above: presence proved less than the identity
-    # or row form the map declares.
+    # Identity-or-form variants: one declaration altered beside a
+    # correct one, a row without its closing pipe, a map row losing
+    # a cell. Inside a generated block each is a byte difference.
 
     def test_companion_role_altered_in_one_declaration_fails(self):
-        declarations = (
-            "is the software-workflow companion: proposed in "
-            "selective installation as vendoring",
-            "ClaudeHarness software-workflow companion "
-            "(optional)")
-        for declaration in declarations:
-            with self.subTest(declaration=declaration[:40]):
+        for rel in ("docs/external-tools.md",
+                    "skills/workflow-orchestration/references/"
+                    "enhancer-catalogue.md"):
+            with self.subTest(rel=rel):
                 self.assertEqual(self.run_copy(self.text_mutation(
-                    "docs/external-tools.md", declaration,
-                    declaration.replace(
-                        "software-workflow companion",
-                        "documentation companion"))), 1)
+                    rel, "| `claudeharness` | software-workflow "
+                    "companion |",
+                    "| `claudeharness` | documentation "
+                    "companion |")), 1)
 
     def test_exceptions_extra_row_without_closing_pipe_fails(self):
         anchor = ("Override to record, reapply and re-verify at "
@@ -2918,3 +2913,195 @@ class WorkflowDeclarationMutationTests(unittest.TestCase):
             with self.subTest(row=old[:40]):
                 self.assertEqual(self.run_copy(
                     self.text_mutation(rel, old, new)), 1)
+
+
+class GeneratedDeclarationTests(unittest.TestCase):
+    """The new proof perimeter, exercised directly on a real copy.
+
+    Structure of the single source, byte identity of the marked
+    generated blocks in live text, marker discipline, cases and
+    tripwire. Prose meaning stays declared residual, so no test
+    here plants a reformulated contradiction and expects refusal.
+    """
+
+    def copy_repo(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        repo = tmp / "repo"
+        shutil.copytree(
+            ROOT, repo,
+            ignore=shutil.ignore_patterns(
+                ".git", "__pycache__", "dist", "*.pyc"))
+        return repo
+
+    def check(self, repo):
+        original = build_skills.ROOT
+        try:
+            build_skills.ROOT = repo
+            errors = []
+            build_skills.check_workflow_declarations(errors)
+            return errors
+        finally:
+            build_skills.ROOT = original
+
+    def sync(self, repo, check=False):
+        import contextlib
+        import io
+        original = build_skills.ROOT
+        try:
+            build_skills.ROOT = repo
+            with contextlib.redirect_stdout(io.StringIO()):
+                return build_skills.sync_declarations(check=check)
+        finally:
+            build_skills.ROOT = original
+
+    def mutate_text(self, repo, rel, old, new):
+        path = repo / rel
+        text = path.read_text(encoding="utf-8")
+        self.assertIn(old, text, rel)
+        path.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+    def test_hand_edit_inside_block_any_form_refuses(self):
+        catalogue = ("skills/workflow-orchestration/references/"
+                     "enhancer-catalogue.md")
+        validation = ("skills/workflow-orchestration/references/"
+                      "validation-and-residuals.md")
+        mutations = (
+            # Signal row without its initial pipe, inside the block.
+            (catalogue, "| `grilling` |", "`grilling` |"),
+            # Companion licence altered in one block only.
+            ("docs/external-tools.md",
+             "| `repository root` | Apache-2.0 |",
+             "| `repository root` | MIT |"),
+            # Companion path altered in one block only.
+            (catalogue, "| `skills/plan-run` | Apache-2.0 |",
+             "| `skills/other` | Apache-2.0 |"),
+            # Map family renamed into a prefix that negates it.
+            (validation, "| Fragment protected |",
+             "| Fragment protected, not really |"),
+            # Exceptions copy row altered in the guide block.
+            ("docs/agent-behaviour.md",
+             "Combinations must be honest and complete",
+             "Combinations are free-form"),
+            # Block hidden in an HTML comment, bytes otherwise exact.
+            ("docs/external-tools.md",
+             "<!-- generated-declaration:workflow-counts:start -->",
+             "<!--\n<!-- generated-declaration:workflow-counts:"
+             "start -->"),
+            # Block hidden in a code fence.
+            (validation,
+             "<!-- generated-declaration:validation-map:start -->",
+             "```\n<!-- generated-declaration:validation-map:"
+             "start -->"),
+            # Duplicated block appended to its own surface.
+            ("docs/agent-behaviour.md",
+             "<!-- generated-declaration:declared-exceptions:end -->",
+             "<!-- generated-declaration:declared-exceptions:end -->"
+             "\n<!-- generated-declaration:declared-exceptions:"
+             "start -->\ncopy\n"
+             "<!-- generated-declaration:declared-exceptions:end -->"),
+            # Missing marker pair.
+            ("docs/external-tools.md",
+             "<!-- generated-declaration:companions:start -->\n", ""),
+            # Marker outside its designated surface.
+            ("README.md", "# MuseSkills\n",
+             "# MuseSkills\n\n<!-- generated-declaration:companions:"
+             "start -->\n"),
+        )
+        for rel, old, new in mutations:
+            with self.subTest(rel=rel, old=old[:40]):
+                repo = self.copy_repo()
+                self.assertEqual(self.check(repo), [])
+                self.mutate_text(repo, rel, old, new)
+                self.assertTrue(self.check(repo), rel)
+
+    def test_source_change_refuses_until_regenerated_then_idempotent(self):
+        repo = self.copy_repo()
+        catalog_path = repo / "catalog.json"
+        catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+        item = next(i for i in catalog["items"]
+                    if i["id"] == "workflow-orchestration")
+        item["companions"][0]["approved_pin"] = "1" * 40
+        grilling = next(e for e in item["external_enhancers"]
+                        if e["id"] == "grilling")
+        grilling["signal"] = "a decision that must be attacked first"
+        catalog_path.write_text(
+            json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
+        self.assertTrue(self.check(repo))
+        self.assertEqual(self.sync(repo, check=True), 1)
+        self.assertEqual(self.sync(repo), 0)
+        self.assertEqual(self.check(repo), [])
+        for rel in ("docs/external-tools.md",
+                    "skills/workflow-orchestration/references/"
+                    "enhancer-catalogue.md"):
+            self.assertIn("1" * 40,
+                          (repo / rel).read_text(encoding="utf-8"))
+        self.assertIn(
+            "a decision that must be attacked first",
+            (repo / "skills/workflow-orchestration/references/"
+             "enhancer-catalogue.md").read_text(encoding="utf-8"))
+        before = {
+            rel: (repo / rel).read_bytes()
+            for _name, rel, _source in
+            build_skills.GENERATED_DECLARATIONS}
+        self.assertEqual(self.sync(repo), 0)
+        self.assertEqual(self.sync(repo, check=True), 0)
+        self.assertEqual(before, {
+            rel: (repo / rel).read_bytes()
+            for _name, rel, _source in
+            build_skills.GENERATED_DECLARATIONS})
+
+    def test_sync_refuses_missing_marker_without_partial_writes(self):
+        repo = self.copy_repo()
+        self.mutate_text(
+            repo, "docs/external-tools.md",
+            "Declared enhancers: 11 plus 26",
+            "Declared enhancers: 11 plus 25")
+        stale = (repo / "docs/external-tools.md").read_bytes()
+        self.mutate_text(
+            repo, "docs/agent-behaviour.md",
+            "<!-- generated-declaration:declared-exceptions:start -->"
+            "\n", "")
+        self.assertEqual(self.sync(repo), 1)
+        self.assertEqual(
+            (repo / "docs/external-tools.md").read_bytes(), stale)
+        # A stale block hidden in a fence is not blessed either.
+        repo = self.copy_repo()
+        self.mutate_text(
+            repo, "docs/external-tools.md",
+            "<!-- generated-declaration:workflow-counts:start -->",
+            "```\n<!-- generated-declaration:workflow-counts:"
+            "start -->")
+        self.mutate_text(
+            repo, "docs/external-tools.md",
+            "Declared enhancers: 11 plus 26",
+            "Declared enhancers: 11 plus 25")
+        hidden = (repo / "docs/external-tools.md").read_bytes()
+        self.assertEqual(self.sync(repo), 1)
+        self.assertEqual(
+            (repo / "docs/external-tools.md").read_bytes(), hidden)
+
+    def test_incomplete_or_unsound_source_declaration_refuses(self):
+        changes = (
+            lambda e: e.pop("signal"),
+            lambda e: e.pop("artefact"),
+            lambda e: e.update(non_use="x"),
+            lambda e: e.update(signal="a signal | with a pipe"),
+            lambda e: e.update(artefact=""),
+        )
+        for change in changes:
+            with self.subTest(change=change):
+                repo = self.copy_repo()
+                catalog_path = repo / "catalog.json"
+                catalog = json.loads(
+                    catalog_path.read_text(encoding="utf-8"))
+                item = next(i for i in catalog["items"]
+                            if i["id"] == "workflow-orchestration")
+                entry = next(e for e in item["external_enhancers"]
+                             if e["id"] == "grilling")
+                change(entry)
+                catalog_path.write_text(
+                    json.dumps(catalog, indent=2) + "\n",
+                    encoding="utf-8")
+                self.assertTrue(self.check(repo))
+                self.assertEqual(self.sync(repo), 1)

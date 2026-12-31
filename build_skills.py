@@ -6,6 +6,10 @@ Usage:
     python3 build_skills.py --sync-cores   # regenerate core copies
     python3 build_skills.py --sync-cores --check
                                            # report stale copies, never writes
+    python3 build_skills.py --sync-declarations
+                                           # regenerate declaration blocks
+    python3 build_skills.py --sync-declarations --check
+                                           # report stale blocks, never writes
     python3 build_skills.py                # validate and build dist/<skill>.zip
 
 Validation fails when:
@@ -76,35 +80,30 @@ Validation fails when:
   stop, independent consent from the context convention), or the
   installation protocol loses its separate proposal, register key,
   configuration fields or declared real size;
-- the workflow-orchestration declarations disagree across surfaces:
-  enhancer level counts (headings, guide declaration, plain-words
-  summary, origin and licence summaries), signal-table rows (level,
-  phase, regime, fallback, origin, path, licence, pin, phase-tool
-  layer) or companion declarations (both companions present, role,
-  licence and pin identical in catalog, catalogue reference and
-  external-tools guide, role and vendoring stated in every
-  sentence or row carrying the pin) diverge, a fallback is not a
-  meaningful generic procedure, the declared-exceptions table
-  differs between guide and skill (a malformed extra row
-  included, with or without the closing pipe) or a row lacks
-  reason or cost, a behavioural eval case is missing or
-  malformed, third-party content is copied into the skill under a
-  declared name, a row of the validation-and-residuals map is
-  removed or loses its expected non-empty cells, an
-  enumerated contradictory formulation survives in a governed
-  surface (the package README and the catalog declaration texts
-  included), or the corrupt-register definition (invalid state
-  values, missing or wrongly typed objects, wrongly typed record
-  fields) and the declared source-document residual leave the
-  protocol. Semantic coverage beyond this enumerated perimeter is
-  declared residual with review assigned in the skill's validation
-  reference, never claimed here;
+- the workflow-orchestration declarations lose their single source
+  or their generated identity: an enhancer or companion declaration
+  in catalog.json is incomplete or wrongly typed, a marked generated
+  block (signal table, companions, counts, declared-exceptions copy,
+  validation map) is missing, duplicated, hidden in a fence or
+  comment, or differs byte for byte from what generation produces
+  from its source, a generated-declaration marker appears outside
+  its designated surface, the closed exceptions source table is
+  malformed, a behavioural eval case is missing or malformed,
+  third-party content is copied into the skill under a declared
+  name, an enumerated contradictory formulation survives in a
+  governed surface (the package README and the catalog declaration
+  texts included), or the corrupt-register definition and the
+  declared source-document residual leave the protocol. Narrative
+  prose outside the generated blocks, including a governed field
+  repeated there, is declared semantic residual with review
+  assigned in the skill's validation reference, never claimed here;
 - a catalog item declares an enhanced_by relation that is not a list of
   known item ids, names itself, or duplicates a hard dependency;
 - a catalog item declares external_enhancers that are malformed — not a
   list of objects with exactly id, layer, origin, path, licence and
   install as non-empty strings, plus, when any is present, all of
-  level (1 or 2), phase, regime, fallback and approved_pin (a full
+  level (1 or 2), phase, regime, artefact, signal, non_use, fallback
+  and approved_pin (a full
   commit hash), a non-kebab id, an origin that is not a plain https
   URL with a host, a path escaping the origin repository, an
   install text that does not state optional/never copied/never
@@ -2335,73 +2334,150 @@ WORKFLOW_CONTRADICTIONS = (
     "merge and release are one gate",
     "incomplete register is read as never proposed",
 )
-# Every row of the validation-and-residuals map, by its family name
-# and section: the map is the artefact that proves each acceptance
-# family has an executable check or a declared residual with review
-# assigned, so a removed row, or a row that loses its expected
-# non-empty cells (two executable, three residual), refuses like a
-# removed behavioural case. What the cells say stays semantic
-# residual for the fresh review.
-WORKFLOW_VALIDATION_EXECUTABLE_ROWS = (
-    "catalog declares the skill completely",
-    "enhancer declarations complete",
-    "level counts agree everywhere",
-    "signal table agrees with the catalog",
-    "companions declared, never silent",
-    "fragment protected",
-    "register and migration clauses present",
-    "declared exceptions closed and identical",
-    "no third-party content copied",
-    "behavioural cases declared",
+# The validation-and-residuals map has one source: this registry,
+# beside the code that executes the checks. The two map tables are
+# generated from it, so a removed, emptied, renamed or hidden row
+# refuses by byte identity, with no row reader and no prefix search.
+# What the cells say, whether the described check is true and the
+# assigned review is the right one, stays semantic residual for the
+# fresh review, declared in the map itself.
+WORKFLOW_VALIDATION_EXECUTABLE = (
+    ("Catalog declares the skill completely, hash current",
+     "Validator catalog check: fields, portability, dependencies, "
+     "content hash against the real files"),
+    ("Enhancer and companion declarations complete in the single "
+     "source",
+     "Every enhancer on this skill carries level, phase, regime, "
+     "artefact, signal, non-use condition, a meaningful generic "
+     "fallback, a licence name and a full approved pin, and every "
+     "phase-tool enhancer carries the phase-tool layer; both "
+     "companions are present with role, origin, path, licence, full "
+     "pin and vendoring installation. A half declaration, a boolean "
+     "level or a hollowed fallback, signal or non-use condition "
+     "refuses. Verification of the licence at origin is not "
+     "executable and stays residual below"),
+    ("Generated declaration blocks identical to their source",
+     "The signal table, the companion blocks, the counts block, the "
+     "declared-exceptions copy and this map are generated from their "
+     "single source between marked blocks; the validator requires "
+     "exactly one marker pair per designated block, in live text, "
+     "byte-identical to what generation produces. A hand edit inside "
+     "a block, a source changed without regeneration, or a missing "
+     "or duplicated block refuses in any Markdown form; regenerate "
+     "with build_skills.py --sync-declarations"),
+    ("Fragment protected",
+     "Canonical hash, budget guard and operative markers for the "
+     "fragment, its guide section and the installation protocol; "
+     "consent independent from the context convention"),
+    ("Register and migration clauses present",
+     "Installation markers for schema version 3, preserved prior "
+     "state, oldest provenance, absent-key semantics and the "
+     "corrupt-register definition: invalid state values, missing or "
+     "wrongly typed objects, wrongly typed record fields, never read "
+     "as never proposed"),
+    ("Declared exceptions source closed",
+     "The source table in this skill carries an exception, a "
+     "verified reason and a cost on every row; the guide copy is the "
+     "generated block above, identical byte for byte"),
+    ("Declared source-document residual present",
+     "The named source-document set behind companion source hashes "
+     "is declared as residual assigned to the documentation pass "
+     "before release, in the installation protocol, the catalogue "
+     "reference and the external-tools guide"),
+    ("No third-party content copied",
+     "No folder or file inside this skill is named for a declared "
+     "enhancer or companion; content copied under another name or "
+     "pasted into a reference is semantic residual below, not "
+     "claimed here"),
+    ("Behavioural cases declared",
+     "The eval cases exist with unique ids, a prompt and expected "
+     "behaviour, including the negative cases: specification "
+     "exceeding its sheet, route deviation, dishonest combinations, "
+     "planted drift, corrupt register"),
+    ("Enumerated contradictions tripwired",
+     "The enumerated contradictory formulations refuse in the "
+     "governed surfaces, the package README and the catalog "
+     "declaration texts included; a reformulated contradiction is "
+     "semantic residual below, never claimed by a wider pattern"),
 )
-WORKFLOW_VALIDATION_RESIDUAL_ROWS = (
-    "description triggers",
-    "completion criteria are checkable",
-    "decision sheet covers every normative clause",
-    "a contradiction added in prose beside intact markers",
-    "enhancer clauses beyond the extracted candidates",
-    "licence verified at origin at the approved pin",
-    "third-party content copied under another name",
-    "named source-document set",
-    "behaviour follows the declaration in real work",
+WORKFLOW_VALIDATION_RESIDUAL = (
+    ("Description triggers: one trigger per branch, no duplicated "
+     "synonyms",
+     "Trigger quality is judgement over wording, not a pattern",
+     "Fresh review of any description change"),
+    ("Completion criteria are checkable without interpreting "
+     "intentions",
+     "A marker proves presence, not clarity",
+     "Fresh review at each unit gate"),
+    ("Decision sheet covers every normative clause of a "
+     "specification",
+     "Coverage is semantic; mechanical aids only prepare the map",
+     "Fresh gate reviewer, blocking finding"),
+    ("Prose around the generated blocks, including a governed field "
+     "repeated or a contradiction reformulated beside intact blocks",
+     "The validator proves the generated blocks and the enumerated "
+     "tripwire, not the meaning of narrative; a pin, count, licence "
+     "or path repeated in prose is drift no byte check sees",
+     "Fresh review of any diff touching a declaration source or the "
+     "prose around its blocks; first-use review of an enhancer"),
+    ("Enhancer clauses beyond the extracted candidates at the "
+     "approved pin",
+     "Permanent audit limit: dispositions complete on extracted "
+     "candidates plus declared residual per surface",
+     "First use, any pin change on the changed delta, pilot"),
+    ("Licence verified at origin at the approved pin",
+     "The validator proves the licence name, the full pin, the "
+     "source structure and the generated identity, not the origin "
+     "itself",
+     "Inventory at declaration; first use and any pin change, before "
+     "the new pin is declared"),
+    ("Third-party content copied under another name or pasted into a "
+     "reference",
+     "A name check cannot prove the provenance of renamed or pasted "
+     "text",
+     "Fresh review of any skill change; first-use review of an "
+     "enhancer"),
+    ("Named source-document set for companion source hashes",
+     "The set is not yet enumerated per companion; the pin proves "
+     "the version meanwhile",
+     "Documentation pass before release, declared in the installation "
+     "protocol and both guides"),
+    ("Behaviour follows the declaration in real work",
+     "Presence and alignment are provable; behaviour is proved by "
+     "cases",
+     "Behavioural cases, then the pilot on real cases before the "
+     "merge gate"),
 )
 
-
-def _table_rows(text: str) -> list[list[str]]:
-    rows = []
-    for line in text.splitlines():
-        line = line.strip()
-        if not line.startswith("|"):
-            continue
-        # A Markdown table row is a row with or without the closing
-        # pipe; discarding the form without it would let a row
-        # diverge between surfaces while rendering as declared.
-        body = line[1:-1] if line.endswith("|") and len(line) > 1 \
-            else line[1:]
-        cells = [cell.strip() for cell in body.split("|")]
-        if not cells or cells[0] in ("Exception", "Enhancer", "---") \
-                or set(cells[0]) <= {"-", " "}:
-            continue
-        rows.append(cells)
-    return rows
-
-
-def _word_number(word: str) -> int | None:
-    ones = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
-            "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
-            "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14,
-            "fifteen": 15, "sixteen": 16, "seventeen": 17,
-            "eighteen": 18, "nineteen": 19}
-    tens = {"twenty": 20, "thirty": 30, "forty": 40}
-    parts = word.lower().split("-")
-    if len(parts) == 1:
-        return ones.get(parts[0], tens.get(parts[0]))
-    if len(parts) == 2 and parts[0] in tens and parts[1] in ones:
-        return tens[parts[0]] + ones[parts[1]]
-    return None
+# Generated declaration blocks: fields live in structure on one
+# source and reach the readable surfaces generated and marked, on
+# the same design as the generated cores. The validator proves the
+# source structure and byte identity of each block; narrative prose
+# outside the blocks carries no governed field and is declared
+# residual above. One registry names every designated block, its
+# surface and its source label; generation and validation read the
+# same registry, so the two cannot diverge.
+WORKFLOW_CATALOGUE_REL = (
+    "skills/workflow-orchestration/references/enhancer-catalogue.md")
+WORKFLOW_EXCEPTIONS_REL = (
+    "skills/workflow-orchestration/references/declared-exceptions.md")
+WORKFLOW_VALIDATION_REL = (
+    "skills/workflow-orchestration/references/"
+    "validation-and-residuals.md")
+GENERATED_DECLARATIONS = (
+    ("enhancer-signal-table", WORKFLOW_CATALOGUE_REL, "catalog.json"),
+    ("companions", WORKFLOW_CATALOGUE_REL, "catalog.json"),
+    ("workflow-counts", "docs/external-tools.md", "catalog.json"),
+    ("companions", "docs/external-tools.md", "catalog.json"),
+    ("declared-exceptions", "docs/agent-behaviour.md",
+     WORKFLOW_EXCEPTIONS_REL),
+    ("validation-map", WORKFLOW_VALIDATION_REL, "build_skills.py"),
+)
+GENERATED_DECLARATION_MARKER_RE = re.compile(
+    r"<!-- generated-declaration:([a-z-]+):(start|end) -->")
 
 
-def _number_word(number: int) -> str | None:
+def _number_word(number: int) -> str:
     ones = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five",
             6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten",
             11: "eleven", 12: "twelve", 13: "thirteen",
@@ -2414,20 +2490,31 @@ def _number_word(number: int) -> str | None:
         return tens[number]
     if 20 < number < 50:
         return f"{tens[number // 10 * 10]}-{ones[number % 10]}"
-    return None
+    return str(number)
 
 
-def check_workflow_declarations(errors: list[str]) -> None:
-    """Cross-surface agreement of the workflow declarations.
+def _declaration_field_errors(entry, fields, label, errors):
+    """A generated cell is one line of plain text, never a table break."""
+    sound = True
+    for field in fields:
+        value = entry.get(field) if isinstance(entry, dict) else None
+        if not isinstance(value, str) or not value.strip() or \
+                "|" in value or "\n" in value or "\r" in value:
+            errors.append(
+                f"catalog.json: {label} field {field!r} must be one "
+                "non-empty line without a table pipe; it is generated "
+                "into a declaration block")
+            sound = False
+    return sound
 
-    The catalog, the signal table, the external-tools guide, the
-    installation protocol and the agent-behaviour guide declare the
-    same enhancers, companions, counts and exceptions; a mutation on
-    one surface (level flip, changed pin or licence, removed
-    enhancer or companion, fallback hollowed out) must refuse here
-    instead of passing each surface alone. Semantic coverage beyond
-    this enumerated perimeter is declared residual with review
-    assigned, never claimed by a wider pattern.
+
+def _workflow_declaration_sources(errors):
+    """Load and structurally check the single declaration sources.
+
+    Returns (enhancers, companions, exceptions_table), each None
+    when its source is unsound, with the refusal already recorded.
+    Structure only: completeness, types and the closed companion
+    set. Meaning, licence truth at origin and prose stay residual.
     """
     skill_dir = ROOT / "skills" / "workflow-orchestration"
     catalog_path = ROOT / "catalog.json"
@@ -2447,297 +2534,480 @@ def check_workflow_declarations(errors: list[str]) -> None:
                         entry.get("id") == "workflow-orchestration":
                     item = entry
     if item is None and not skill_dir.is_dir():
-        return
+        return None, None, None
     if item is None:
         errors.append(
             "catalog.json: workflow-orchestration skill exists but "
             "is not catalogued with its declarations")
-        return
+        return None, None, None
     enhancers = item.get("external_enhancers")
-    companions = item.get("companions")
     if not isinstance(enhancers, list) or not enhancers:
         errors.append(
             "catalog.json: workflow-orchestration declares no "
             "external enhancers; the heart's phase tools are declared "
             "enhancers with named fallbacks, never silent")
-        enhancers = []
+        enhancers = None
+    else:
+        sound = True
+        for entry in enhancers:
+            entry_id = entry.get("id") if isinstance(entry, dict) \
+                else None
+            label = f"workflow-orchestration enhancer {entry_id!r}"
+            if not isinstance(entry, dict) or \
+                    not EXTERNAL_ENHANCER_LEVEL_FIELDS <= set(entry):
+                errors.append(
+                    f"catalog.json: {label} lacks the level "
+                    "declaration group; every phase tool here is "
+                    "declared in full, artefact, signal and non-use "
+                    "included")
+                enhancers = None
+                continue
+            sound = _declaration_field_errors(
+                entry,
+                ("id", "layer", "origin", "path", "licence", "install",
+                 "phase", "regime", "artefact", "signal", "non_use",
+                 "fallback", "approved_pin"),
+                label, errors) and sound
+            for field, minimum in (("artefact", 3), ("signal", 10),
+                                   ("non_use", 10), ("fallback", 20)):
+                value = entry.get(field)
+                if isinstance(value, str) and \
+                        len(value.strip()) < minimum:
+                    errors.append(
+                        f"catalog.json: {label} field {field!r} is "
+                        "hollow; refusing the enhancer must leave a "
+                        "declared signal, non-use condition and "
+                        "generic fallback governing")
+            level = entry.get("level")
+            if type(level) is not int or level not in (1, 2):
+                errors.append(
+                    f"catalog.json: {label} level must be 1 or 2")
+            if entry_id not in CANONICAL_EXTERNAL_ENHANCERS and \
+                    entry.get("layer") != "phase tool":
+                errors.append(
+                    f"catalog.json: {label} layer "
+                    f"{entry.get('layer')!r} is not 'phase tool'; the "
+                    "two explanation sisters apart, whose canonical "
+                    "declaration pins theirs")
+            if entry_id in CANONICAL_EXTERNAL_ENHANCERS:
+                continue
+            install = entry.get("install", "")
+            expected = "Level One" if level == 1 else "Level Two"
+            if not isinstance(install, str) or \
+                    expected not in install or (
+                        level == 1 and
+                        "proposed with workflow-orchestration"
+                        not in install) or (
+                        level == 2 and
+                        "only when a declared route first requires it"
+                        not in install):
+                errors.append(
+                    f"catalog.json: {label} install text disagrees "
+                    f"with its level {level!r}; the level decides "
+                    "when it is proposed")
+        ids = [e.get("id") for e in (enhancers or [])
+               if isinstance(e, dict)]
+        if len(ids) != len(set(ids)):
+            errors.append(
+                "catalog.json: workflow-orchestration enhancer ids "
+                "must be unique; the catalog is the single source")
+            sound = False
+        if not sound:
+            enhancers = None
+    companions = item.get("companions")
     if not isinstance(companions, list):
-        companions = []
+        companions = None
     companion_ids = {entry.get("id") for entry in companions
-                     if isinstance(entry, dict)}
+                     if isinstance(entry, dict)} \
+        if isinstance(companions, list) else set()
     if companion_ids != WORKFLOW_REQUIRED_COMPANIONS:
         errors.append(
             "catalog.json: workflow-orchestration companions must be "
             f"exactly {sorted(WORKFLOW_REQUIRED_COMPANIONS)}, got "
             f"{sorted(str(c) for c in companion_ids)}; a removed "
             "companion is a lost declaration, not a simplification")
-    by_id = {}
-    counts = {1: 0, 2: 0}
-    for entry in enhancers:
-        if not isinstance(entry, dict):
-            continue
-        entry_id = entry.get("id")
-        by_id[entry_id] = entry
-        if not EXTERNAL_ENHANCER_LEVEL_FIELDS <= set(entry):
+        companions = None
+    elif companions is not None:
+        sound = True
+        for entry in companions:
+            sound = _declaration_field_errors(
+                entry,
+                ("id", "role", "origin", "path", "licence",
+                 "approved_pin", "install"),
+                f"workflow-orchestration companion "
+                f"{entry.get('id')!r}", errors) and sound
+        ids = [e.get("id") for e in companions
+               if isinstance(e, dict)]
+        if len(ids) != len(set(ids)):
             errors.append(
-                f"catalog.json: workflow-orchestration enhancer "
-                f"{entry_id!r} lacks the level declaration group; "
-                "every phase tool here is declared in full")
-            continue
-        level = entry.get("level")
-        if type(level) is int and level in counts:
-            counts[level] += 1
-        if entry_id not in CANONICAL_EXTERNAL_ENHANCERS and \
-                entry.get("layer") != "phase tool":
+                "catalog.json: workflow-orchestration companion ids "
+                "must be unique; the catalog is the single source")
+            sound = False
+        if not sound:
+            companions = None
+    exceptions_table = _exceptions_source_table(errors)
+    return enhancers, companions, exceptions_table
+
+
+def _exceptions_source_table(errors):
+    """The closed exceptions list, in its one editable source form.
+
+    The source file ends with its table: header, separator, then one
+    row per exception, three cells each, exception, verified reason
+    and cost. That strict final-block form is the source structure;
+    the guide copy is generated from these exact bytes.
+    """
+    path = ROOT / WORKFLOW_EXCEPTIONS_REL
+    if not path.is_file():
+        errors.append(
+            f"{WORKFLOW_EXCEPTIONS_REL}: missing; the closed "
+            "exceptions list lives there")
+        return None
+    lines = path.read_text(encoding="utf-8").splitlines()
+    header = "| Exception | Verified reason | Cost |"
+    if lines.count(header) != 1:
+        errors.append(
+            f"{WORKFLOW_EXCEPTIONS_REL}: exactly one exceptions "
+            "table header is required")
+        return None
+    table = lines[lines.index(header):]
+    while table and not table[-1].strip():
+        table.pop()
+    if len(table) < 3 or table[1] != "| --- | --- | --- |":
+        errors.append(
+            f"{WORKFLOW_EXCEPTIONS_REL}: exceptions table needs its "
+            "separator and at least one row")
+        return None
+    for row in table[2:]:
+        cells = [cell.strip() for cell in row[1:-1].split("|")] \
+            if row.startswith("| ") and row.endswith(" |") else []
+        if len(cells) != 3 or not all(len(cell) >= 10
+                                       for cell in cells):
             errors.append(
-                f"catalog.json: workflow-orchestration enhancer "
-                f"{entry_id!r} layer {entry.get('layer')!r} is not "
-                "'phase tool'; the signal table carries no layer, "
-                "so the catalog layer is bound here, the two "
-                "explanation sisters apart, whose canonical "
-                "declaration pins theirs")
-        install = entry.get("install", "")
-        if entry_id in CANONICAL_EXTERNAL_ENHANCERS:
+                f"{WORKFLOW_EXCEPTIONS_REL}: row {row[:40]!r} is "
+                "not an exception with a verified reason and a cost; "
+                "the source table is the final block, three cells "
+                "per row")
+            return None
+    return "\n".join(table)
+
+
+def _markdown_table(headers, rows):
+    lines = ["| " + " | ".join(headers) + " |",
+             "|" + " --- |" * len(headers)]
+    lines += ["| " + " | ".join(row) + " |" for row in rows]
+    return "\n".join(lines)
+
+
+def _generated_declaration_content(name, enhancers, companions,
+                                   exceptions_table):
+    """The block content for one designated declaration, or None."""
+    if name == "enhancer-signal-table":
+        if enhancers is None:
+            return None
+        sections = []
+        for level, word, when in (
+                (1, "One", "declared with the heart"),
+                (2, "Two", "declared when a route requires them")):
+            entries = [e for e in enhancers if e.get("level") == level]
+            table = _markdown_table(
+                ("Enhancer", "Phase", "Regime", "Artefact", "Signal",
+                 "Non-use", "Generic fallback",
+                 "Origin, path, licence, approved pin"),
+                [(f"`{e['id']}`", e["phase"], e["regime"],
+                  e["artefact"], e["signal"], e["non_use"],
+                  e["fallback"],
+                  f"{e['origin'].removeprefix('https://github.com/')} "
+                  f"`{e['path']}`, {e['licence']}, pin "
+                  f"`{e['approved_pin'][:12]}`")
+                 for e in entries])
+            sections.append(
+                f"## Level {word}: {when} ({len(entries)})\n\n{table}")
+        return "\n\n".join(sections)
+    if name == "companions":
+        if companions is None:
+            return None
+        return _markdown_table(
+            ("Companion", "Role", "Origin", "Path", "Licence",
+             "Approved pin", "Installation"),
+            [(f"`{e['id']}`", e["role"], e["origin"],
+              f"`{e['path']}`", e["licence"],
+              f"`{e['approved_pin']}`", e["install"])
+             for e in companions])
+    if name == "workflow-counts":
+        if enhancers is None:
+            return None
+        counts = {level: sum(1 for e in enhancers
+                              if e.get("level") == level)
+                  for level in (1, 2)}
+        by_licence = {}
+        for entry in enhancers:
+            slug = entry["origin"].removeprefix("https://github.com/")
+            slugs = by_licence.setdefault(entry["licence"], [])
+            if slug not in slugs:
+                slugs.append(slug)
+        origins = "; ".join(
+            f"{licence}: " + ", ".join(
+                sorted(slugs, key=str.casefold))
+            for licence, slugs in by_licence.items())
+        return (
+            f"Declared enhancers: {counts[1]} plus {counts[2]} "
+            "(Level One plus Level Two). Level One, "
+            f"{_number_word(counts[1])} enhancers including the two "
+            "explanation sisters, is proposed with the skill, each "
+            "refusable on its own. Level Two, "
+            f"{_number_word(counts[2])} specialist and closing "
+            "enhancers, is declared in the catalog and proposed only "
+            "when a declared route first requires one; never proposed "
+            "does not mean refused, and the register keeps the two "
+            "states apart.\n\n"
+            f"In plain words: {_number_word(counts[1])} phase tools "
+            f"are offered with it and {_number_word(counts[2])} more "
+            "only when a route actually needs one; refusing any of "
+            "them leaves a simpler generic procedure that closes the "
+            "same decision, named before work starts.\n\n"
+            f"Origins by licence: {origins}.")
+    if name == "declared-exceptions":
+        return exceptions_table
+    if name == "validation-map":
+        return (
+            "## Executable checks\n\n" + _markdown_table(
+                ("Acceptance family", "Executable check"),
+                WORKFLOW_VALIDATION_EXECUTABLE)
+            + "\n\n## Semantic residual, with review assigned\n\n"
+            + _markdown_table(
+                ("Residual", "Why no executable check proves it",
+                 "Review assigned"),
+                WORKFLOW_VALIDATION_RESIDUAL))
+    return None
+
+
+def _generated_declaration_block(name, source_label, content):
+    return (
+        f"<!-- generated-declaration:{name}:start -->\n"
+        f"<!-- Generated from {source_label} by build_skills.py "
+        "--sync-declarations. Do not edit this block; edit the "
+        "source and regenerate. -->\n"
+        f"{content}\n"
+        f"<!-- generated-declaration:{name}:end -->")
+
+
+def _generated_block_span(text, name, rel, errors):
+    """Span of the one marked block, markers on their own lines."""
+    start_marker = f"<!-- generated-declaration:{name}:start -->"
+    end_marker = f"<!-- generated-declaration:{name}:end -->"
+    if text.count(start_marker) != 1 or text.count(end_marker) != 1:
+        errors.append(
+            f"{rel}: exactly one generated-declaration:{name} "
+            "marker pair is required")
+        return None
+    start = text.index(start_marker)
+    end = text.index(end_marker) + len(end_marker)
+    before = text[:start]
+    after = text[end:]
+    if (before and not before.endswith("\n")) or \
+            (after and not after.startswith("\n")) or end <= start:
+        errors.append(
+            f"{rel}: generated-declaration:{name} markers sit on "
+            "their own lines, start before end")
+        return None
+    return start, end
+
+
+def _check_generated_declarations(errors, surfaces, enhancers,
+                                  companions, exceptions_table):
+    """Byte identity of every designated block, in live text."""
+    for name, rel, source_label in GENERATED_DECLARATIONS:
+        text = surfaces.get(rel)
+        if text is None:
             continue
-        expected = ("Level One" if level == 1 else "Level Two")
-        if expected not in install or (
-                level == 1 and "proposed with workflow-orchestration"
-                not in install) or (
-                level == 2 and "only when a declared route first "
-                "requires it" not in install):
+        content = _generated_declaration_content(
+            name, enhancers, companions, exceptions_table)
+        span = _generated_block_span(text, name, rel, errors)
+        if span is None or content is None:
+            continue
+        expected = _generated_declaration_block(
+            name, source_label, content)
+        if text[span[0]:span[1]] != expected:
             errors.append(
-                f"catalog.json: workflow-orchestration enhancer "
-                f"{entry_id!r} install text disagrees with its "
-                f"level {level!r}; the level decides when it is "
-                "proposed")
-    catalogue_rel = ("skills/workflow-orchestration/references/"
-                     "enhancer-catalogue.md")
+                f"{rel}: generated-declaration:{name} block differs "
+                f"from its source {source_label}; edit the source "
+                "and run build_skills.py --sync-declarations, never "
+                "the generated block")
+            continue
+        if content not in live_text(text):
+            errors.append(
+                f"{rel}: generated-declaration:{name} block is "
+                "hidden in a code fence or HTML comment; generated "
+                "blocks sit in live text")
+    designated = {(name, rel) for name, rel, _ in
+                  GENERATED_DECLARATIONS}
+    for path in iter_text_files():
+        rel = path.relative_to(ROOT).as_posix()
+        if rel in ("build_skills.py", "tests/test_validator.py"):
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
+        for match in GENERATED_DECLARATION_MARKER_RE.finditer(text):
+            if (match.group(1), rel) not in designated:
+                errors.append(
+                    f"{rel}: generated-declaration:{match.group(1)} "
+                    "marker outside its designated surface; "
+                    "generated blocks live only where the registry "
+                    "designates them")
+                break
+
+
+def sync_declarations(check: bool = False) -> int:
+    """Materialise generated declaration blocks, or report stale ones.
+
+    Every source and target is checked before any file is written:
+    an unsound source, a missing surface or missing/duplicated
+    markers refuse the whole sync with no partial writes. With
+    check=True nothing is ever written; stale blocks are named and
+    the exit code is 1. Regenerating twice produces the same bytes.
+    """
+    errors: list[str] = []
+    enhancers, companions, exceptions_table = \
+        _workflow_declaration_sources(errors)
+    planned: dict[Path, tuple[str, bytes, bytes]] = {}
+    stale: list[str] = []
+    for name, rel, source_label in GENERATED_DECLARATIONS:
+        content = _generated_declaration_content(
+            name, enhancers, companions, exceptions_table)
+        if content is None:
+            continue
+        path = ROOT / rel
+        if path.is_symlink() or any(
+                parent.is_symlink() for parent in path.parents
+                if ROOT in parent.parents or parent == ROOT) or \
+                not path.is_file():
+            errors.append(
+                f"{rel}: missing or a symlink; the generated "
+                f"declaration block {name} lives there")
+            continue
+        raw = planned[path][2] if path in planned \
+            else path.read_bytes()
+        try:
+            text = raw.decode("utf-8")
+        except UnicodeDecodeError:
+            errors.append(f"{rel}: not UTF-8 text")
+            continue
+        span = _generated_block_span(text, name, rel, errors)
+        if span is None:
+            continue
+        live = live_text(text)
+        if f"<!-- generated-declaration:{name}:start -->" not in live \
+                or f"<!-- generated-declaration:{name}:end -->" \
+                not in live:
+            errors.append(
+                f"{rel}: generated-declaration:{name} block is "
+                "hidden in a code fence or HTML comment; sync "
+                "refuses to bless a hidden block")
+            continue
+        expected = _generated_declaration_block(
+            name, source_label, content)
+        updated = (text[:span[0]] + expected + text[span[1]:]) \
+            .encode("utf-8")
+        original = planned[path][1] if path in planned \
+            else path.read_bytes()
+        if updated != original:
+            if rel not in stale:
+                stale.append(rel)
+            planned[path] = (rel, original, updated)
+        elif path in planned and updated == original:
+            del planned[path]
+    if errors:
+        for error in errors:
+            print(f"error: {error}")
+        return 1
+    if check:
+        if stale:
+            for rel in stale:
+                print(
+                    f"error: {rel}: generated declaration block is "
+                    "stale; run python3 build_skills.py "
+                    "--sync-declarations")
+            return 1
+        print("Generated declaration blocks are up to date.")
+        return 0
+    if not planned:
+        print("Generated declaration blocks are already up to date.")
+        return 0
+    staged: list[tuple[Path, Path, str, bytes]] = []
+    written: list[tuple[Path, str, bytes]] = []
+    try:
+        for path, (rel, original, updated) in planned.items():
+            mode = path.stat().st_mode
+            with tempfile.NamedTemporaryFile(
+                    mode="wb", dir=path.parent,
+                    prefix=".declaration-sync-", delete=False) as handle:
+                handle.write(updated)
+                temporary = Path(handle.name)
+            temporary.chmod(mode)
+            staged.append((temporary, path, rel, original))
+        for temporary, path, rel, original in staged:
+            temporary.replace(path)
+            written.append((path, rel, original))
+    except OSError as exc:
+        for path, rel, original in written:
+            try:
+                mode = path.stat().st_mode
+                with tempfile.NamedTemporaryFile(
+                        mode="wb", dir=path.parent,
+                        prefix=".declaration-sync-",
+                        delete=False) as handle:
+                    handle.write(original)
+                    rollback = Path(handle.name)
+                rollback.chmod(mode)
+                rollback.replace(path)
+            except OSError:
+                pass
+        print(f"error: could not write generated declaration "
+              f"block: {exc}")
+        if written:
+            print("error: blocks already written were rolled back")
+        return 1
+    finally:
+        for temporary, _path, _rel, _original in staged:
+            temporary.unlink(missing_ok=True)
+    for _path, rel, _original in written:
+        print(f"Updated generated declaration blocks: {rel}")
+    return 0
+
+
+def check_workflow_declarations(errors: list[str]) -> None:
+    """Single-source declarations, generated blocks, declared residual.
+
+    Fields live in structure on one source: the catalog for
+    enhancers and companions, the skill reference for the closed
+    exceptions, the family registry beside this code for the
+    validation map. Readable surfaces receive marked generated
+    blocks, proved byte-identical to their source in live text.
+    What remains here is structure, byte identity, protocol
+    markers, behavioural-case form and the enumerated-contradiction
+    tripwire. Narrative prose and meaning are declared semantic
+    residual with review assigned in the validation map, never
+    claimed by a wider pattern.
+    """
+    skill_dir = ROOT / "skills" / "workflow-orchestration"
+    enhancers, companions, exceptions_table = \
+        _workflow_declaration_sources(errors)
+    if enhancers is None and companions is None and \
+            not skill_dir.is_dir():
+        return
     surfaces = {}
-    for rel in (catalogue_rel, "docs/external-tools.md",
+    for rel in (WORKFLOW_CATALOGUE_REL, "docs/external-tools.md",
                 "docs/installation.md", "docs/agent-behaviour.md",
-                "skills/workflow-orchestration/references/"
-                "declared-exceptions.md",
-                "skills/workflow-orchestration/references/"
-                "validation-and-residuals.md"):
+                WORKFLOW_VALIDATION_REL):
         path = ROOT / rel
         if not path.is_file():
             errors.append(f"{rel}: missing; workflow declarations "
                           "live there")
-            surfaces[rel] = ""
+            surfaces[rel] = None
         else:
             surfaces[rel] = path.read_text(encoding="utf-8")
-    catalogue = surfaces[catalogue_rel]
-    # Signal table rows against the catalog, level section by section.
-    sections = re.split(r"^## Level (One|Two)\b[^\n]*\((\d+)\)",
-                        catalogue, flags=re.MULTILINE)
-    # sections: [pre, name, count, body, name, count, body]
-    table = {}
-    if len(sections) != 7:
-        errors.append(
-            f"{catalogue_rel}: Level One and Level Two sections "
-            "with declared counts are required")
-    else:
-        for index, level in ((1, 1), (4, 2)):
-            declared = int(sections[index + 1])
-            if declared != counts[level]:
-                errors.append(
-                    f"{catalogue_rel}: Level {sections[index]} "
-                    f"heading declares {declared} enhancers, catalog "
-                    f"counts {counts[level]}; a level flip or a "
-                    "removal disagrees across surfaces")
-            for cells in _table_rows(sections[index + 2]):
-                if len(cells) != 8:
-                    errors.append(
-                        f"{catalogue_rel}: signal row {cells[:1]} "
-                        "must carry enhancer, phase, regime, artefact, "
-                        "signal, non-use, fallback and origin")
-                    continue
-                row_id = cells[0].strip("`")
-                if row_id in table:
-                    errors.append(
-                        f"{catalogue_rel}: enhancer {row_id!r} "
-                        "declared twice in the signal table")
-                table[row_id] = (level, cells)
-    if set(table) != set(by_id):
-        errors.append(
-            f"{catalogue_rel}: signal table enhancers "
-            f"{sorted(set(table) ^ set(by_id))} disagree with the "
-            "catalog; an enhancer removed from one surface is a "
-            "lost declaration")
-    for row_id, (level, cells) in table.items():
-        entry = by_id.get(row_id)
-        if entry is None:
-            continue
-        origin_cell = re.fullmatch(
-            r"(\S+) `([^`]+)`, ([^,]+), pin `([0-9a-f]+)`", cells[7])
-        slug = entry.get("origin", "").removeprefix(
-            "https://github.com/")
-        agreed = (
-            entry.get("level") == level
-            and cells[1] == entry.get("phase")
-            and cells[2] == entry.get("regime")
-            and cells[6] == entry.get("fallback")
-            and len(cells[3]) >= 3
-            and all(len(cells[i]) >= 10 for i in (4, 5))
-            and origin_cell is not None
-            and origin_cell.group(1) == slug
-            and origin_cell.group(2) == entry.get("path")
-            and origin_cell.group(3) == entry.get("licence")
-            and entry.get("approved_pin", "").startswith(
-                origin_cell.group(4))
-            and len(origin_cell.group(4)) >= 12)
-        if not agreed:
-            errors.append(
-                f"{catalogue_rel}: signal row {row_id!r} disagrees "
-                "with the catalog on level, phase, regime, fallback, "
-                "origin, path, licence or pin")
-    guide = surfaces["docs/external-tools.md"]
-    for level, word in ((1, "One"), (2, "Two")):
-        match = re.search(
-            rf"Level {word}, ([a-z-]+) enhancers|"
-            rf"Level {word}, ([a-z-]+) specialist", guide)
-        stated = _word_number(
-            (match.group(1) or match.group(2))) if match else None
-        if stated != counts[level]:
-            errors.append(
-                f"docs/external-tools.md: Level {word} count "
-                f"{stated!r} disagrees with the catalog count "
-                f"{counts[level]}")
-    if f"{counts[1]} plus {counts[2]}" not in guide:
-        errors.append(
-            "docs/external-tools.md: enhancer counts "
-            f"{counts[1]} plus {counts[2]} are not declared")
-    # The guide summaries repeat the declaration for whoever installs:
-    # plain-words counts, origins with licences, table licence cell.
-    # A summary that disagrees with the catalog refuses like the
-    # declaration itself.
-    summary = (
-        f"{_number_word(counts[1])} phase tools are offered with "
-        f"it and {_number_word(counts[2])} more only when a route "
-        "actually needs one")
-    if summary.lower() not in guide.lower():
-        errors.append(
-            "docs/external-tools.md: plain-words summary counts "
-            f"disagree with the catalog counts {counts[1]} and "
-            f"{counts[2]}; the summary is read by whoever installs")
-    by_licence: dict[str, list[str]] = {}
-    for entry in enhancers:
-        if not isinstance(entry, dict):
-            continue
-        slug = entry.get("origin", "").removeprefix(
-            "https://github.com/")
-        slugs = by_licence.setdefault(entry.get("licence", ""), [])
-        if slug and slug not in slugs:
-            slugs.append(slug)
-    stated_origins: dict[str, set[str]] = {}
-    origins_match = re.search(
-        r"The origins and licences are: ((?:[^.]|\.(?=\d))+)\.",
-        guide)
-    if origins_match:
-        for segment in origins_match.group(1).split(";"):
-            parts = [piece.strip()
-                     for part in segment.split(",")
-                     for piece in part.split(" and ")]
-            licence_at = [index for index, part in enumerate(parts)
-                          if LICENCE_NAME_RE.fullmatch(part)]
-            if licence_at and licence_at[0] >= 1:
-                stated_origins[parts[licence_at[0]]] = set(
-                    parts[:licence_at[0]])
-    if stated_origins != {licence: set(slugs)
-                           for licence, slugs in by_licence.items()}:
-        errors.append(
-            "docs/external-tools.md: origins and licences summary "
-            "disagrees with the catalog; every origin carries the "
-            "licence the catalog declares for it")
-    licence_counts: dict[str, int] = {}
-    for entry in enhancers:
-        if isinstance(entry, dict):
-            licence = entry.get("licence", "")
-            licence_counts[licence] = licence_counts.get(licence, 0) + 1
-    if len(licence_counts) == 2:
-        (majority, _), (minority, minority_count) = sorted(
-            licence_counts.items(), key=lambda pair: -pair[1])
-        cell = (f"{majority}, except the "
-                f"{_number_word(minority_count)} consolidation "
-                f"enhancers {minority}")
-        if cell not in guide:
-            errors.append(
-                "docs/external-tools.md: enhancer licence summary "
-                f"{cell!r} is not declared; the table licence cell "
-                "agrees with the catalog licences")
-    # Companions: role, licence and pin identical on every surface.
-    # Identity is checked on every sentence or table row carrying
-    # the pin, not on the existence of one declaring unit: each
-    # such unit carries the catalog role and vendoring, so altering
-    # the role in one of two declarations on a surface, or swapping
-    # the two roles in the catalog, refuses even though a correct
-    # declaration stays beside it.
-    for entry in companions:
-        if not isinstance(entry, dict):
-            continue
-        pin = entry.get("approved_pin", "")
-        slug = entry.get("origin", "").removeprefix(
-            "https://github.com/")
-        for rel in (catalogue_rel, "docs/external-tools.md"):
-            paragraphs = surfaces[rel].split("\n\n")
-            carrying = [p for p in paragraphs if pin and pin in p]
-            if not carrying or not any(
-                    entry.get("licence", "") in p and slug in p
-                    and (entry.get("path") == "repository root"
-                         or entry.get("path", "") in p)
-                    for p in carrying):
-                errors.append(
-                    f"{rel}: companion {entry.get('id')!r} licence, "
-                    "origin, path or approved pin disagrees with "
-                    "the catalog")
-            units = [unit for line in surfaces[rel].splitlines()
-                     for unit in line.split(". ")]
-            carrying_pin = [unit for unit in units
-                            if pin and pin in unit]
-            role = entry.get("role", "").lower()
-            if not carrying_pin or not all(
-                    role in unit.lower() for unit in carrying_pin):
-                errors.append(
-                    f"{rel}: companion {entry.get('id')!r} role "
-                    f"{entry.get('role')!r} does not stand in "
-                    "every sentence or row carrying its approved "
-                    "pin; the role is part of the declaration, "
-                    "not a free label")
-            elif not all("vendoring" in unit.lower()
-                         for unit in carrying_pin):
-                errors.append(
-                    f"{rel}: companion {entry.get('id')!r} is "
-                    "declared without vendoring in a sentence or "
-                    "row carrying its pin; vendoring is how a "
-                    "companion enters, never a silent copy")
-    # Declared exceptions identical in guide and skill. Rows are
-    # read without discarding malformed ones: an extra row with a
-    # fourth column, or without the closing pipe, is a divergence,
-    # not a row to filter away before comparing.
-    skill_rows = _table_rows(surfaces[
-        "skills/workflow-orchestration/references/"
-        "declared-exceptions.md"])
-    guide_text = surfaces["docs/agent-behaviour.md"]
-    section = re.search(
-        r"^## Declared Muse exceptions, closed list$"
-        r"(.*?)(?=^## |\Z)",
-        guide_text, flags=re.MULTILINE | re.DOTALL)
-    if section is None:
-        errors.append(
-            "docs/agent-behaviour.md: declared exceptions section "
-            "missing; the closed list lives there and in the skill")
-        guide_rows = []
-    else:
-        guide_rows = _table_rows(section.group(1))
-    if not skill_rows or skill_rows != guide_rows:
-        errors.append(
-            "declared exceptions: guide and skill tables diverge; "
-            "the closed list is identical on both surfaces")
-    for row in skill_rows:
-        if len(row) != 3 or not all(len(cell) >= 10 for cell in row):
-            errors.append(
-                f"declared exceptions: row {row[:1]} lacks an "
-                "exception, a verified reason or a cost")
+    _check_generated_declarations(
+        errors, surfaces, enhancers, companions, exceptions_table)
     # Behavioural cases declared and well formed.
     cases_rel = "skills/workflow-orchestration/evals/cases.json"
     cases_path = ROOT / cases_rel
@@ -2782,7 +3052,10 @@ def check_workflow_declarations(errors: list[str]) -> None:
                     f"{cases_rel}: required behavioural cases "
                     f"missing: {missing}")
     # No third-party content copied into the skill.
-    declared_ids = set(by_id) | companion_ids
+    declared_ids = set()
+    for entry in (enhancers or []) + (companions or []):
+        if isinstance(entry, dict) and isinstance(entry.get("id"), str):
+            declared_ids.add(entry["id"])
     if skill_dir.is_dir():
         for path in skill_dir.rglob("*"):
             if path.name in declared_ids or \
@@ -2793,7 +3066,7 @@ def check_workflow_declarations(errors: list[str]) -> None:
                     "declared, never copied into this package")
     # Protocol clauses: corrupt register, declared residual.
     protocol = re.sub(r"\s+", " ",
-                      surfaces["docs/installation.md"].lower())
+                      (surfaces["docs/installation.md"] or "").lower())
     for marker in (
             "corrupt includes a register that does not parse",
             "a `pre_v2_state` or `pre_v3_state` value other than "
@@ -2813,66 +3086,41 @@ def check_workflow_declarations(errors: list[str]) -> None:
             errors.append(
                 f"docs/installation.md: workflow protocol missing "
                 f"{marker!r}")
-    for rel in (catalogue_rel, "docs/external-tools.md"):
+    for rel in (WORKFLOW_CATALOGUE_REL, "docs/external-tools.md"):
         if "declared residual assigned to the documentation pass " \
                 "before release" not in re.sub(
-                    r"\s+", " ", surfaces[rel].lower()):
+                    r"\s+", " ", (surfaces[rel] or "").lower()):
             errors.append(
                 f"{rel}: source-document residual is not declared")
-    validation_text = surfaces[
-        "skills/workflow-orchestration/references/"
-        "validation-and-residuals.md"]
-    validation = re.sub(r"\s+", " ", validation_text.lower())
+    validation = re.sub(
+        r"\s+", " ", (surfaces[WORKFLOW_VALIDATION_REL] or "").lower())
     for marker in ("executable checks", "semantic residual, with "
                    "review assigned", "never a natural-language "
-                   "grammar"):
+                   "grammar", "generated declaration blocks identical "
+                   "to their source"):
         if marker not in validation:
             errors.append(
                 "validation-and-residuals.md: missing "
-                f"{marker!r}; every acceptance family has a check "
-                "or a declared residual, and every row of the map "
-                "is protected like a behavioural case")
-    # Map form, not only presence: each family occupies a table row
-    # of its own section with the expected non-empty cells, two for
-    # an executable check and three for a residual, whose third
-    # cell is the assigned review. A family name surviving as a
-    # substring while its row loses that cell proves nothing.
-    for families, heading, expected_cells in (
-            (WORKFLOW_VALIDATION_EXECUTABLE_ROWS,
-             "## Executable checks", 2),
-            (WORKFLOW_VALIDATION_RESIDUAL_ROWS,
-             "## Semantic residual, with review assigned", 3)):
-        section = re.search(
-            rf"^{re.escape(heading)}$(.*?)(?=^## |\Z)",
-            validation_text, flags=re.MULTILINE | re.DOTALL)
-        rows = _table_rows(section.group(1)) if section else []
-        for family in families:
-            if not any(len(row) == expected_cells and all(row)
-                       and row[0].lower().startswith(family)
-                       for row in rows):
-                errors.append(
-                    "validation-and-residuals.md: family "
-                    f"{family!r} has no row with "
-                    f"{expected_cells} non-empty cells in its "
-                    "section; every acceptance family has a check "
-                    "or a declared residual with review assigned, "
-                    "in the form the map declares")
+                f"{marker!r}; the map declares structure and "
+                "generated identity as proved, prose and meaning as "
+                "residual with review assigned")
     # Enumerated contradictions in governed surfaces, the package
     # README and the catalog declaration texts included: a
     # contradiction inside the declaration itself refuses beside
     # its protected clause.
-    governed = [surfaces[rel] for rel in (
-        catalogue_rel, "docs/external-tools.md",
+    governed = [surfaces[rel] or "" for rel in (
+        WORKFLOW_CATALOGUE_REL, "docs/external-tools.md",
         "docs/installation.md", "docs/agent-behaviour.md")]
     readme_path = ROOT / "README.md"
     if readme_path.is_file():
         governed.append(readme_path.read_text(
             encoding="utf-8", errors="replace"))
-    for entry in enhancers + companions:
+    for entry in (enhancers or []) + (companions or []):
         if isinstance(entry, dict):
             governed.extend(
                 str(entry.get(field, ""))
-                for field in ("role", "install", "fallback"))
+                for field in ("role", "install", "fallback",
+                              "signal", "non_use"))
     if skill_dir.is_dir():
         governed.extend(
             path.read_text(encoding="utf-8", errors="replace")
@@ -2885,6 +3133,7 @@ def check_workflow_declarations(errors: list[str]) -> None:
                     "workflow declarations: contradictory formulation "
                     f"{phrase!r} survives in a governed surface "
                     "beside its protected clause")
+
 
 def check_structured_run_state(errors: list[str]) -> None:
     """Any development run present tells one version.
@@ -3577,7 +3826,7 @@ def live_text(text: str) -> str:
     The shared definition is
     skills/context-handover/references/governed-values.md, executed
     against both validators by the shared case suite in the tests.
-    Generated-core marker lines and the generated comment survive,
+    Generated marker lines and the generated comment survive,
     because they delimit and label the live block; every other HTML
     comment span is removed, including multi-line spans and a span
     wrapped around a generated block, so a pointer, claim, provenance
@@ -3597,13 +3846,16 @@ def live_text(text: str) -> str:
             break
         comment = source[opening:closing + 3]
         inner = comment[4:-3].strip()
-        if re.fullmatch(r"[a-z-]+-core:(?:start|end)", inner):
+        if re.fullmatch(
+            r"[a-z-]+-core:(?:start|end)|"
+            r"generated-declaration:[a-z-]+:(?:start|end)", inner):
             kept.append(source[position:closing + 3])
             position = closing + 3
             continue
         if re.fullmatch(
-            r"Generated from \S+ by build_skills\.py --sync-cores\. "
-            r"Do not edit this copy; edit the source and regenerate\.",
+            r"Generated from \S+ by build_skills\.py "
+            r"--sync-(?:cores|declarations)\. Do not edit this "
+            r"(?:copy|block); edit the source and regenerate\.",
             inner,
         ):
             kept.append(source[position:opening])
@@ -4117,12 +4369,15 @@ CANONICAL_EXTERNAL_ENHANCERS = {
 EXTERNAL_ENHANCER_FIELDS = frozenset(
     ("id", "layer", "origin", "path", "licence", "install"))
 # Declared phase-tool enhancers carry the full declaration: level,
-# phase, regime, generic fallback and the approved pin the licence
-# was verified at. The group is all-or-nothing, so a half-declared
-# enhancer, a level without a fallback or a pin without a regime,
+# phase, regime, artefact, signal, non-use condition, generic
+# fallback and the approved pin the licence was verified at. The
+# catalog is the single source for every field; the signal table is
+# generated from it. The group is all-or-nothing, so a half-declared
+# enhancer, a level without a signal or a pin without a regime,
 # refuses instead of reading as complete.
 EXTERNAL_ENHANCER_LEVEL_FIELDS = frozenset(
-    ("level", "phase", "regime", "fallback", "approved_pin"))
+    ("level", "phase", "regime", "artefact", "signal", "non_use",
+     "fallback", "approved_pin"))
 COMPANION_FIELDS = frozenset(
     ("id", "role", "origin", "path", "licence", "approved_pin",
      "install"))
@@ -4318,7 +4573,8 @@ def check_catalog(errors: list[str]) -> None:
                         f"catalog.json: {item_id!r} external enhancer "
                         f"{entry.get('id')!r} level must be 1 or 2"
                     )
-                for field in ("phase", "regime", "fallback"):
+                for field in ("phase", "regime", "artefact", "signal",
+                              "non_use", "fallback"):
                     value = entry.get(field)
                     if not isinstance(value, str) or not value.strip():
                         errors.append(
@@ -4613,12 +4869,12 @@ def check_catalog(errors: list[str]) -> None:
           "So there are exactly two honest states",
           "A visible original without that adaptation stays user-invoked",
           "no model invocation is attempted or claimed",
-          "Level One, eleven enhancers",
-          "Level Two, twenty-six",
+          "generated-declaration:workflow-counts:start",
+          "generated-declaration:companions:start",
           "never proposed does not mean refused",
           "licence verified at origin at that pin",
-          "ClaudeHarness, Apache-2.0, approved pin",
-          "OrchestrationLab, Apache-2.0, approved pin",
+          "single source for those fields",
+          "declared residual assigned to the documentation pass",
           "shell-guard form",
           "pin delta is empty",
           "declared residual")),
@@ -4717,6 +4973,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="validate only")
     parser.add_argument(
+        "--sync-declarations",
+        action="store_true",
+        help="regenerate marked declaration blocks from their single "
+        "sources; with --check, report stale blocks and write nothing",
+    )
+    parser.add_argument(
         "--sync-cores",
         action="store_true",
         help="regenerate core copies from their one editable source; "
@@ -4724,6 +4986,8 @@ def main() -> int:
     )
     args = parser.parse_args()
 
+    if args.sync_declarations:
+        return sync_declarations(check=args.check)
     if args.sync_cores:
         return sync_cores(check=args.check)
 

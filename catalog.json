@@ -410,6 +410,9 @@
           "level": 1,
           "phase": "explanation layer",
           "regime": "manual",
+          "artefact": "none, language layer",
+          "signal": "substantive explanation to make understandable",
+          "non_use": "trivial pure information with no concepts to introduce",
           "fallback": "generic plain explanation: context first, simplified language, declared glossary, one concept at a time",
           "approved_pin": "d81f3a183412e71a5b1e84ca21bc1a35eea03a60"
         },
@@ -423,6 +426,9 @@
           "level": 1,
           "phase": "explanation layer",
           "regime": "manual",
+          "artefact": "view in the form the surface renders",
+          "signal": "a relation to make visible: architecture, flow, state, comparison",
+          "non_use": "no relation to show, exception declared in one line",
           "fallback": "generic smallest view in the form the surface really renders, exception declared when omitted",
           "approved_pin": "653b6411c1f70c275a18e37673b042ff99f67ceb"
         },
@@ -436,6 +442,9 @@
           "level": 1,
           "phase": "Phase 1",
           "regime": "automatic",
+          "artefact": "intent",
+          "signal": "missing intent on who, why, success or constraint, or two values in tension",
+          "non_use": "clear request or pure information",
           "fallback": "generic interview with declared hypothesis and one question at a time",
           "approved_pin": "ad500eb8aa0f299825bf7a93a30433270bbfc9c3"
         },
@@ -449,6 +458,9 @@
           "level": 1,
           "phase": "Phase 1",
           "regime": "automatic, local manifest manual: adaptation to record",
+          "artefact": "idea",
+          "signal": "raw idea and unexplored options, risk of converging on the first solution",
+          "non_use": "direction already chosen",
           "fallback": "generic divergence with a not-doing list and assumptions to validate",
           "approved_pin": "abeb209c43eb9fff62ab078d48c16d8d11d6257c"
         },
@@ -462,6 +474,9 @@
           "level": 1,
           "phase": "Phase 1",
           "regime": "automatic",
+          "artefact": "attacked decisions in the Phase 1 document",
+          "signal": "plan, decision or recommendation to attack, choice costly to reverse",
+          "non_use": "facts missing: research first",
           "fallback": "generic whole-frontier attack with a recommendation per question",
           "approved_pin": "95249b0b49782349740fd9b8c6ce32b4e59e497a"
         },
@@ -475,6 +490,9 @@
           "level": 1,
           "phase": "Phase 1",
           "regime": "automatic, local manifest manual: adaptation to record",
+          "artefact": "design doc",
+          "signal": "all-in-one design conversation, also outside software",
+          "non_use": "never together with the other Phase 1 tools on the same intent",
           "fallback": "generic design conversation in sequence: intent, options, direction, declared as the chosen alternative",
           "approved_pin": "22f0b463e7a5e579904dd6211a520321035526f7"
         },
@@ -488,6 +506,9 @@
           "level": 1,
           "phase": "Phase 1",
           "regime": "automatic",
+          "artefact": "research note when it feeds a decision",
+          "signal": "doubtful point requiring documented facts from primary sources",
+          "non_use": "answer already in the project, memory or recorded decisions",
           "fallback": "generic research on primary sources with citations, archived when it feeds a decision",
           "approved_pin": "1bb95954ef0d06ba4d64a9c267fb75f57c614a1f"
         },
@@ -501,6 +522,9 @@
           "level": 1,
           "phase": "Phase 2",
           "regime": "automatic",
+          "artefact": "spec, capability map",
+          "signal": "confirmed intent and non-trivial building, capability map when several independent capabilities are packaged",
+          "non_use": "small clear changes",
           "fallback": "generic specification form with three-level boundaries and testable criteria",
           "approved_pin": "702dac3bb2282d8c88c003acb15070e21331cd08"
         },
@@ -514,6 +538,9 @@
           "level": 1,
           "phase": "Phase 3",
           "regime": "automatic",
+          "artefact": "plan",
+          "signal": "approved specification and a plan to write",
+          "non_use": "specification already contains well-defined tasks",
           "fallback": "generic plan by verifiable units with dependencies",
           "approved_pin": "8ca22dba9a94f28898bbce59f2537ff4d87c747d"
         },
@@ -527,6 +554,9 @@
           "level": 1,
           "phase": "Phase 3",
           "regime": "automatic",
+          "artefact": "task list",
+          "signal": "the problem is decomposition: dependency graph unknown, slices to order",
+          "non_use": "dependencies already known and ordered",
           "fallback": "generic breakdown into ordered verifiable slices with blocking edges",
           "approved_pin": "702dac3bb2282d8c88c003acb15070e21331cd08"
         },
@@ -540,6 +570,9 @@
           "level": 1,
           "phase": "Phase 5",
           "regime": "automatic",
+          "artefact": "review findings for the gate",
+          "signal": "finished change to review, the wide pass before the gate",
+          "non_use": "trivial diff on the declared fast path",
           "fallback": "generic multi-axis review: correctness, readability, architecture, security, performance",
           "approved_pin": "abeb209c43eb9fff62ab078d48c16d8d11d6257c"
         },
@@ -553,6 +586,9 @@
           "level": 2,
           "phase": "Phase 2 and closing",
           "regime": "automatic",
+          "artefact": "decision record",
+          "signal": "decision costly to reverse with real alternatives discarded",
+          "non_use": "every ordinary specification choice",
           "fallback": "generic decision register with discarded alternatives, superseded and never deleted",
           "approved_pin": "702dac3bb2282d8c88c003acb15070e21331cd08"
         },
@@ -566,6 +602,9 @@
           "level": 2,
           "phase": "Phase 1",
           "regime": "manual, route use is a recorded adaptation",
+          "artefact": "map",
+          "signal": "work beyond one session with a clear destination and an uncertain road",
+          "non_use": "work fits one session or a planned run",
           "fallback": "generic map of decision tickets on declared local files, one ticket per session",
           "approved_pin": "8295b8e10d4cdb6cce772a56dda7b7c37075074d"
         },
@@ -579,6 +618,9 @@
           "level": 2,
           "phase": "Phase 1-2",
           "regime": "automatic",
+          "artefact": "domain model, glossary",
+          "signal": "terms with several meanings and a confused domain model",
+          "non_use": "the declared explanation-layer glossary is enough",
           "fallback": "declared glossary with sharpened terms and concrete scenarios",
           "approved_pin": "d81f3a183412e71a5b1e84ca21bc1a35eea03a60"
         },
@@ -592,6 +634,9 @@
           "level": 2,
           "phase": "Phase 2",
           "regime": "manual, route use is a recorded adaptation",
+          "artefact": "spec",
+          "signal": "intent and decisions already closed, synthesis into a specification without interview",
+          "non_use": "something is still open: close the decisions first",
           "fallback": "generic synthesis of the conversation into a specification on a local file, closed decisions and non-goals; tracker publication only with approval naming it",
           "approved_pin": "885e2ca4d842d139e9aef4e48d366c63cb1b8013"
         },
@@ -605,6 +650,9 @@
           "level": 2,
           "phase": "Phase 2",
           "regime": "automatic, local manifest manual: adaptation to record",
+          "artefact": "PRD",
+          "signal": "several phases with closed decisions and work across sessions",
+          "non_use": "raw idea or unexamined intent",
           "fallback": "generic phased PRD from closed decisions, testable acceptance criteria per phase, tasks on local files; no tracker creation without named approval",
           "approved_pin": "b6fffb885e241b69d13bb152dcd7efe54f6db973"
         },
@@ -618,6 +666,9 @@
           "level": 2,
           "phase": "tool building",
           "regime": "automatic, local manifest manual: adaptation to record",
+          "artefact": "reviewed agent-facing document",
+          "signal": "writing or modifying skills, agent-facing documents and rule files",
+          "non_use": "document for human readers with no agent consumption",
           "fallback": "sharp context pointers and checkable completion criteria from the heart, one trigger per branch",
           "approved_pin": "1bb95954ef0d06ba4d64a9c267fb75f57c614a1f"
         },
@@ -631,6 +682,9 @@
           "level": 2,
           "phase": "Phase 4",
           "regime": "automatic",
+          "artefact": "verified increments",
+          "signal": "discipline inside every execution form: verifiable vertical slices",
+          "non_use": "never a form competing with the other execution forms",
           "fallback": "generic vertical-slice discipline in the heart: one thing at a time, always buildable, safe defaults, reversibility",
           "approved_pin": "702dac3bb2282d8c88c003acb15070e21331cd08"
         },
@@ -644,6 +698,9 @@
           "level": 2,
           "phase": "Phase 4",
           "regime": "automatic",
+          "artefact": "progress, complete change",
+          "signal": "approved plan to execute in a separate session or declared inline",
+          "non_use": "two execution forms on the same plan",
           "fallback": "generic inline or separate-session execution with the same plan-gate choice and progress register",
           "approved_pin": "22f0b463e7a5e579904dd6211a520321035526f7"
         },
@@ -657,6 +714,9 @@
           "level": 2,
           "phase": "Phase 4",
           "regime": "automatic",
+          "artefact": "progress, complete change",
+          "signal": "approved plan in units with a fresh implementer per task",
+          "non_use": "units with unisolated shared state",
           "fallback": "generic fresh-unit execution with review per unit and the same plan-gate choice",
           "approved_pin": "22f0b463e7a5e579904dd6211a520321035526f7"
         },
@@ -670,6 +730,9 @@
           "level": 2,
           "phase": "Phase 3-4",
           "regime": "automatic, local manifest manual: adaptation to record",
+          "artefact": "integrated results after review",
+          "signal": "independent domains without shared state or order, after the breakdown",
+          "non_use": "shared state, common checkout or index, unresolved dependencies",
           "fallback": "generic parallelism only for independent domains without shared state, focused tasks, integration after review; common checkout, index and files forbid parallelism until isolated and declared",
           "approved_pin": "6dbbbda3baeff8407f3dddb0cc9e8a9495a273bc"
         },
@@ -683,6 +746,9 @@
           "level": 2,
           "phase": "Phase 4",
           "regime": "automatic, local manifest manual: adaptation to record",
+          "artefact": "reconciled adversarial pre-check",
+          "signal": "non-trivial decision in flight with hardening assumptions",
+          "non_use": "trivial diff or decision already closed by a gate",
           "fallback": "generic adversarial pre-check: claim, reviewable unit, doubt, reconciliation, bounded stop",
           "approved_pin": "702dac3bb2282d8c88c003acb15070e21331cd08"
         },
@@ -696,6 +762,9 @@
           "level": 2,
           "phase": "Phase 5",
           "regime": "automatic, local manifest manual: adaptation to record",
+          "artefact": "reproduced, reconciled findings for the gate",
+          "signal": "risky change towards merge, to attack through distinct lenses",
+          "non_use": "trivial diff, never an adversarial panel",
           "fallback": "generic adversarial review through distinct lenses, every finding reproduced in declared isolation before it counts, verdict only as pre-check and never a gate verdict",
           "approved_pin": "7cc95aa1923caabb5ba00c360448c23fe15663d8"
         },
@@ -709,6 +778,9 @@
           "level": 2,
           "phase": "bug lane",
           "regime": "automatic",
+          "artefact": "cause in one sentence, verified fix",
+          "signal": "hard bug without a known cause",
+          "non_use": "cause already stated and fix declared",
           "fallback": "generic cause-first diagnosis: reproduce, isolate, cause in one sentence as the bug specification",
           "approved_pin": "f3fc5632f401156837ee3872f14fe33ccf1024ea"
         },
@@ -722,6 +794,9 @@
           "level": 2,
           "phase": "bug lane",
           "regime": "automatic, local manifest manual: adaptation to record",
+          "artefact": "cause in one sentence, verified fix",
+          "signal": "bug or red test to face cause-first with mandatory phases",
+          "non_use": "symptom fix declared: that is failure, not a route",
           "fallback": "generic cause-first diagnosis with an architecture stop after three failed fixes as a checkable stop",
           "approved_pin": "22f0b463e7a5e579904dd6211a520321035526f7"
         },
@@ -735,6 +810,9 @@
           "level": 2,
           "phase": "Phase 1",
           "regime": "automatic, dispatch target, must stay automatic",
+          "artefact": "throwaway prototype",
+          "signal": "design question to make concrete with a throwaway artefact",
+          "non_use": "code to keep: the prototype is discarded, the decision remains",
           "fallback": "generic throwaway prototype with declared question and declared discard",
           "approved_pin": "1bb95954ef0d06ba4d64a9c267fb75f57c614a1f"
         },
@@ -748,6 +826,9 @@
           "level": 2,
           "phase": "Phase 3",
           "regime": "manual, route use is a recorded adaptation",
+          "artefact": "tickets or local files, one per slice",
+          "signal": "approved plan to cut into ordered vertical slices",
+          "non_use": "internal planning task list with no frontier to publish",
           "fallback": "generic cut into vertical slices with blocking edges on local files; tracker publication only with named approval",
           "approved_pin": "2237a047bd95abfd1427df94f65165c39e24d3c1"
         },
@@ -761,6 +842,9 @@
           "level": 2,
           "phase": "Phase 2-3",
           "regime": "automatic",
+          "artefact": "plan review, throwaway dossier",
+          "signal": "long or external plan-shaped document to review logically",
+          "non_use": "short routine document with no skill pass",
           "fallback": "generic structured reading with requirements matrix, assumption map and triage; traceability audit still owed in generic form",
           "approved_pin": "7cc95aa1923caabb5ba00c360448c23fe15663d8"
         },
@@ -774,6 +858,9 @@
           "level": 2,
           "phase": "Phase 4-5",
           "regime": "automatic",
+          "artefact": "security findings for the gate",
+          "signal": "sensitive code in writing and in review: untrusted input, sessions, data, dependencies",
+          "non_use": "no sensitive surface declared in the diff",
           "fallback": "generic checklist of trust boundaries, input, sessions, data, dependencies and privacy; never a gate verdict alone",
           "approved_pin": "abeb209c43eb9fff62ab078d48c16d8d11d6257c"
         },
@@ -787,6 +874,9 @@
           "level": 2,
           "phase": "Phase 5",
           "regime": "automatic",
+          "artefact": "pull-request review, throwaway dossier",
+          "signal": "large, unknown or someone else's diff to understand above the code",
+          "non_use": "small diff already understood at line level",
           "fallback": "generic impact map before the code pass, code findings listed for the reviewers",
           "approved_pin": "7cc95aa1923caabb5ba00c360448c23fe15663d8"
         },
@@ -800,6 +890,9 @@
           "level": 2,
           "phase": "Phase 5",
           "regime": "automatic",
+          "artefact": "behaviour-preserving refactor",
+          "signal": "cleanup after the code is correct, behaviour unchanged",
+          "non_use": "instead of correctness, or before the gate",
           "fallback": "generic behaviour-preserving simplification with green tests before and after",
           "approved_pin": "abeb209c43eb9fff62ab078d48c16d8d11d6257c"
         },
@@ -813,6 +906,9 @@
           "level": 2,
           "phase": "Phase 5",
           "regime": "automatic, dispatch target, must stay automatic",
+          "artefact": "design glossary",
+          "signal": "shared vocabulary for deep modules, reference for other skills",
+          "non_use": "a pass to run on its own",
           "fallback": "generic deep-module glossary in the heart: depth, seam, adapter, leverage, deletion test",
           "approved_pin": "d81f3a183412e71a5b1e84ca21bc1a35eea03a60"
         },
@@ -826,6 +922,9 @@
           "level": 2,
           "phase": "Phase 5",
           "regime": "manual, route use is a recorded adaptation",
+          "artefact": "throwaway architecture report",
+          "signal": "correct code with the wrong shape, deepening opportunities",
+          "non_use": "wrong shape because a new feature is arriving: that is a feature route",
           "fallback": "generic architecture-friction scan with one choice attacked at a time and behaviour unchanged",
           "approved_pin": "d81f3a183412e71a5b1e84ca21bc1a35eea03a60"
         },
@@ -839,6 +938,9 @@
           "level": 2,
           "phase": "closing",
           "regime": "automatic",
+          "artefact": "realigned specification, decision records, declared unresolved items",
+          "signal": "end of feature or epic: align the specification to the code it describes",
+          "non_use": "mid-implementation",
           "fallback": "generic specification-to-code realignment with decision history in decision records and unresolved items declared to the person",
           "approved_pin": "d3f6c3be2fdefaa5d90d506755ced3dca2f9c875"
         },
@@ -852,6 +954,9 @@
           "level": 2,
           "phase": "closing",
           "regime": "automatic",
+          "artefact": "pruned comments, escalated unresolved items",
+          "signal": "end of feature or epic: prune comments that repeat the code",
+          "non_use": "mid-implementation",
           "fallback": "generic pruning of redundant comments with unresolved items escalated and frozen",
           "approved_pin": "d3f6c3be2fdefaa5d90d506755ced3dca2f9c875"
         },
@@ -865,6 +970,9 @@
           "level": 2,
           "phase": "closing",
           "regime": "manual, closing-route use is a recorded adaptation",
+          "artefact": "ranked proposals",
+          "signal": "session that taught something about the configuration, not the code",
+          "non_use": "code lesson already covered by review and closing",
           "fallback": "generic retrospective with ranked proposals and no silent application",
           "approved_pin": "d81f3a183412e71a5b1e84ca21bc1a35eea03a60"
         },
@@ -878,6 +986,9 @@
           "level": 2,
           "phase": "cross-cutting and closing",
           "regime": "manual, closing-route use is a recorded adaptation",
+          "artefact": "throwaway handoff",
+          "signal": "passage to another session or agent with context to compact",
+          "non_use": "mid-work with state on disk already sufficient",
           "fallback": "state on disk and the heart's resume contract, the primary form in Muse",
           "approved_pin": "2237a047bd95abfd1427df94f65165c39e24d3c1"
         }
@@ -905,7 +1016,7 @@
       "prerequisites": [
         "always-active fragment for the automatic route trigger (optional convention, declared separately; without it the skill is invocable on request and the limit is declared)"
       ],
-      "content_hash": "sha256:89fe84dd9a9951f25c9c19c0c43da217780408fa5aac68ba0c61e3197ca708d1"
+      "content_hash": "sha256:b39b4903e65572f1b3db2e57a291e89f8066ce65813ac7c9e0f7f9c5e7d85354"
     }
   ]
 }

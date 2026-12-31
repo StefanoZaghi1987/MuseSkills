@@ -91,8 +91,10 @@ Configuration (change by asking):
 
 ## Declared Muse exceptions, closed list
 
-The workflow-orchestration heart is portable; every difference the Muse platform imposes is declared here and in the skill, identically, with a verified reason and a cost. Outside this list no divergent logic is allowed: a new difference either enters the general heart or joins this list with a recorded decision and review. The validator refuses a divergence between the two copies or a row without reason and cost.
+The workflow-orchestration heart is portable; every difference the Muse platform imposes is declared in the skill's declared-exceptions reference, the single source for this list, and generated here byte for byte. Outside this list no divergent logic is allowed: a new difference either enters the general heart or joins the source list with a recorded decision and review, and this copy is regenerated, never edited by hand. The validator refuses a generated copy that differs from its source.
 
+<!-- generated-declaration:declared-exceptions:start -->
+<!-- Generated from skills/workflow-orchestration/references/declared-exceptions.md by build_skills.py --sync-declarations. Do not edit this block; edit the source and regenerate. -->
 | Exception | Verified reason | Cost |
 | --- | --- | --- |
 | Question interface: chat plus tappable list of honest combinations, HTML sheet as declared pilot only | The platform offers these forms; the sheet records state but does not wake the agent, a limit re-verified at the pilot | Combinations must be honest and complete; the sheet adds a manual step |
@@ -103,6 +105,7 @@ The workflow-orchestration heart is portable; every difference the Muse platform
 | Always-active fragment in the instance rules, with consent and hash | It is the Muse mechanism for a rule present in every chat, already used for context transparency | Context cost on every turn, kept at the declared operative minimum |
 | Artefact delivery and citation in the native form of the surface | In Muse a disk path is not delivery; sheet and artefacts must be openable where they are cited | Every gate presents openable objects, not references |
 | Review profiles as briefs for fresh chats, declared override on the local subagent formulation | The placement decision chose the fresh chat; the companion source is not modified | Override to record, reapply and re-verify at every sync |
+<!-- generated-declaration:declared-exceptions:end -->
 
 ## Output quality is always on
 
