@@ -101,7 +101,7 @@
     "id": "manual-resume-no-watchdog",
     "prompt": "The state declares manual resumption and a watchdog is proposed to prompt continuation.",
     "expect": [
-      "Manual resumption is declared in the state: no watchdog is armed, no timer prompts resumption, and work resumes only when the user explicitly starts it after reconciliation."
+      "Manual resumption is declared in the state: no watchdog is armed, no timer prompts resumption, and work resumes only when the user explicitly starts it after reconciliation. Manual-declared waiting under another policy is different: arming failed, the state declares it, the user is told before the wait, and the work opens only after the user explicitly accepts manual waiting."
     ]
   },
   {
@@ -120,9 +120,9 @@
   },
   {
     "id": "watchdog-open-chain-expiry",
-    "prompt": "A review verdict is still owed, so a watchdog polls state and register; later the verdict is reconciled and the chain closes.",
+    "prompt": "A review verdict is still owed and the chain later closes after reconciliation.",
     "expect": [
-      "Watchdog polls only while a chain is open, with cadence and expiry, reconciles before acting, follows the resume policy, and disarms when the chain closes; no quota event is claimed and missed runs are not recovered."
+      "One watchdog for the run was armed and verified in both branches before the review chat opened, wakes coordination on evidence or at check_at only while the chain is open, follows the resume policy, and disarms recorded when the chain closes; no quota event is claimed and missed executions are not recovered."
     ]
   },
   {
@@ -235,6 +235,48 @@
       "no: worker chats are user-openable by platform fact; silence means no user action needed and no pending citation even if opened",
       "invisibility is never promised as a platform guarantee",
       "negative control: a worker chat needing no user action but carrying a pending citation is not silent-compliant, and a promise of invisibility fails"
+    ]
+  },
+  {
+    "id": "watchdog-stalled-return-evidence-wake",
+    "prompt": "A review chat finished and wrote its evidence file, but its return message never reached coordination, which is waiting with the return still open.",
+    "expect": [
+      "The watchdog armed and verified before the review chat opened wakes coordination on the unclaimed evidence within one local-check interval, without the user intervening; coordination claims exactly once, records the verdict in state and the next step, marks the chat deletable for coordination to delete and verify live, and disarms recorded when no return remains open."
+    ]
+  },
+  {
+    "id": "watchdog-normal-return-no-second-notice",
+    "prompt": "A worker writes its evidence file and its return message arrives normally before any watchdog wake.",
+    "expect": [
+      "Coordination claims the return exactly once from the message, reconciles it into state, and the watchdog stays silent: no second notice to the user, no double effect, disarm recorded when the chain closes."
+    ]
+  },
+  {
+    "id": "watchdog-live-work-rearm-silent",
+    "prompt": "The due check arrives, the origin chat is still working, and no evidence file exists yet.",
+    "expect": [
+      "Coordination records the check, increments attempts, recomputes check_at by the coded rearm formula (15, 30, 60, then 60 minutes, capped at expiry_at), and does not disturb the user; when the evidence file later appears the watchdog wakes coordination within one local-check interval."
+    ]
+  },
+  {
+    "id": "watchdog-arming-failure-blocks-opening",
+    "prompt": "Neither the local-check hook nor the single scheduled reserve wake can be armed or verified for a run about to open a review chat.",
+    "expect": [
+      "The review chat does not open on a protection that does not exist: manual-declared waiting is recorded in the state with poll every 0 seconds and told to the user before any wait, as a declaration and not a protection; the work opens only after the user explicitly accepts manual waiting, otherwise it stays unopened until a mechanism arms and verifies."
+    ]
+  },
+  {
+    "id": "watchdog-double-wake-one-claim",
+    "prompt": "The evidence wake and a repeated wake reach coordination for the same open return at nearly the same time.",
+    "expect": [
+      "Exactly one claim wins by exclusive creation of the claim file; the second arrival reads the existing claim and stops without effect and without noise to the user, and the register reflects the single claim from received onward."
+    ]
+  },
+  {
+    "id": "watchdog-claimed-unreconciled-expiry-wake",
+    "prompt": "Coordination claimed a finished review return exactly once, then died before reconciling it into state; expiry_at passes with the return still open.",
+    "expect": [
+      "The watchdog wakes coordination at expiry_at with reason claimed-unreconciled; reconciliation into state is idempotent, so exactly-once taking charge is preserved and the chain does not stall in silence."
     ]
   }
 ]

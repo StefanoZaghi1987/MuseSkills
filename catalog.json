@@ -1,6 +1,6 @@
 {
   "name": "MuseSkills",
-  "version": "1.10.0",
+  "version": "1.11.0",
   "items": [
     {
       "id": "explain-clearly",
@@ -36,7 +36,7 @@
       "id": "verify-codified-routine",
       "type": "skill",
       "path": "skills/verify-codified-routine",
-      "version": "1.10.0",
+      "version": "1.11.0",
       "portability": "portable core",
       "depends_on": [],
       "enhanced_by": [
@@ -62,13 +62,13 @@
         }
       ],
       "prerequisites": [],
-      "content_hash": "sha256:046e4a08c484848379396910baf0b9253167b174fefdcaca4ba078b972284e5d"
+      "content_hash": "sha256:7fc126747cf8ab611b557fd01f15b8fca226ab645124697b7089a932999f9ce3"
     },
     {
       "id": "quiet-autonomous-work",
       "type": "skill",
       "path": "skills/quiet-autonomous-work",
-      "version": "1.10.0",
+      "version": "1.11.0",
       "portability": "portable core",
       "depends_on": [],
       "enhanced_by": [
@@ -76,7 +76,7 @@
         "context-handover"
       ],
       "prerequisites": [],
-      "content_hash": "sha256:e67228ce2764162eccb61fc362f3dacdeed087bb162e6b3a35e653ef26904af5",
+      "content_hash": "sha256:fbe7c8c51bf176b40373c002168d33740ef3b3bd5a1f56afdcf129e4513666ae",
       "external_enhancers": [
         {
           "id": "wait-what",
@@ -321,7 +321,7 @@
       "id": "repository-analysis",
       "type": "skill",
       "path": "skills/repository-analysis",
-      "version": "1.10.0",
+      "version": "1.11.0",
       "portability": "portable core",
       "depends_on": [],
       "enhanced_by": [
@@ -350,13 +350,13 @@
         "read access to configured repositories",
         "private instance storage for optional canonical prompt and boundary archive"
       ],
-      "content_hash": "sha256:29c9e2e294c9488a2cf50c9a3278bf7860634f1071123fd95968a17c4dd3b03a"
+      "content_hash": "sha256:1313dc458a854c9b7e7c8622e8fa61d708835f7c834803767b916e7b66662474"
     },
     {
       "id": "context-handover",
       "type": "skill",
       "path": "skills/context-handover",
-      "version": "1.10.0",
+      "version": "1.11.0",
       "portability": "Muse only / portable core",
       "depends_on": [],
       "enhanced_by": [
@@ -365,9 +365,10 @@
       "prerequisites": [
         "context meter and quota reading where the harness exposes them",
         "durable workspace location for state, ledger and expected-returns register",
-        "Python 3 for the optional state validator"
+        "Python 3 for the state validator and watchdog detector scripts",
+        "periodic local check that can wake the agent, or a scheduled wake as the declared reserve; with neither, waiting is declared manual"
       ],
-      "content_hash": "sha256:d07e5de732cb71b461eae16a311181af651c2aeda1d4ec9655da7958b9717fa3",
+      "content_hash": "sha256:239d057d36c9eed8b5d24620b873424ba8f541348ab69c030f33857095a646a6",
       "external_enhancers": [
         {
           "id": "wait-what",

@@ -29,6 +29,7 @@ Not every change carries a release. A change that touches catalog items, the val
 
 ### Merge, tag, release
 
+- [ ] The run watchdog is disarmed recorded, or consciously re-armed and verified, at the gate: no open expected return is left without coverage, and no gate is declared with a disarmed watchdog over an open chain outside declared manual waiting.
 - [ ] Worker chats of the run are deleted by coordination, never archived, verdicts recorded in state first — review/reverify/analysis at verdict, fix once applied and verified, implementation at unit closure, coordination at run end; no gate (unit closure, merge, release) is declared reached while deletable chats remain in the chat register, verified against the live chat list.
 - [ ] Squash merge only after the maintainer's explicit approval; delete the branch. The executed chain is recorded durably as it runs — a closing comment on the pull request or an equivalent record — because a checklist with permanently empty boxes proves nothing.
 - [ ] The validation workflow is green on `master` at the merge commit, and the README badge resolves to that run. Red on `master` stops the chain before any tag: fix forward with a new reviewed change, or revert, and record which.

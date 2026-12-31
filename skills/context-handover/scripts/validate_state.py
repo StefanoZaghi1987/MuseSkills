@@ -71,7 +71,7 @@ RETURN_KINDS = (
 )
 RETURN_STATUSES = ("expected", "received", "reconciled", "expired", "cancelled")
 OPEN_RETURN_STATUSES = ("expected", "received")
-RETURN_FIELDS = {
+RETURN_FIELDS_V1 = {
     "id",
     "kind",
     "origin",
@@ -86,6 +86,47 @@ RETURN_FIELDS = {
     "next_action_on_expiry",
     "idempotency_key",
 }
+# Schema 2 adds the watchdog fields: when the next check is due, where
+# the worker writes evidence before its return message, how many due
+# checks already ran, and the exactly-once claim reflected from the
+# claim file. Schema 1 stays readable only with no open returns: an
+# open chain the watchdog cannot watch refuses, in plain words.
+RETURN_FIELDS = RETURN_FIELDS_V1 | {
+    "check_at",
+    "evidence_path",
+    "attempts",
+    "claim",
+}
+RETURN_CLAIM_FIELDS = {"by", "claimed_at", "idempotency_key"}
+# The one id grammar, coded in detect_watchdog.py beside this script
+# and loaded from there; the identical fallback below only carries
+# validation when the sibling is absent, and the repository tests
+# assert the two patterns agree. An id names files inside returns/,
+# so it can never carry a path separator or a parent reference.
+ID_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._-]*$"
+_ID_RE = re.compile(ID_PATTERN)
+
+
+def _is_valid_id(value):
+    timing = _timing()
+    if timing is not None and hasattr(timing, "is_valid_id"):
+        return timing.is_valid_id(value)
+    return (
+        isinstance(value, str)
+        and ".." not in value
+        and _ID_RE.fullmatch(value) is not None
+    )
+# Kinds whose worker writes an evidence file before returning; the
+# other kinds may declare evidence_path null, with the due check as
+# their only wake reason.
+EVIDENCE_FILE_KINDS = ("chat-report", "subagent-report", "review-verdict")
+WATCHDOG_MODES = ("hook", "cron", "manual-declared")
+WATCHDOG_MAX_POLL_SECONDS = 86400  # 1440 minutes, configuration lowers only
+WATCHDOG_MAX_ARMED_HOURS = 168
+# Attempts cap, coded in detect_watchdog.py and loaded from there;
+# the identical fallback carries validation when the sibling is
+# absent, and the repository tests assert the two agree.
+MAX_ATTEMPTS = 10000
 STRUCTURED_STATE_FIELDS = {
     "schema_version",
     "run_id",
@@ -126,6 +167,75 @@ PLACEHOLDER_RE = re.compile(
 LEDGER_LINE_RE = re.compile(
     r"^(\d{4}-\d{2}-\d{2} \d{2}:\d{2}) \| ([a-z-]+) \| [^|]+ \| .+$"
 )
+
+_TIMING = None
+
+
+def _timing():
+    """The watchdog timing formula, coded once in detect_watchdog.py.
+
+    Loaded from beside this script so validator and detector can
+    never disagree on grace or rearm intervals. Returns None when the
+    sibling script is absent; callers refuse in plain words then,
+    because a check_at nobody can recompute is not deterministic.
+    """
+    global _TIMING
+    if _TIMING is None:
+        import importlib.util
+
+        sibling = Path(__file__).resolve().parent / "detect_watchdog.py"
+        if not sibling.is_file():
+            _TIMING = False
+        else:
+            spec = importlib.util.spec_from_file_location(
+                "context_handover_detect_watchdog", sibling)
+            module = importlib.util.module_from_spec(spec)
+            try:
+                spec.loader.exec_module(module)
+            except Exception:
+                _TIMING = False
+            else:
+                _TIMING = module
+    return _TIMING or None
+
+
+def parse_watchdog(value):
+    """Parse the watchdog grammar, or return None when malformed.
+
+    ``disarmed``, or ``armed; mode=<hook|cron|manual-declared>;
+    id=<watchdog id>; poll every <seconds> seconds; armed_at <ISO
+    datetime with timezone>; expires <ISO datetime with timezone>``.
+    Poll 0 is the manual-declared form only: a declaration, not a
+    protection, and it says so in its own grammar.
+    """
+    if value == "disarmed":
+        return {"state": "disarmed"}
+    if not isinstance(value, str):
+        return None
+    match = re.fullmatch(
+        r"armed; mode=(hook|cron|manual-declared); id=([^;\s]+); "
+        r"poll every (\d+) seconds; armed_at (.+?); expires (.+)",
+        value,
+    )
+    if not match:
+        return None
+    armed_at = _parse_datetime(match.group(4))
+    expires = _parse_datetime(match.group(5))
+    if armed_at is None or expires is None:
+        return None
+    # A poll with an enormous digit count is a plain refusal (over
+    # the ceiling), never an int-conversion exception: cap the
+    # parsed value far above the ceiling instead of converting.
+    digits = match.group(3).lstrip("0") or "0"
+    poll_seconds = 10 ** 9 if len(digits) > 9 else int(digits)
+    return {
+        "state": "armed",
+        "mode": match.group(1),
+        "id": match.group(2),
+        "poll_seconds": poll_seconds,
+        "armed_at": armed_at,
+        "expires": expires,
+    }
 
 
 
@@ -311,57 +421,55 @@ def _validate_resume_contract(section, errors, now=None):
         errors.append("resume contract register pointer is empty")
     watchdog = fields.get("Watchdog", "")
     if watchdog:
-        if watchdog == "disarmed":
-            if policy == "manual":
-                pass
-        elif watchdog.startswith("armed"):
+        parsed = parse_watchdog(watchdog)
+        if parsed is None:
+            errors.append(
+                "watchdog must be 'disarmed' or 'armed; "
+                "mode=<hook|cron|manual-declared>; id=<watchdog id>; "
+                "poll every <seconds> seconds; armed_at <ISO datetime "
+                "with timezone>; expires <ISO datetime with timezone>'"
+            )
+        elif parsed["state"] == "armed":
             if policy == "manual":
                 errors.append(
                     "manual resumption must not arm a watchdog; declare "
                     "the watchdog disarmed"
                 )
-            match = re.fullmatch(
-                r"armed; poll every ([1-9]\d*) minutes; armed_at (.+?); "
-                r"expires (.+)",
-                watchdog,
-            )
-            if not match:
+            if _is_placeholder_value(parsed["id"]):
+                errors.append("watchdog id is a placeholder")
+            if not _is_valid_id(parsed["id"]):
                 errors.append(
-                    "armed watchdog must declare poll cadence, armed_at "
-                    "and expiry: 'armed; poll every <minutes> minutes; "
-                    "armed_at <ISO datetime with timezone>; expires "
-                    "<ISO datetime with timezone>'"
+                    "watchdog id is outside the id grammar "
+                    f"{ID_PATTERN} with '..' refused")
+            poll = parsed["poll_seconds"]
+            if parsed["mode"] == "manual-declared" and poll != 0:
+                errors.append(
+                    "manual-declared watchdog polls nothing: poll every "
+                    "0 seconds, a declaration and not a protection"
                 )
-            else:
-                cadence = int(match.group(1))
-                armed_at = _parse_datetime(match.group(2))
-                expires = _parse_datetime(match.group(3))
-                if cadence > 1440:
-                    errors.append(
-                        "watchdog poll cadence exceeds the declared "
-                        "maximum of 1440 minutes"
-                    )
-                if armed_at is None:
-                    errors.append("watchdog armed_at is not an ISO datetime with timezone")
-                if expires is None:
-                    errors.append("watchdog expiry is not an ISO datetime with timezone")
-                if armed_at and expires:
-                    if expires <= armed_at:
-                        errors.append("watchdog expiry is not after armed_at")
-                    elif expires - armed_at > timedelta(hours=168):
-                        errors.append(
-                            "watchdog armed time exceeds the declared "
-                            "maximum of 168 hours"
-                        )
-                    if now is not None and expires <= now:
-                        errors.append("watchdog expiry is already past")
-                    if now is not None and armed_at > now + timedelta(days=1):
-                        errors.append("watchdog armed_at is in the future")
-        else:
-            errors.append(
-                "watchdog must be 'disarmed' or armed with poll cadence "
-                "and expiry"
-            )
+            if parsed["mode"] != "manual-declared" and poll == 0:
+                errors.append(
+                    "armed watchdog poll cadence must be at least "
+                    "1 second; 0 is the manual-declared form only"
+                )
+            if poll > WATCHDOG_MAX_POLL_SECONDS:
+                errors.append(
+                    "watchdog poll cadence exceeds the declared "
+                    "maximum of 86400 seconds"
+                )
+            armed_at, expires = parsed["armed_at"], parsed["expires"]
+            if expires <= armed_at:
+                errors.append("watchdog expiry is not after armed_at")
+            elif expires - armed_at > timedelta(
+                    hours=WATCHDOG_MAX_ARMED_HOURS):
+                errors.append(
+                    "watchdog armed time exceeds the declared "
+                    "maximum of 168 hours"
+                )
+            if now is not None and expires <= now:
+                errors.append("watchdog expiry is already past")
+            if now is not None and armed_at > now + timedelta(days=1):
+                errors.append("watchdog armed_at is in the future")
     claim = fields.get("Claim", "")
     if claim and claim.strip().strip(".").lower() != "none":
         match = re.fullmatch(
@@ -430,9 +538,10 @@ def _validate_expected_returns_section(section, resume_fields, returns_data, err
             if "none" in [item.lower() for item in open_ids]:
                 errors.append("expected returns open ids mixes none with ids")
             for item in open_ids:
-                if _is_placeholder_value(item) or re.search(r"\s", item):
+                if _is_placeholder_value(item) or not _is_valid_id(item):
                     errors.append(
-                        f"expected returns open id {item!r} is a placeholder or contains whitespace"
+                        f"expected returns open id {item!r} is a "
+                        "placeholder or outside the id grammar"
                     )
     if open_count is not None and open_count != len(open_ids):
         errors.append(
@@ -575,9 +684,11 @@ def structured_schema_errors(data):
     if (
         not isinstance(run_id, str)
         or _is_placeholder_value(run_id)
-        or re.search(r"\s", run_id or "")
+        or not _is_valid_id(run_id)
     ):
-        errors.append("structured state run_id is empty, a placeholder or contains whitespace")
+        errors.append(
+            "structured state run_id is empty, a placeholder or "
+            f"outside the id grammar {ID_PATTERN} with '..' refused")
     if data["run"] not in STRUCTURED_RUN_STATES:
         errors.append("structured state run must be 'open' or 'closed'")
     units = data["units"]
@@ -648,7 +759,7 @@ def structured_schema_errors(data):
     if not isinstance(open_returns, list) or not all(
         isinstance(item, str)
         and not _is_placeholder_value(item)
-        and not re.search(r"\s", item)
+        and _is_valid_id(item)
         for item in open_returns
     ):
         errors.append(
@@ -891,10 +1002,12 @@ def validate_state(text, expect_commit=None, returns_data=None, now=None, return
     title_match = re.search(r"^# State:[ \t]*([^\n]*)", text, re.MULTILINE)
     if not title_match or not title_match.group(1).strip():
         errors.append("missing '# State: <name>' title")
-    elif _is_placeholder_value(title_match.group(1)) or re.search(
-        r"\s", title_match.group(1).strip()
+    elif _is_placeholder_value(title_match.group(1)) or not _is_valid_id(
+        title_match.group(1).strip()
     ):
-        errors.append("state title is a placeholder or contains whitespace")
+        errors.append(
+            "state title is a placeholder or outside the id grammar "
+            f"{ID_PATTERN} with '..' refused")
     updated_match = re.search(r"^Updated:[ \t]*([^\n]*)", text, re.MULTILINE)
     if not updated_match or not updated_match.group(1).strip():
         errors.append("missing 'Updated:' line")
@@ -1009,13 +1122,127 @@ def validate_state(text, expect_commit=None, returns_data=None, now=None, return
                     "after expiry_at at validation time; reconcile it as "
                     "expired, received or cancelled"
                 )
-    if resume_fields.get("Watchdog", "").startswith("armed"):
+    # The watchdog inverse rule, the configuration of every stalled
+    # return this contract exists to prevent: open returns with a
+    # disarmed watchdog refuse, outside declared manual resumption.
+    # Armed with nothing open refuses too, as does a watchdog expiry
+    # before the first due check it exists to make.
+    watchdog_parsed = parse_watchdog(resume_fields.get("Watchdog", ""))
+    register_open = []
+    if returns_data is not None:
+        register_open = [
+            entry for entry in returns_data.get("entries", [])
+            if isinstance(entry, dict)
+            and entry.get("status") in OPEN_RETURN_STATUSES
+        ]
+    expected_section = sections.get("Expected returns", "")
+    open_match = re.search(r"Open entries:\s*(\d+)", expected_section)
+    narrative_open = None
+    if open_match:
+        digits = open_match.group(1).lstrip("0") or "0"
+        narrative_open = 10 ** 9 if len(digits) > 9 else int(digits)
+    open_count = len(register_open) if returns_data is not None \
+        else narrative_open
+    if watchdog_parsed is not None and open_count:
+        if watchdog_parsed["state"] == "disarmed" and \
+                resume_fields.get("Policy") != "manual":
+            errors.append(
+                "open expected returns with the watchdog disarmed; "
+                "arm and verify the watchdog before opening the work "
+                "or waiting, or declare manual resumption"
+            )
+    if watchdog_parsed is not None \
+            and watchdog_parsed["state"] == "armed":
         if re.search(r"^\*\*Run:\*\* closed", text, re.MULTILINE):
             errors.append("watchdog armed while the run is closed; arm only while a chain is open")
-        expected_section = sections.get("Expected returns", "")
-        open_match = re.search(r"Open entries:\s*(\d+)", expected_section)
-        if open_match and int(open_match.group(1)) == 0:
+        if open_count == 0:
             errors.append("watchdog armed with no open expected returns; arm only while a chain is open")
+        due_checks = [
+            _parse_datetime(entry.get("check_at"))
+            for entry in register_open
+            if entry.get("status") == "expected"
+        ]
+        due_checks = [item for item in due_checks if item is not None]
+        # One watchdog per run, identified by the run id: the
+        # recorded id must be that run, on every surface that
+        # carries a run id.
+        run_ids = set()
+        title = re.search(r"^# State: (.+)$", text, re.MULTILINE)
+        if title:
+            run_ids.add(title.group(1).strip())
+        if returns_data is not None and isinstance(
+                returns_data.get("run_id"), str):
+            run_ids.add(returns_data["run_id"])
+        if isinstance(structured_data, dict) and isinstance(
+                structured_data.get("run_id"), str):
+            run_ids.add(structured_data["run_id"])
+        if run_ids and watchdog_parsed["id"] not in run_ids:
+            errors.append(
+                f"watchdog id {watchdog_parsed['id']!r} is not the "
+                f"run id {sorted(run_ids)!r}; one watchdog per run, "
+                "identified by the run id")
+        # Coverage: expires must reach the farthest open expiry_at,
+        # or the watchdog stops while a return is still open and
+        # its final wake never happens. The one recorded exception
+        # is the cron reserve: its single scheduled wake, landing
+        # inside the armed window and no later than the first
+        # deadline below, is the explicit renewal that re-arms
+        # before coverage ends. A hook or a manual declaration
+        # records no such renewal wake, so neither may expire
+        # before the farthest open expiry_at.
+        open_expiries = [
+            _parse_datetime(entry.get("expiry_at"))
+            for entry in register_open
+        ]
+        open_expiries = [item for item in open_expiries
+                         if item is not None]
+        # The first deadline a cron wake must meet: the earliest
+        # expected check_at, or the expiry_at of a received,
+        # claimed return whose claimed-unreconciled wake lands
+        # there. A cron wake after either wakes too late.
+        deadlines = list(due_checks) + [
+            _parse_datetime(entry.get("expiry_at"))
+            for entry in register_open
+            if entry.get("status") == "received"
+        ]
+        deadlines = [item for item in deadlines if item is not None]
+        renewal_recorded = False
+        if watchdog_parsed["mode"] == "cron" and \
+                watchdog_parsed["poll_seconds"] <= \
+                WATCHDOG_MAX_POLL_SECONDS:
+            wake_at = watchdog_parsed["armed_at"] + timedelta(
+                seconds=watchdog_parsed["poll_seconds"])
+            if deadlines and wake_at > min(deadlines):
+                errors.append(
+                    "cron watchdog wake lands after the first open "
+                    "check_at or claimed expiry_at it exists to "
+                    "make; arm the single scheduled wake at or "
+                    "before that deadline, or a renewal wake "
+                    "before it")
+            if wake_at > watchdog_parsed["expires"]:
+                errors.append(
+                    "cron watchdog wake lands after the watchdog "
+                    "expires; the scheduled wake must fall inside "
+                    "the armed window")
+            renewal_recorded = (
+                wake_at <= watchdog_parsed["expires"]
+                and (not deadlines or wake_at <= min(deadlines)))
+        if due_checks and \
+                watchdog_parsed["expires"] < min(due_checks) and \
+                not renewal_recorded:
+            errors.append(
+                "watchdog expiry is before the first check_at it "
+                "exists to make; extend the armed time or the check "
+                "never happens"
+            )
+        if open_expiries and \
+                watchdog_parsed["expires"] < max(open_expiries) and \
+                not renewal_recorded:
+            errors.append(
+                "watchdog expiry is before the farthest open "
+                "expiry_at; expires must cover every open return, "
+                "or a cron renewal wake inside the armed window "
+                "must be recorded before coverage ends")
     units = sections.get("Units", "")
     rows = 0
     seen_units = set()
@@ -1109,10 +1336,24 @@ def parse_expected_returns(text, now=None):
             "expected returns register fields must be exactly "
             "schema_version, run_id, updated_at and entries"
         )
-    if type(data.get("schema_version")) is not int or data.get("schema_version") != 1:
-        errors.append("expected returns schema_version must be 1")
-    if not isinstance(data.get("run_id"), str) or _is_placeholder_value(data.get("run_id")) or re.search(r"\s", data.get("run_id") or ""):
-        errors.append("expected returns run_id is empty or a placeholder")
+    version = data.get("schema_version")
+    if type(version) is not int or version not in (1, 2):
+        errors.append("expected returns schema_version must be 1 or 2")
+    if version == 2 and _timing() is None:
+        # A schema 2 register is a watchdog register: without the
+        # detector sibling its check_at values cannot be recomputed
+        # from the one coded formula, expected entry or not, so the
+        # two scripts travel together and absence refuses in plain
+        # words instead of validating a narrower claim.
+        errors.append(
+            "detect_watchdog.py missing beside the validator; a "
+            "schema_version 2 register needs its detector sibling, "
+            "the two scripts travel together"
+        )
+    if not _is_valid_id(data.get("run_id")) or _is_placeholder_value(data.get("run_id")):
+        errors.append(
+            "expected returns run_id is empty, a placeholder or "
+            f"outside the id grammar {ID_PATTERN} with '..' refused")
     updated = _parse_datetime(data.get("updated_at"))
     if updated is None:
         errors.append(
@@ -1131,14 +1372,26 @@ def parse_expected_returns(text, now=None):
         if not isinstance(entry, dict):
             errors.append(f"{label}: must be an object")
             continue
-        if set(entry) != RETURN_FIELDS:
+        expected_fields = RETURN_FIELDS_V1 if version == 1 else RETURN_FIELDS
+        if set(entry) != expected_fields:
             errors.append(
-                f"{label}: fields must be exactly {sorted(RETURN_FIELDS)!r}"
+                f"{label}: fields must be exactly "
+                f"{sorted(expected_fields)!r}"
             )
             continue
+        if version == 1 and entry.get("status") in OPEN_RETURN_STATUSES:
+            errors.append(
+                f"{label}: schema_version 1 with an open return; "
+                "migrate the register to schema_version 2 so the "
+                "watchdog can watch it"
+            )
         entry_id = entry["id"]
-        if not isinstance(entry_id, str) or _is_placeholder_value(entry_id) or re.search(r"\s", entry_id or ""):
-            errors.append(f"{label}: id is empty, a placeholder or contains whitespace")
+        if not _is_valid_id(entry_id) or _is_placeholder_value(entry_id):
+            errors.append(
+                f"{label}: id is empty, a placeholder or outside "
+                f"the id grammar {ID_PATTERN} with '..' refused; "
+                "an id names files inside returns/ and cannot "
+                "escape it")
         elif entry_id in seen_ids:
             errors.append(f"{label}: duplicate id {entry_id!r}")
         else:
@@ -1246,6 +1499,148 @@ def parse_expected_returns(text, now=None):
                 not isinstance(evidence, str) or _is_placeholder_value(evidence)
             ):
                 errors.append(f"{label}: evidence must be text or null")
+        if version == 2:
+            check_at = _parse_datetime(entry["check_at"]) \
+                if entry["check_at"] is not None else None
+            if entry["check_at"] is not None and check_at is None:
+                errors.append(
+                    f"{label}: check_at is not an ISO datetime with timezone"
+                )
+            attempts = entry["attempts"]
+            timing_cap = _timing()
+            attempts_cap = getattr(timing_cap, "MAX_ATTEMPTS",
+                                   MAX_ATTEMPTS)
+            if type(attempts) is not int or \
+                    not 0 <= attempts <= attempts_cap:
+                errors.append(
+                    f"{label}: attempts must be an integer between "
+                    f"0 and {attempts_cap}")
+                attempts = None
+            evidence_path = entry["evidence_path"]
+            canonical_path = f"returns/{entry_id}.md" \
+                if isinstance(entry_id, str) else None
+            if entry["kind"] in EVIDENCE_FILE_KINDS:
+                if evidence_path != canonical_path:
+                    errors.append(
+                        f"{label}: evidence_path must be "
+                        f"{canonical_path!r}, where the worker writes "
+                        "evidence before its return message"
+                    )
+            elif evidence_path is not None and evidence_path != canonical_path:
+                errors.append(
+                    f"{label}: evidence_path must be null or "
+                    f"{canonical_path!r}"
+                )
+            if status == "expected":
+                if check_at is None:
+                    errors.append(
+                        f"{label}: expected return needs check_at, the "
+                        "due check the watchdog wakes on"
+                    )
+                elif created and expected and expiry and attempts is not None:
+                    timing = _timing()
+                    if timing is None:
+                        errors.append(
+                            f"{label}: detect_watchdog.py missing beside "
+                            "the validator; check_at cannot be recomputed"
+                        )
+                    else:
+                        formula = (
+                            timing.first_check_at(created, expected, expiry)
+                            if attempts == 0 else
+                            timing.next_check_at(checked, attempts, expiry)
+                            if checked else None
+                        )
+                        if formula is not None and check_at != formula:
+                            errors.append(
+                                f"{label}: check_at {entry['check_at']!r} "
+                                "is not the formula value for its "
+                                "attempts; grace and rearm intervals "
+                                "are coded, not chosen per return"
+                            )
+                if attempts and checked and expected and checked < expected:
+                    errors.append(
+                        f"{label}: attempts counts due checks, so "
+                        "last_checked_at cannot precede expected_by"
+                    )
+                if attempts and checked and created and expected \
+                        and expiry:
+                    # attempts increments only at a due check, so
+                    # last_checked_at cannot precede the formula
+                    # check that produced this attempt count: the
+                    # first check, then each rearm interval, every
+                    # step capped at expiry_at. An early look is
+                    # not a due check and does not increment.
+                    timing = _timing()
+                    if timing is not None:
+                        earliest = timing.first_check_at(
+                            created, expected, expiry)
+                        for made in range(1, attempts):
+                            if earliest >= expiry:
+                                break  # capped: stays at expiry
+                            earliest = timing.next_check_at(
+                                earliest, made, expiry)
+                        if checked < earliest:
+                            errors.append(
+                                f"{label}: attempts counts due "
+                                "checks, so last_checked_at cannot "
+                                "precede the formula check for its "
+                                "attempt count")
+            elif check_at is not None and expected and expiry and not (
+                    expected <= check_at <= expiry):
+                errors.append(
+                    f"{label}: check_at is outside expected_by..expiry_at"
+                )
+            claim = entry["claim"]
+            if status in ("received", "reconciled"):
+                if not isinstance(claim, dict) or \
+                        set(claim) != RETURN_CLAIM_FIELDS:
+                    errors.append(
+                        f"{label}: {status} return needs the claim "
+                        "reflected from its claim file, exactly by, "
+                        "claimed_at and idempotency_key"
+                    )
+                else:
+                    if not isinstance(claim["by"], str) or \
+                            _is_placeholder_value(claim["by"]):
+                        errors.append(f"{label}: claim by is empty or a placeholder")
+                    claimed_at = _parse_datetime(claim["claimed_at"])
+                    if claimed_at is None:
+                        errors.append(
+                            f"{label}: claim claimed_at is not an ISO "
+                            "datetime with timezone"
+                        )
+                    else:
+                        if created and claimed_at < created:
+                            errors.append(
+                                f"{label}: claim claimed_at is before created_at"
+                            )
+                        if updated and updated < claimed_at:
+                            errors.append(
+                                f"{label}: register updated_at is before "
+                                "claim claimed_at"
+                            )
+                        if now is not None and claimed_at > now + timedelta(days=1):
+                            errors.append(f"{label}: claim claimed_at is in the future")
+                    if claim["idempotency_key"] != entry["idempotency_key"]:
+                        errors.append(
+                            f"{label}: claim idempotency_key disagrees "
+                            "with the entry idempotency_key"
+                        )
+                received_at = _parse_datetime(received)
+                if received_at and expiry and received_at > expiry and not (
+                        isinstance(evidence, str)
+                        and re.search(r"\blate\b", evidence, re.IGNORECASE)):
+                    errors.append(
+                        f"{label}: received after expiry_at is a late "
+                        "return and the register evidence field must "
+                        "declare it late, with the word late"
+                    )
+            elif claim is not None:
+                errors.append(
+                    f"{label}: claim is reflected only from received "
+                    "onward; an unreceived return is unclaimed"
+                )
     # Schema gates use of the register too: invalid data is None.
     return (None, errors) if errors else (data, [])
 

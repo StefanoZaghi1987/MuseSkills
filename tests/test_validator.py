@@ -26,7 +26,7 @@ import build_skills  # noqa: E402
 # before merge, so the fixture is invented and lives here.
 VALID_STATE = """# State: example-run
 <!-- structured-state:start -->
-Generated from state.json: run=open; units=U1=done,U2=not-started; approvals_given=["plan approved"]; approvals_still_required=["merge", "release"]; resume={"approval_scope": "none", "claim": "none", "policy": "announce-and-ask", "register": "expected-returns.json", "trigger": "user asks to continue or an expected return expires", "watchdog": "armed; poll every 60 minutes; armed_at 2026-01-15T09:30:00+01:00; expires 2026-01-16T09:30:00+01:00"}; next_step="U2, the next unit."; open_returns=["review-verdict-u2"].
+Generated from state.json: run=open; units=U1=done,U2=not-started; approvals_given=["plan approved"]; approvals_still_required=["merge", "release"]; resume={"approval_scope": "none", "claim": "none", "policy": "announce-and-ask", "register": "expected-returns.json", "trigger": "user asks to continue or an expected return expires", "watchdog": "armed; mode=hook; id=example-run; poll every 60 seconds; armed_at 2026-01-15T09:30:00+01:00; expires 2026-01-16T09:30:00+01:00"}; next_step="U2, the next unit."; open_returns=["review-verdict-u2"].
 <!-- structured-state:end -->
 
 Updated: 15 January 2026, U1 done
@@ -67,7 +67,7 @@ Updated: 15 January 2026, U1 done
 - Approval scope: none
 - Trigger: user asks to continue or an expected return expires
 - Register: expected-returns.json
-- Watchdog: armed; poll every 60 minutes; armed_at 2026-01-15T09:30:00+01:00; expires 2026-01-16T09:30:00+01:00
+- Watchdog: armed; mode=hook; id=example-run; poll every 60 seconds; armed_at 2026-01-15T09:30:00+01:00; expires 2026-01-16T09:30:00+01:00
 - Claim: none
 
 ## Expected returns
@@ -92,11 +92,11 @@ Updated: 15 January 2026, U1 done
 
 VALID_LEDGER = """2026-01-15 09:30 | measurement | coordinator | baseline estimated, green
 2026-01-15 11:05 | checkpoint | coordinator | U1 verified, state updated
-2026-01-15 11:10 | watchdog | coordinator | armed, poll every 60 minutes, expires 2026-01-16 09:30
+2026-01-15 11:10 | watchdog | coordinator | armed, poll every 60 seconds, expires 2026-01-16 09:30
 """
 
 VALID_RETURNS = {
-    "schema_version": 1,
+    "schema_version": 2,
     "run_id": "example-run",
     "updated_at": "2026-01-15T11:05:00+01:00",
     "entries": [
@@ -114,6 +114,10 @@ VALID_RETURNS = {
             "evidence": None,
             "next_action_on_expiry": "check the review chat and announce",
             "idempotency_key": "example-run:review-verdict-u2:u1",
+            "check_at": "2026-01-15T16:29:30+01:00",
+            "evidence_path": "returns/review-verdict-u2.md",
+            "attempts": 0,
+            "claim": None,
         }
     ],
 }
@@ -132,7 +136,7 @@ VALID_STRUCTURED = {
         "trigger": "user asks to continue or an expected return expires",
         "register": "expected-returns.json",
         "watchdog": (
-            "armed; poll every 60 minutes; "
+            "armed; mode=hook; id=example-run; poll every 60 seconds; "
             "armed_at 2026-01-15T09:30:00+01:00; "
             "expires 2026-01-16T09:30:00+01:00"
         ),
@@ -738,7 +742,7 @@ class ValidatorEndToEndTests(unittest.TestCase):
                 "shared/context-core.md", self.real_context_source()
             )
         }
-        for required in ("references/governed-values.md", "references/state-template.md", "references/structured-state-schema.json", "references/ledger-template.md", "references/expected-returns-template.md", "config.example.json", "evals/cases.json"):
+        for required in ("references/governed-values.md", "references/state-template.md", "references/structured-state-schema.json", "references/ledger-template.md", "references/expected-returns-template.md", "references/watchdog-recipe.md", "scripts/detect_watchdog.py", "config.example.json", "evals/cases.json"):
             files[f"skills/context-handover/{required}"] = '[{"id":"x","prompt":"p","expect":["e"]}]\n' if required.endswith("cases.json") else json.dumps({"role_language": "en", "notes": "role_language defaults to English (coord, implement, review, reverify, fix, analysis); set it to the user's language for a local role vocabulary in chat titles."}) + "\n" if required == "config.example.json" else "{}\n" if required.endswith(".json") else "# fixture\n"
         items = []
         for name in names:
@@ -762,7 +766,7 @@ class ValidatorEndToEndTests(unittest.TestCase):
                 "## Resume contract and expected returns\n"
                 "automatic-approved-run, announce-and-ask, manual, "
                 "idempotent claim, expected-returns register.\n"
-                "## Watchdog\nonly while a chain is open; no quota event. resumption never widens scope or approval; downgrade to announce-and-ask; check-write-recheck; reconciled once, not acted on twice; absolute ceiling of 1440 minutes; absolute ceiling of 168 hours; disarm on completion.\n"
+                "## Watchdog\nonly while a chain is open; no quota event. resumption never widens scope or approval; downgrade to announce-and-ask; check-write-recheck; reconciled once, not acted on twice; absolute ceilings are 86400 poll seconds and 168 armed hours; armed and verified in both branches; evidence before its return message; exactly once by exclusive creation; manual-declared; detect_watchdog.py; watchdog-recipe.md; open returns with a disarmed watchdog refuse; disarm is recorded when no return remains open.\n"
                 if name == "context-handover" else ""
             )
             description = (
@@ -829,6 +833,9 @@ class ValidatorEndToEndTests(unittest.TestCase):
             json.dumps(VALID_RETURNS))
         files["skills/context-handover/scripts/validate_state.py"] = (
             ROOT / "skills/context-handover/scripts/validate_state.py"
+        ).read_text(encoding="utf-8")
+        files["skills/context-handover/scripts/detect_watchdog.py"] = (
+            ROOT / "skills/context-handover/scripts/detect_watchdog.py"
         ).read_text(encoding="utf-8")
         files["README.md"] = (
             "> Status: version 1.0.0 — five skills, demo.\n\n"

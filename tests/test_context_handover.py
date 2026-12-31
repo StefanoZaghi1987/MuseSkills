@@ -23,10 +23,13 @@ def load_module(name, rel):
 validate_state = load_module(
     "validate_state", "skills/context-handover/scripts/validate_state.py"
 )
+detect_watchdog = load_module(
+    "detect_watchdog", "skills/context-handover/scripts/detect_watchdog.py"
+)
 
 VALID_STATE = """# State: example-run
 <!-- structured-state:start -->
-Generated from state.json: run=open; units=U1=done,U2=not-started; approvals_given=["plan approved"]; approvals_still_required=["merge", "release"]; resume={"approval_scope": "none", "claim": "none", "policy": "announce-and-ask", "register": "expected-returns.json", "trigger": "user asks to continue or an expected return expires", "watchdog": "armed; poll every 60 minutes; armed_at 2026-01-15T09:30:00+01:00; expires 2026-01-16T09:30:00+01:00"}; next_step="U2, the next unit."; open_returns=["review-verdict-u2"].
+Generated from state.json: run=open; units=U1=done,U2=not-started; approvals_given=["plan approved"]; approvals_still_required=["merge", "release"]; resume={"approval_scope": "none", "claim": "none", "policy": "announce-and-ask", "register": "expected-returns.json", "trigger": "user asks to continue or an expected return expires", "watchdog": "armed; mode=hook; id=example-run; poll every 60 seconds; armed_at 2026-01-15T09:30:00+01:00; expires 2026-01-16T09:30:00+01:00"}; next_step="U2, the next unit."; open_returns=["review-verdict-u2"].
 <!-- structured-state:end -->
 
 Updated: 15 January 2026, U1 done
@@ -67,7 +70,7 @@ Updated: 15 January 2026, U1 done
 - Approval scope: none
 - Trigger: user asks to continue or an expected return expires
 - Register: expected-returns.json
-- Watchdog: armed; poll every 60 minutes; armed_at 2026-01-15T09:30:00+01:00; expires 2026-01-16T09:30:00+01:00
+- Watchdog: armed; mode=hook; id=example-run; poll every 60 seconds; armed_at 2026-01-15T09:30:00+01:00; expires 2026-01-16T09:30:00+01:00
 - Claim: none
 
 ## Expected returns
@@ -92,11 +95,11 @@ Updated: 15 January 2026, U1 done
 
 VALID_LEDGER = """2026-01-15 09:30 | measurement | coordinator | baseline estimated, green
 2026-01-15 11:05 | checkpoint | coordinator | U1 verified, state updated
-2026-01-15 11:10 | watchdog | coordinator | armed, poll every 60 minutes, expires 2026-01-16 09:30
+2026-01-15 11:10 | watchdog | coordinator | armed, poll every 60 seconds, expires 2026-01-16 09:30
 """
 
 VALID_RETURNS = {
-    "schema_version": 1,
+    "schema_version": 2,
     "run_id": "example-run",
     "updated_at": "2026-01-15T11:05:00+01:00",
     "entries": [
@@ -114,6 +117,10 @@ VALID_RETURNS = {
             "evidence": None,
             "next_action_on_expiry": "check the review chat and announce",
             "idempotency_key": "example-run:review-verdict-u2:u1",
+            "check_at": "2026-01-15T16:29:30+01:00",
+            "evidence_path": "returns/review-verdict-u2.md",
+            "attempts": 0,
+            "claim": None,
         }
     ],
 }
@@ -132,7 +139,7 @@ VALID_STRUCTURED = {
         "trigger": "user asks to continue or an expected return expires",
         "register": "expected-returns.json",
         "watchdog": (
-            "armed; poll every 60 minutes; "
+            "armed; mode=hook; id=example-run; poll every 60 seconds; "
             "armed_at 2026-01-15T09:30:00+01:00; "
             "expires 2026-01-16T09:30:00+01:00"
         ),
@@ -303,12 +310,12 @@ class ValidateStateTests(unittest.TestCase):
     def test_watchdog_without_expiry_rejected(self):
         mutated = planted(
             VALID_STATE,
-            "- Watchdog: armed; poll every 60 minutes; armed_at "
+            "- Watchdog: armed; mode=hook; id=example-run; poll every 60 seconds; armed_at "
             "2026-01-15T09:30:00+01:00; expires 2026-01-16T09:30:00+01:00",
             "- Watchdog: armed",
         )
         errors = validate_state.validate_state(mutated)
-        self.assertTrue(any("poll cadence, armed_at and expiry" in e for e in errors))
+        self.assertTrue(any("mode=<hook|cron|manual-declared>" in e for e in errors))
 
     def test_resume_claim_malformed_rejected(self):
         mutated = planted(VALID_STATE, "- Claim: none", "- Claim: taken")
@@ -372,7 +379,7 @@ class ValidateStateTests(unittest.TestCase):
             ("- Policy: announce-and-ask", "- Policy:", "Policy"),
             ("- Approval scope: none", "- Approval scope:", "Approval scope"),
             (
-                "- Watchdog: armed; poll every 60 minutes; armed_at "
+                "- Watchdog: armed; mode=hook; id=example-run; poll every 60 seconds; armed_at "
                 "2026-01-15T09:30:00+01:00; expires 2026-01-16T09:30:00+01:00",
                 "- Watchdog:",
                 "Watchdog",
@@ -462,12 +469,12 @@ class ValidateStateTests(unittest.TestCase):
         from datetime import datetime, timezone
         now = datetime(2026, 12, 27, tzinfo=timezone.utc)
         cases = (
-            ("- Watchdog: armed; poll every 60 minutes", "- Watchdog: armed; poll every 999999 minutes",
+            ("- Watchdog: armed; mode=hook; id=example-run; poll every 60 seconds", "- Watchdog: armed; mode=hook; id=example-run; poll every 999999 seconds",
              "cadence exceeds"),
-            ("- Watchdog: armed; poll every 60 minutes; armed_at 2026-01-15T09:30:00+01:00; expires 2026-01-16T09:30:00+01:00",
-             "- Watchdog: armed; poll every 60 minutes; armed_at 2026-01-15T09:30:00+01:00; expires 2026-02-16T09:30:00+01:00", "armed time exceeds"),
-            ("- Watchdog: armed; poll every 60 minutes; armed_at 2026-01-15T09:30:00+01:00; expires 2026-01-16T09:30:00+01:00",
-             "- Watchdog: armed; poll every 60 minutes; armed_at 2020-01-01T00:00:00+00:00; expires 2020-01-02T00:00:00+00:00", "already past"),
+            ("- Watchdog: armed; mode=hook; id=example-run; poll every 60 seconds; armed_at 2026-01-15T09:30:00+01:00; expires 2026-01-16T09:30:00+01:00",
+             "- Watchdog: armed; mode=hook; id=example-run; poll every 60 seconds; armed_at 2026-01-15T09:30:00+01:00; expires 2026-02-16T09:30:00+01:00", "armed time exceeds"),
+            ("- Watchdog: armed; mode=hook; id=example-run; poll every 60 seconds; armed_at 2026-01-15T09:30:00+01:00; expires 2026-01-16T09:30:00+01:00",
+             "- Watchdog: armed; mode=hook; id=example-run; poll every 60 seconds; armed_at 2020-01-01T00:00:00+00:00; expires 2020-01-02T00:00:00+00:00", "already past"),
         )
         for old, new, message in cases:
             errors = validate_state.validate_state(
@@ -526,6 +533,11 @@ class ValidateStateTests(unittest.TestCase):
         late_received["entries"][0]["evidence"] = "late fictional report"
         late_received["updated_at"] = "2026-01-20T01:00:00+01:00"
         late_received["entries"][0]["last_checked_at"] = "2026-01-20T01:00:00+01:00"
+        late_received["entries"][0]["claim"] = {
+            "by": "coordinator chat",
+            "claimed_at": "2026-01-20T00:30:00+01:00",
+            "idempotency_key": "example-run:review-verdict-u2:u1",
+        }
         self.assertEqual(
             validate_state.validate_expected_returns(
                 json.dumps(late_received), now=now
@@ -894,6 +906,11 @@ class StructuredStateTests(unittest.TestCase):
                 "2026-01-15T12:00:00+01:00"
             )
             returns["entries"][0]["evidence"] = "verdict recorded in state"
+            returns["entries"][0]["claim"] = {
+                "by": "coordinator chat",
+                "claimed_at": "2026-01-15T12:00:00+01:00",
+                "idempotency_key": "example-run:review-verdict-u2:u1",
+            }
             returns["entries"][0]["last_checked_at"] = (
                 "2026-01-15T12:00:00+01:00"
             )
@@ -905,7 +922,7 @@ class StructuredStateTests(unittest.TestCase):
                 "- Open entries: 1\n- Open ids: review-verdict-u2",
                 "- Open entries: 0\n- Open ids: none",
             ).replace(
-                "- Watchdog: armed; poll every 60 minutes; "
+                "- Watchdog: armed; mode=hook; id=example-run; poll every 60 seconds; "
                 "armed_at 2026-01-15T09:30:00+01:00; "
                 "expires 2026-01-16T09:30:00+01:00",
                 "- Watchdog: disarmed",
@@ -976,6 +993,11 @@ class StructuredStateCliMatrixTests(unittest.TestCase):
         returns["entries"][0]["status"] = "reconciled"
         returns["entries"][0]["received_at"] = "2026-01-15T12:00:00+01:00"
         returns["entries"][0]["evidence"] = "verdict recorded in state"
+        returns["entries"][0]["claim"] = {
+            "by": "coordinator chat",
+            "claimed_at": "2026-01-15T12:00:00+01:00",
+            "idempotency_key": "example-run:review-verdict-u2:u1",
+        }
         returns["entries"][0]["last_checked_at"] = (
             "2026-01-15T12:00:00+01:00")
         returns["updated_at"] = "2026-01-15T12:00:00+01:00"
@@ -986,7 +1008,7 @@ class StructuredStateCliMatrixTests(unittest.TestCase):
             "- Open entries: 1\n- Open ids: review-verdict-u2",
             "- Open entries: 0\n- Open ids: none",
         ).replace(
-            "- Watchdog: armed; poll every 60 minutes; "
+            "- Watchdog: armed; mode=hook; id=example-run; poll every 60 seconds; "
             "armed_at 2026-01-15T09:30:00+01:00; "
             "expires 2026-01-16T09:30:00+01:00",
             "- Watchdog: disarmed",
@@ -1123,6 +1145,11 @@ class StructuredStateCombinationTests(unittest.TestCase):
         returns["entries"][0]["status"] = "reconciled"
         returns["entries"][0]["received_at"] = "2026-01-15T12:00:00+01:00"
         returns["entries"][0]["evidence"] = "verdict recorded in state"
+        returns["entries"][0]["claim"] = {
+            "by": "coordinator chat",
+            "claimed_at": "2026-01-15T12:00:00+01:00",
+            "idempotency_key": "example-run:review-verdict-u2:u1",
+        }
         returns["entries"][0]["last_checked_at"] = (
             "2026-01-15T12:00:00+01:00")
         returns["updated_at"] = "2026-01-15T12:00:00+01:00"
@@ -1133,7 +1160,7 @@ class StructuredStateCombinationTests(unittest.TestCase):
             "- Open entries: 1\n- Open ids: review-verdict-u2",
             "- Open entries: 0\n- Open ids: none",
         ).replace(
-            "- Watchdog: armed; poll every 60 minutes; "
+            "- Watchdog: armed; mode=hook; id=example-run; poll every 60 seconds; "
             "armed_at 2026-01-15T09:30:00+01:00; "
             "expires 2026-01-16T09:30:00+01:00",
             "- Watchdog: disarmed",
@@ -1282,3 +1309,849 @@ class DeepJsonUnitsExactSummaryPositionTests(unittest.TestCase):
                         "<!--\n" + block + "\n-->\n" + line):
             state = VALID_STATE.replace(block, wrapped)
             self.assertTrue(self._errors(state), wrapped[:20])
+
+
+class WatchdogTimingTests(unittest.TestCase):
+    """Formula boundaries: grace clamp, rearm sequence, wake budget."""
+
+    def _dt(self, text):
+        from datetime import datetime
+        return datetime.fromisoformat(text)
+
+    def test_grace_clamps_at_five_and_thirty_minutes(self):
+        from datetime import timedelta
+        created = self._dt("2026-01-15T11:00:00+01:00")
+        # 40 minutes expected: 10 percent is 4, floor 5 governs.
+        self.assertEqual(
+            detect_watchdog.grace(
+                created, self._dt("2026-01-15T11:40:00+01:00")),
+            timedelta(minutes=5))
+        # 4 hours expected: 10 percent is 24, inside the clamp.
+        self.assertEqual(
+            detect_watchdog.grace(
+                created, self._dt("2026-01-15T15:00:00+01:00")),
+            timedelta(minutes=24))
+        # 24 hours expected: 10 percent is 144, ceiling 30 governs.
+        self.assertEqual(
+            detect_watchdog.grace(
+                created, self._dt("2026-01-16T11:00:00+01:00")),
+            timedelta(minutes=30))
+
+    def test_first_check_and_rearm_sequence_capped_at_expiry(self):
+        created = self._dt("2026-01-15T11:00:00+01:00")
+        expected = self._dt("2026-01-15T15:00:00+01:00")
+        expiry = self._dt("2026-01-16T11:00:00+01:00")
+        self.assertEqual(
+            detect_watchdog.first_check_at(created, expected, expiry),
+            self._dt("2026-01-15T15:24:00+01:00"))
+        # Expiry before expected plus grace caps the first check.
+        self.assertEqual(
+            detect_watchdog.first_check_at(
+                created, expected, self._dt("2026-01-15T15:10:00+01:00")),
+            self._dt("2026-01-15T15:10:00+01:00"))
+        checked = self._dt("2026-01-15T15:24:00+01:00")
+        for attempts, minutes in ((1, 15), (2, 30), (3, 60), (4, 60),
+                                  (9, 60)):
+            from datetime import timedelta
+            self.assertEqual(
+                detect_watchdog.next_check_at(checked, attempts, expiry),
+                checked + timedelta(minutes=minutes))
+        self.assertEqual(
+            detect_watchdog.next_check_at(
+                checked, 3, self._dt("2026-01-15T15:40:00+01:00")),
+            self._dt("2026-01-15T15:40:00+01:00"))
+
+    def test_wake_budget_twelve_first_hour_then_hourly_final(self):
+        start = self._dt("2026-01-15T15:24:00+01:00")
+        expiry = self._dt("2026-01-15T19:24:00+01:00")
+        budget = detect_watchdog.wake_budget(start, expiry)
+        self.assertEqual(budget[0], start)
+        self.assertEqual(budget[-1], expiry)
+        first_hour = [item for item in budget
+                      if item < self._dt("2026-01-15T16:24:00+01:00")]
+        self.assertEqual(len(first_hour), 12)
+        self.assertEqual(
+            budget[12], self._dt("2026-01-15T16:24:00+01:00"))
+
+    def test_wake_budget_first_wake_after_expiry_never_past(self):
+        expiry = self._dt("2026-01-15T19:24:00+01:00")
+        after = self._dt("2026-01-15T20:00:00+01:00")
+        # The first wake is itself final; no instant in the past.
+        self.assertEqual(
+            detect_watchdog.wake_budget(after, expiry), [after])
+        self.assertEqual(
+            detect_watchdog.wake_budget(expiry, expiry), [expiry])
+
+    def test_wake_budget_clamps_near_datetime_max(self):
+        from datetime import datetime, timedelta, timezone
+        expiry = datetime.max.replace(tzinfo=timezone.utc)
+        # First wake two minutes before the maximum: the cursor
+        # addition clamps at expiry instead of overflowing.
+        first = expiry - timedelta(minutes=2)
+        self.assertEqual(
+            detect_watchdog.wake_budget(first, expiry),
+            [first, expiry])
+        # Ninety minutes before: twelve five-minute wakes, one
+        # hourly wake, then the clamped final wake at expiry.
+        first = expiry - timedelta(minutes=90)
+        budget = detect_watchdog.wake_budget(first, expiry)
+        self.assertEqual(budget[0], first)
+        self.assertEqual(budget[-1], expiry)
+        self.assertEqual(len(budget), 14)
+        self.assertEqual(budget[12], first + timedelta(hours=1))
+
+
+class WatchdogDetectTests(unittest.TestCase):
+    """Detector branches with injected time and a real returns folder."""
+
+    def _register(self):
+        return json.loads(json.dumps(VALID_RETURNS))
+
+    def _now(self, text):
+        from datetime import datetime
+        return datetime.fromisoformat(text)
+
+    def test_silent_before_check_and_wake_due_at_check(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            decision, waking = detect_watchdog.decide(
+                self._register(),
+                self._now("2026-01-15T16:29:29+01:00"), Path(tmp))
+            self.assertEqual((decision, waking), ("silent", []))
+            decision, waking = detect_watchdog.decide(
+                self._register(),
+                self._now("2026-01-15T16:29:30+01:00"), Path(tmp))
+            self.assertEqual(decision, "wake-due")
+            self.assertEqual(waking[0]["id"], "review-verdict-u2")
+            self.assertEqual(waking[0]["reason"], "due")
+
+    def test_evidence_wakes_early_and_claim_suppresses(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "review-verdict-u2.md").write_text(
+                "verdict", encoding="utf-8")
+            decision, waking = detect_watchdog.decide(
+                self._register(),
+                self._now("2026-01-15T12:00:00+01:00"), folder)
+            self.assertEqual(decision, "wake-evidence")
+            self.assertEqual(waking[0]["reason"], "evidence")
+            # Claim file on disk wins before the register catches up.
+            (folder / "review-verdict-u2.claim").write_text(
+                "claimed_by=coordinator chat\n"
+                "claimed_at=2026-01-15T12:05:00+01:00\n"
+                "idempotency_key=example-run:review-verdict-u2:u1\n",
+                encoding="utf-8")
+            decision, waking = detect_watchdog.decide(
+                self._register(),
+                self._now("2026-01-15T17:00:00+01:00"), folder)
+            self.assertEqual((decision, waking), ("silent", []))
+            # A claim reflected in the register suppresses too,
+            # from received onward only.
+            register = self._register()
+            register["entries"][0]["status"] = "received"
+            register["entries"][0]["received_at"] = (
+                "2026-01-15T12:00:00+01:00")
+            register["entries"][0]["evidence"] = "fictional report"
+            register["entries"][0]["claim"] = {
+                "by": "coordinator chat",
+                "claimed_at": "2026-01-15T12:05:00+01:00",
+                "idempotency_key": "example-run:review-verdict-u2:u1",
+            }
+            (folder / "review-verdict-u2.claim").unlink()
+            decision, _ = detect_watchdog.decide(
+                register, self._now("2026-01-15T17:00:00+01:00"), folder)
+            self.assertEqual(decision, "silent")
+
+    def test_exclusive_claim_second_attempt_loses(self):
+        import os
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            claim = Path(tmp) / "review-verdict-u2.claim"
+            first = os.open(claim, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.close(first)
+            with self.assertRaises(FileExistsError):
+                os.open(claim, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+
+    def test_schema_one_open_refused_closed_silent(self):
+        import tempfile
+        register = self._register()
+        register["schema_version"] = 1
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(ValueError):
+                detect_watchdog.decide(
+                    register, self._now("2026-01-15T12:00:00+01:00"),
+                    Path(tmp))
+            register["entries"][0]["status"] = "reconciled"
+            decision, waking = detect_watchdog.decide(
+                register, self._now("2026-01-15T12:00:00+01:00"),
+                Path(tmp))
+            self.assertEqual((decision, waking), ("silent", []))
+
+    def test_malformed_register_plain_value_error(self):
+        import tempfile
+        for register in (
+                [], {"schema_version": 2},
+                {**self._register(), "schema_version": 3},
+                {**self._register(), "entries": {}}):
+            with tempfile.TemporaryDirectory() as tmp:
+                with self.assertRaises(ValueError):
+                    detect_watchdog.decide(
+                        register, self._now("2026-01-15T12:00:00+01:00"),
+                        Path(tmp))
+
+    def test_cli_exit_codes_and_no_traceback(self):
+        import subprocess
+        import sys
+        import tempfile
+        script = ROOT / "skills/context-handover/scripts/detect_watchdog.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            register = folder / "expected-returns.json"
+            register.write_text(json.dumps(self._register()),
+                                encoding="utf-8")
+            silent = subprocess.run(
+                [sys.executable, str(script), str(register),
+                 "--now", "2026-01-15T12:00:00+01:00"],
+                capture_output=True, text=True)
+            self.assertEqual(silent.returncode, 0, silent.stderr)
+            self.assertEqual(json.loads(silent.stdout)["decision"],
+                             "silent")
+            due = subprocess.run(
+                [sys.executable, str(script), str(register),
+                 "--now", "2026-01-15T16:30:00+01:00"],
+                capture_output=True, text=True)
+            self.assertEqual(due.returncode, 10, due.stderr)
+            self.assertEqual(json.loads(due.stdout)["decision"],
+                             "wake-due")
+            malformed = self._register()
+            malformed["entries"][0]["check_at"] = None
+            register.write_text(json.dumps(malformed),
+                                encoding="utf-8")
+            refused = subprocess.run(
+                [sys.executable, str(script), str(register),
+                 "--now", "2026-01-17T00:00:00+01:00"],
+                capture_output=True, text=True)
+            self.assertEqual(refused.returncode, 2)
+            self.assertIn("error:", refused.stderr)
+            self.assertNotIn("Traceback",
+                             refused.stdout + refused.stderr)
+            register.write_text("{not json", encoding="utf-8")
+            broken = subprocess.run(
+                [sys.executable, str(script), str(register)],
+                capture_output=True, text=True)
+            self.assertEqual(broken.returncode, 2)
+            self.assertIn("error:", broken.stderr)
+            self.assertNotIn("Traceback", broken.stdout + broken.stderr)
+
+
+
+    def test_malformed_open_entries_refuse_never_silent(self):
+        import copy
+        import tempfile
+        cases = []
+
+        def case(name, mutate):
+            register = self._register()
+            mutate(register)
+            cases.append((name, register))
+
+        case("check_at null past expiry", lambda r: (
+            r["entries"][0].update(check_at=None)))
+        case("received without claim", lambda r: (
+            r["entries"][0].update(
+                status="received",
+                received_at="2026-01-15T17:00:00+01:00",
+                evidence="fictional report")))
+        case("claim string", lambda r: (
+            r["entries"][0].update(claim="bogus")))
+        case("claim wrong key", lambda r: (
+            r["entries"][0].update(
+                status="received",
+                received_at="2026-01-15T12:00:00+01:00",
+                evidence="fictional report",
+                claim={
+                    "by": "coordinator chat",
+                    "claimed_at": "2026-01-15T12:05:00+01:00",
+                    "idempotency_key": "wrong-key"})))
+        case("evidence path escapes", lambda r: (
+            r["entries"][0].update(
+                evidence_path="../../review-verdict-u2.md")))
+        case("unknown kind", lambda r: (
+            r["entries"][0].update(kind="smoke-signal")))
+        case("check_at after expiry", lambda r: (
+            r["entries"][0].update(
+                check_at="2027-01-15T16:29:30+01:00")))
+        case("check_at before expected_by", lambda r: (
+            r["entries"][0].update(
+                check_at="2026-01-15T15:00:00+01:00")))
+        case("expected_by before created_at", lambda r: (
+            r["entries"][0].update(
+                expected_by="2026-01-15T10:00:00+01:00")))
+        case("expiry_at before expected_by", lambda r: (
+            r["entries"][0].update(
+                expiry_at="2026-01-15T15:00:00+01:00",
+                check_at="2026-01-15T15:00:00+01:00")))
+        case("last_checked_at before created_at", lambda r: (
+            r["entries"][0].update(
+                last_checked_at="2026-01-15T10:00:00+01:00")))
+        case("register claim on expected", lambda r: (
+            r["entries"][0].update(claim={
+                "by": "coordinator chat",
+                "claimed_at": "2026-01-15T12:05:00+01:00",
+                "idempotency_key":
+                    "example-run:review-verdict-u2:u1"})))
+        case("attempts over cap", lambda r: (
+            r["entries"][0].update(attempts=100000)))
+        case("closed entry unknown kind", lambda r: (
+            r["entries"][0].update(
+                status="cancelled", kind="smoke-signal")))
+        duplicate_key = self._register()
+        twin = copy.deepcopy(duplicate_key["entries"][0])
+        twin["id"] = "review-verdict-u3"
+        twin["evidence_path"] = "returns/review-verdict-u3.md"
+        duplicate_key["entries"].append(twin)
+        cases.append(("duplicate idempotency keys", duplicate_key))
+        duplicate = self._register()
+        duplicate["entries"].append(
+            copy.deepcopy(duplicate["entries"][0]))
+        cases.append(("duplicate ids", duplicate))
+        for name, register in cases:
+            with tempfile.TemporaryDirectory() as tmp:
+                # Evidence present too: malformed still refuses, it
+                # does not wake on a reinterpreted path or claim.
+                (Path(tmp) / "review-verdict-u2.md").write_text(
+                    "verdict", encoding="utf-8")
+                with self.assertRaises(ValueError, msg=name):
+                    detect_watchdog.decide(
+                        register,
+                        self._now("2026-01-17T00:00:00+01:00"),
+                        Path(tmp))
+
+    def test_id_grammar_refused_by_detector(self):
+        import tempfile
+        for bad_id in ("../evil", "a/b", "a..b", ".hidden"):
+            register = self._register()
+            register["entries"][0]["id"] = bad_id
+            register["entries"][0]["evidence_path"] = (
+                f"returns/{bad_id}.md")
+            with tempfile.TemporaryDirectory() as tmp:
+                with self.assertRaises(ValueError, msg=bad_id):
+                    detect_watchdog.decide(
+                        register,
+                        self._now("2026-01-15T12:00:00+01:00"),
+                        Path(tmp))
+        register = self._register()
+        register["run_id"] = "../evil"
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(ValueError):
+                detect_watchdog.decide(
+                    register, self._now("2026-01-15T12:00:00+01:00"),
+                    Path(tmp))
+
+    def test_claimed_unreconciled_wakes_at_expiry(self):
+        import tempfile
+        expiry = "2026-01-16T09:30:00+01:00"
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "review-verdict-u2.md").write_text(
+                "verdict", encoding="utf-8")
+            (folder / "review-verdict-u2.claim").write_text(
+                "claimed_by=coordinator chat\n"
+                "claimed_at=2026-01-15T17:05:00+01:00\n"
+                "idempotency_key=example-run:review-verdict-u2:u1\n",
+                encoding="utf-8")
+            # Claimed, before expiry: silent, exactly once holds.
+            decision, waking = detect_watchdog.decide(
+                self._register(),
+                self._now("2026-01-16T09:29:59+01:00"), folder)
+            self.assertEqual((decision, waking), ("silent", []))
+            # Still open and unreconciled at expiry: distinct wake.
+            decision, waking = detect_watchdog.decide(
+                self._register(), self._now(expiry), folder)
+            self.assertEqual(decision, "wake-claimed-unreconciled")
+            self.assertEqual(waking[0]["reason"],
+                             "claimed-unreconciled")
+            # A valid claim reflected in the register wakes the
+            # same way, with no claim file present.
+            register = self._register()
+            register["entries"][0]["status"] = "received"
+            register["entries"][0]["received_at"] = (
+                "2026-01-15T17:00:00+01:00")
+            register["entries"][0]["evidence"] = "fictional report"
+            register["entries"][0]["claim"] = {
+                "by": "coordinator chat",
+                "claimed_at": "2026-01-15T17:05:00+01:00",
+                "idempotency_key": "example-run:review-verdict-u2:u1",
+            }
+            (folder / "review-verdict-u2.claim").unlink()
+            decision, waking = detect_watchdog.decide(
+                register, self._now(expiry), folder)
+            self.assertEqual(decision, "wake-claimed-unreconciled")
+            self.assertEqual(waking[0]["reason"],
+                             "claimed-unreconciled")
+
+
+    def test_check_at_equal_expiry_wakes_due(self):
+        import tempfile
+        register = self._register()
+        register["entries"][0]["check_at"] = (
+            register["entries"][0]["expiry_at"])
+        with tempfile.TemporaryDirectory() as tmp:
+            decision, waking = detect_watchdog.decide(
+                register,
+                self._now("2026-01-16T09:30:00+01:00"), Path(tmp))
+            self.assertEqual(decision, "wake-due")
+            self.assertEqual(waking[0]["reason"], "due")
+
+    def test_broken_claim_file_refuses_never_suppresses(self):
+        import tempfile
+        contents = (
+            "",
+            "coordinator\n",
+            "claimed_by=coordinator chat\n"
+            "claimed_at=2026-01-15T12:05:00+01:00\n"
+            "idempotency_key=wrong-key\n",
+            "claimed_by=coordinator chat\n"
+            "idempotency_key=example-run:review-verdict-u2:u1\n",
+            "claimed_by=\n"
+            "claimed_at=2026-01-15T12:05:00+01:00\n"
+            "idempotency_key=example-run:review-verdict-u2:u1\n",
+        )
+        for content in contents:
+            with tempfile.TemporaryDirectory() as tmp:
+                folder = Path(tmp)
+                (folder / "review-verdict-u2.md").write_text(
+                    "verdict", encoding="utf-8")
+                (folder / "review-verdict-u2.claim").write_text(
+                    content, encoding="utf-8")
+                with self.assertRaises(ValueError, msg=content):
+                    detect_watchdog.decide(
+                        self._register(),
+                        self._now("2026-01-15T17:00:00+01:00"),
+                        folder)
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "review-verdict-u2.claim").mkdir()
+            with self.assertRaises(ValueError):
+                detect_watchdog.decide(
+                    self._register(),
+                    self._now("2026-01-15T17:00:00+01:00"), folder)
+
+    def test_claim_file_claimed_at_coherence_boundaries(self):
+        import tempfile
+        # Entry created_at 11:05; injected now 17:00. A claim dated
+        # before the return existed, or after now, refuses instead
+        # of suppressing; the exact boundaries suppress.
+        cases = (
+            ("2026-01-15T11:04:59+01:00", False),
+            ("2026-01-15T11:05:00+01:00", True),
+            ("2026-01-15T17:00:00+01:00", True),
+            ("2026-01-15T17:00:01+01:00", False),
+            ("2027-01-15T17:00:00+01:00", False),
+        )
+        for claimed_at, suppresses in cases:
+            with tempfile.TemporaryDirectory() as tmp:
+                folder = Path(tmp)
+                (folder / "review-verdict-u2.md").write_text(
+                    "verdict", encoding="utf-8")
+                (folder / "review-verdict-u2.claim").write_text(
+                    "claimed_by=coordinator chat\n"
+                    f"claimed_at={claimed_at}\n"
+                    "idempotency_key="
+                    "example-run:review-verdict-u2:u1\n",
+                    encoding="utf-8")
+                if suppresses:
+                    decision, waking = detect_watchdog.decide(
+                        self._register(),
+                        self._now("2026-01-15T17:00:00+01:00"),
+                        folder)
+                    self.assertEqual(
+                        (decision, waking), ("silent", []),
+                        claimed_at)
+                else:
+                    with self.assertRaises(ValueError, msg=claimed_at):
+                        detect_watchdog.decide(
+                            self._register(),
+                            self._now("2026-01-15T17:00:00+01:00"),
+                            folder)
+
+
+class WatchdogSiblingTests(unittest.TestCase):
+    """The validator refuses a schema 2 register without its
+    detector sibling, expected entry or not; schema 1 closed does
+    not need the sibling."""
+
+    def test_schema_two_without_sibling_refuses_schema_one_does_not(self):
+        import copy
+        import shutil
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            alone = Path(tmp) / "validate_state.py"
+            shutil.copy(
+                ROOT / "skills/context-handover/scripts/"
+                "validate_state.py", alone)
+            spec = importlib.util.spec_from_file_location(
+                "validate_state_alone", alone)
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            # Schema 2, no expected entry: still refuses.
+            register = copy.deepcopy(VALID_RETURNS)
+            entry = register["entries"][0]
+            entry.update(
+                status="reconciled",
+                received_at="2026-01-15T17:00:00+01:00",
+                evidence="fictional report",
+                claim={
+                    "by": "coordinator chat",
+                    "claimed_at": "2026-01-15T17:05:00+01:00",
+                    "idempotency_key":
+                        "example-run:review-verdict-u2:u1",
+                })
+            register["updated_at"] = "2026-01-15T17:10:00+01:00"
+            errors = module.validate_expected_returns(
+                json.dumps(register))
+            self.assertTrue(
+                any("detect_watchdog.py missing" in e
+                    for e in errors), errors)
+            # Schema 1 closed: no sibling refusal.
+            register["schema_version"] = 1
+            for field in ("check_at", "evidence_path", "attempts",
+                          "claim"):
+                del entry[field]
+            errors = module.validate_expected_returns(
+                json.dumps(register))
+            self.assertFalse(
+                any("detect_watchdog.py missing" in e
+                    for e in errors), errors)
+
+
+class WatchdogValidatorTests(unittest.TestCase):
+    """Inverse rule, grammar modes and schema 2 field relations."""
+
+    def _state_with_watchdog(self, watchdog, policy="announce-and-ask"):
+        state = VALID_STATE.replace(
+            "- Policy: announce-and-ask", f"- Policy: {policy}")
+        return state.replace(
+            "- Watchdog: armed; mode=hook; id=example-run; "
+            "poll every 60 seconds; armed_at 2026-01-15T09:30:00+01:00; "
+            "expires 2026-01-16T09:30:00+01:00",
+            f"- Watchdog: {watchdog}")
+
+    def test_open_returns_disarmed_watchdog_refused(self):
+        errors = validate_state.validate_state(
+            self._state_with_watchdog("disarmed"))
+        self.assertTrue(any("watchdog disarmed" in e for e in errors),
+                        errors)
+
+    def test_manual_policy_disarmed_open_returns_allowed(self):
+        errors = validate_state.validate_state(
+            self._state_with_watchdog("disarmed", policy="manual"))
+        self.assertFalse(any("watchdog disarmed" in e for e in errors),
+                         errors)
+
+    def test_manual_declared_grammar_and_poll_rules(self):
+        ok = self._state_with_watchdog(
+            "armed; mode=manual-declared; id=example-run; "
+            "poll every 0 seconds; armed_at 2026-01-15T09:30:00+01:00; "
+            "expires 2026-01-16T09:30:00+01:00")
+        self.assertEqual(validate_state.validate_state(ok), [])
+        for watchdog, message in (
+                ("armed; mode=manual-declared; id=example-run; "
+                 "poll every 60 seconds; "
+                 "armed_at 2026-01-15T09:30:00+01:00; "
+                 "expires 2026-01-16T09:30:00+01:00",
+                 "polls nothing"),
+                ("armed; mode=hook; id=example-run; "
+                 "poll every 0 seconds; "
+                 "armed_at 2026-01-15T09:30:00+01:00; "
+                 "expires 2026-01-16T09:30:00+01:00",
+                 "at least"),
+                ("armed; mode=smoke-signal; id=example-run; "
+                 "poll every 60 seconds; "
+                 "armed_at 2026-01-15T09:30:00+01:00; "
+                 "expires 2026-01-16T09:30:00+01:00",
+                 "mode=<hook|cron|manual-declared>")):
+            errors = validate_state.validate_state(
+                self._state_with_watchdog(watchdog))
+            self.assertTrue(any(message in e for e in errors),
+                            (message, errors))
+
+    def test_watchdog_expiry_before_first_check_refused(self):
+        state = self._state_with_watchdog(
+            "armed; mode=hook; id=example-run; poll every 60 seconds; "
+            "armed_at 2026-01-15T09:30:00+01:00; "
+            "expires 2026-01-15T16:00:00+01:00")
+        data, errors = validate_state.parse_expected_returns(
+            json.dumps(VALID_RETURNS))
+        self.assertEqual(errors, [])
+        errors = validate_state.validate_state(state, returns_data=data)
+        self.assertTrue(
+            any("before the first check_at" in e for e in errors), errors)
+
+    def test_schema_one_closed_accepted_open_refused(self):
+        data = json.loads(json.dumps(VALID_RETURNS))
+        for field in ("check_at", "evidence_path", "attempts", "claim"):
+            del data["entries"][0][field]
+        data["schema_version"] = 1
+        errors = validate_state.validate_expected_returns(json.dumps(data))
+        self.assertTrue(any("schema_version 1 with an open" in e
+                            for e in errors), errors)
+        data["entries"][0]["status"] = "cancelled"
+        self.assertEqual(
+            validate_state.validate_expected_returns(json.dumps(data)), [])
+
+    def test_schema_two_field_relations_refused(self):
+        cases = []
+        wrong_check = json.loads(json.dumps(VALID_RETURNS))
+        wrong_check["entries"][0]["check_at"] = "2026-01-15T17:00:00+01:00"
+        cases.append((wrong_check, "not the formula value"))
+        no_check = json.loads(json.dumps(VALID_RETURNS))
+        no_check["entries"][0]["check_at"] = None
+        cases.append((no_check, "needs check_at"))
+        wrong_path = json.loads(json.dumps(VALID_RETURNS))
+        wrong_path["entries"][0]["evidence_path"] = "elsewhere.md"
+        cases.append((wrong_path, "evidence_path must be"))
+        null_path = json.loads(json.dumps(VALID_RETURNS))
+        null_path["entries"][0]["evidence_path"] = None
+        cases.append((null_path, "evidence_path must be"))
+        bool_attempts = json.loads(json.dumps(VALID_RETURNS))
+        bool_attempts["entries"][0]["attempts"] = True
+        cases.append((bool_attempts, "attempts must be"))
+        claimed_early = json.loads(json.dumps(VALID_RETURNS))
+        claimed_early["entries"][0]["claim"] = {
+            "by": "coordinator chat",
+            "claimed_at": "2026-01-15T12:00:00+01:00",
+            "idempotency_key": "example-run:review-verdict-u2:u1",
+        }
+        cases.append((claimed_early, "only from received"))
+        for data, message in cases:
+            errors = validate_state.validate_expected_returns(
+                json.dumps(data))
+            self.assertTrue(any(message in e for e in errors),
+                            (message, errors))
+
+    def test_rearm_formula_and_approval_without_evidence_file(self):
+        data = json.loads(json.dumps(VALID_RETURNS))
+        entry = data["entries"][0]
+        entry["attempts"] = 1
+        entry["last_checked_at"] = "2026-01-15T16:29:30+01:00"
+        entry["check_at"] = "2026-01-15T16:44:30+01:00"
+        data["updated_at"] = "2026-01-15T16:29:30+01:00"
+        self.assertEqual(
+            validate_state.validate_expected_returns(json.dumps(data)), [])
+        approval = json.loads(json.dumps(VALID_RETURNS))
+        approval["entries"][0]["kind"] = "approval"
+        approval["entries"][0]["evidence_path"] = None
+        self.assertEqual(
+            validate_state.validate_expected_returns(
+                json.dumps(approval)), [])
+
+    def test_received_claim_and_late_declaration(self):
+        data = json.loads(json.dumps(VALID_RETURNS))
+        entry = data["entries"][0]
+        entry["status"] = "received"
+        entry["received_at"] = "2026-01-20T00:00:00+01:00"
+        entry["evidence"] = "fictional report"
+        entry["last_checked_at"] = "2026-01-20T01:00:00+01:00"
+        data["updated_at"] = "2026-01-20T01:00:00+01:00"
+        errors = validate_state.validate_expected_returns(json.dumps(data))
+        self.assertTrue(any("needs the claim" in e for e in errors),
+                        errors)
+        self.assertTrue(any("declare it late" in e for e in errors),
+                        errors)
+        entry["evidence"] = "late fictional report"
+        entry["claim"] = {
+            "by": "coordinator chat",
+            "claimed_at": "2026-01-20T00:30:00+01:00",
+            "idempotency_key": "wrong-key",
+        }
+        errors = validate_state.validate_expected_returns(json.dumps(data))
+        self.assertTrue(any("claim idempotency_key disagrees" in e
+                            for e in errors), errors)
+
+    def test_id_grammar_refused_by_validator(self):
+        # One grammar in validator and detector, asserted equal.
+        self.assertEqual(validate_state.ID_PATTERN,
+                         detect_watchdog.ID_PATTERN)
+        for bad_id in ("../evil", "a/b", "a..b", ".hidden"):
+            data = json.loads(json.dumps(VALID_RETURNS))
+            data["entries"][0]["id"] = bad_id
+            data["entries"][0]["evidence_path"] = f"returns/{bad_id}.md"
+            errors = validate_state.validate_expected_returns(
+                json.dumps(data))
+            self.assertTrue(
+                any("id grammar" in e for e in errors), (bad_id, errors))
+            data = json.loads(json.dumps(VALID_RETURNS))
+            data["run_id"] = bad_id
+            errors = validate_state.validate_expected_returns(
+                json.dumps(data))
+            self.assertTrue(
+                any("run_id" in e and "id grammar" in e for e in errors),
+                (bad_id, errors))
+        state = self._state_with_watchdog(
+            "armed; mode=hook; id=../evil; poll every 60 seconds; "
+            "armed_at 2026-01-15T09:30:00+01:00; "
+            "expires 2026-01-16T09:30:00+01:00")
+        errors = validate_state.validate_state(state)
+        self.assertTrue(any("watchdog id" in e for e in errors), errors)
+
+    def test_watchdog_id_must_be_run_id(self):
+        state = self._state_with_watchdog(
+            "armed; mode=hook; id=other-run; poll every 60 seconds; "
+            "armed_at 2026-01-15T09:30:00+01:00; "
+            "expires 2026-01-16T09:30:00+01:00")
+        data, errors = validate_state.parse_expected_returns(
+            json.dumps(VALID_RETURNS))
+        self.assertEqual(errors, [])
+        errors = validate_state.validate_state(state, returns_data=data)
+        self.assertTrue(
+            any("is not the run id" in e for e in errors), errors)
+
+    def test_cron_poll_after_check_or_expiry_refused_renewal_legal(self):
+        data, errors = validate_state.parse_expected_returns(
+            json.dumps(VALID_RETURNS))
+        self.assertEqual(errors, [])
+        # First open check_at is 2026-01-15T16:29:30+01:00.
+        late = self._state_with_watchdog(
+            "armed; mode=cron; id=example-run; "
+            "poll every 86400 seconds; "
+            "armed_at 2026-01-15T09:30:00+01:00; "
+            "expires 2026-01-16T09:30:00+01:00")
+        errors = validate_state.validate_state(late, returns_data=data)
+        self.assertTrue(
+            any("after the first open check_at" in e for e in errors),
+            errors)
+        past_expiry = self._state_with_watchdog(
+            "armed; mode=cron; id=example-run; "
+            "poll every 3600 seconds; "
+            "armed_at 2026-01-15T09:30:00+01:00; "
+            "expires 2026-01-15T10:00:00+01:00")
+        errors = validate_state.validate_state(
+            past_expiry, returns_data=data)
+        self.assertTrue(
+            any("after the watchdog expires" in e for e in errors),
+            errors)
+        # A renewal wake before the check is legal.
+        renewal = self._state_with_watchdog(
+            "armed; mode=cron; id=example-run; "
+            "poll every 3600 seconds; "
+            "armed_at 2026-01-15T09:30:00+01:00; "
+            "expires 2026-01-16T09:30:00+01:00")
+        self.assertEqual(
+            validate_state.validate_state(renewal, returns_data=data),
+            [])
+        # Hook poll keeps only the ceiling rule: a long interval
+        # landing after the check is not the cron refusal.
+        hook = self._state_with_watchdog(
+            "armed; mode=hook; id=example-run; "
+            "poll every 86400 seconds; "
+            "armed_at 2026-01-15T09:30:00+01:00; "
+            "expires 2026-01-16T09:30:00+01:00")
+        errors = validate_state.validate_state(hook, returns_data=data)
+        self.assertFalse(
+            any("cron watchdog" in e for e in errors), errors)
+
+    def test_attempts_before_first_formula_check_refused(self):
+        data = json.loads(json.dumps(VALID_RETURNS))
+        entry = data["entries"][0]
+        # Checked after expected_by but before the formula first
+        # check (16:29:30), attempts already incremented.
+        entry["attempts"] = 1
+        entry["last_checked_at"] = "2026-01-15T16:10:00+01:00"
+        entry["check_at"] = "2026-01-15T16:25:00+01:00"
+        data["updated_at"] = "2026-01-15T16:10:00+01:00"
+        errors = validate_state.validate_expected_returns(
+            json.dumps(data))
+        self.assertTrue(
+            any("cannot precede the formula check" in e
+                for e in errors), errors)
+
+    def test_watchdog_expires_must_cover_farthest_open_expiry(self):
+        data, errors = validate_state.parse_expected_returns(
+            json.dumps(VALID_RETURNS))
+        self.assertEqual(errors, [])
+        # Return expiry is 2026-01-16T09:30+01:00, check 16:29:30
+        # on the 15th: a hook expiring after the check but before
+        # the return expiry stops while the return is still open.
+        hook = self._state_with_watchdog(
+            "armed; mode=hook; id=example-run; poll every 60 seconds; "
+            "armed_at 2026-01-15T09:30:00+01:00; "
+            "expires 2026-01-15T20:00:00+01:00")
+        errors = validate_state.validate_state(hook, returns_data=data)
+        self.assertTrue(
+            any("before the farthest open expiry_at" in e
+                for e in errors), errors)
+        self.assertFalse(
+            any("before the first check_at" in e for e in errors),
+            errors)
+        # Covering exactly the farthest expiry is legal.
+        covering = self._state_with_watchdog(
+            "armed; mode=hook; id=example-run; poll every 60 seconds; "
+            "armed_at 2026-01-15T09:30:00+01:00; "
+            "expires 2026-01-16T09:30:00+01:00")
+        self.assertEqual(
+            validate_state.validate_state(covering, returns_data=data),
+            [])
+        # The cron reserve records its renewal wake: expiring
+        # before the return expiry is legal when the single wake
+        # lands inside the armed window, before the deadline.
+        cron = self._state_with_watchdog(
+            "armed; mode=cron; id=example-run; "
+            "poll every 3600 seconds; "
+            "armed_at 2026-01-15T09:30:00+01:00; "
+            "expires 2026-01-15T10:30:00+01:00")
+        self.assertEqual(
+            validate_state.validate_state(cron, returns_data=data), [])
+
+    def test_cron_wake_after_claimed_expiry_refused(self):
+        data = json.loads(json.dumps(VALID_RETURNS))
+        entry = data["entries"][0]
+        entry["status"] = "received"
+        entry["received_at"] = "2026-01-15T17:00:00+01:00"
+        entry["evidence"] = "fictional report"
+        entry["claim"] = {
+            "by": "coordinator chat",
+            "claimed_at": "2026-01-15T17:05:00+01:00",
+            "idempotency_key": "example-run:review-verdict-u2:u1",
+        }
+        # Claimed expiry is 2026-01-16T09:30+01:00; a cron wake
+        # after it misses the claimed-unreconciled wake.
+        late = self._state_with_watchdog(
+            "armed; mode=cron; id=example-run; "
+            "poll every 86400 seconds; "
+            "armed_at 2026-01-15T10:00:00+01:00; "
+            "expires 2026-01-16T12:00:00+01:00")
+        errors = validate_state.validate_state(late, returns_data=data)
+        self.assertTrue(
+            any("claimed expiry_at" in e for e in errors), errors)
+        # A renewal wake before the claimed expiry is legal even
+        # though the armed window ends before that expiry.
+        renewal = self._state_with_watchdog(
+            "armed; mode=cron; id=example-run; "
+            "poll every 3600 seconds; "
+            "armed_at 2026-01-15T09:30:00+01:00; "
+            "expires 2026-01-15T10:30:00+01:00")
+        self.assertEqual(
+            validate_state.validate_state(renewal, returns_data=data),
+            [])
+
+    def test_huge_poll_and_attempts_refuse_in_plain_words(self):
+        state = self._state_with_watchdog(
+            "armed; mode=hook; id=example-run; poll every "
+            + "9" * 5000
+            + " seconds; armed_at 2026-01-15T09:30:00+01:00; "
+            "expires 2026-01-16T09:30:00+01:00")
+        errors = validate_state.validate_state(state)
+        self.assertTrue(
+            any("exceeds the declared maximum" in e for e in errors),
+            errors)
+        self.assertEqual(validate_state.MAX_ATTEMPTS,
+                         detect_watchdog.MAX_ATTEMPTS)
+        data = json.loads(json.dumps(VALID_RETURNS))
+        data["entries"][0]["attempts"] = 100000
+        errors = validate_state.validate_expected_returns(
+            json.dumps(data))
+        self.assertTrue(
+            any("attempts must be an integer between" in e
+                for e in errors), errors)
