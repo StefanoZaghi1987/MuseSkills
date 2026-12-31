@@ -406,7 +406,12 @@
           "origin": "https://github.com/mattpocock/skills",
           "path": "skills/productivity/wait-what",
           "licence": "MIT",
-          "install": "Optional. Install only this skill from the origin repository, following its instructions, pinned to the tag or commit the user approved; never copied into this package, never required, never installed silently."
+          "install": "Optional. Install only this skill from the origin repository, following its instructions, pinned to the tag or commit the user approved; never copied into this package, never required, never installed silently.",
+          "level": 1,
+          "phase": "explanation layer",
+          "regime": "manual",
+          "fallback": "generic plain explanation: context first, simplified language, declared glossary, one concept at a time",
+          "approved_pin": "d81f3a183412e71a5b1e84ca21bc1a35eea03a60"
         },
         {
           "id": "show-me",
@@ -414,7 +419,12 @@
           "origin": "https://github.com/humanlayer/skills",
           "path": "plugins/show-me/skills/show-me",
           "licence": "MIT",
-          "install": "Optional. Install only this skill from the origin repository, following its instructions, pinned to the tag or commit the user approved; never copied into this package, never required, never installed silently."
+          "install": "Optional. Install only this skill from the origin repository, following its instructions, pinned to the tag or commit the user approved; never copied into this package, never required, never installed silently.",
+          "level": 1,
+          "phase": "explanation layer",
+          "regime": "manual",
+          "fallback": "generic smallest view in the form the surface really renders, exception declared when omitted",
+          "approved_pin": "653b6411c1f70c275a18e37673b042ff99f67ceb"
         },
         {
           "id": "interview-me",
@@ -422,7 +432,12 @@
           "origin": "https://github.com/addyosmani/agent-skills",
           "path": "skills/interview-me",
           "licence": "MIT",
-          "install": "Optional Level One enhancer, proposed with workflow-orchestration and refusable on its own. Install only this skill from the origin repository, following its instructions, pinned to the tag or commit the user approved; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing."
+          "install": "Optional Level One enhancer, proposed with workflow-orchestration and refusable on its own. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing.",
+          "level": 1,
+          "phase": "Phase 1",
+          "regime": "automatic",
+          "fallback": "generic interview with declared hypothesis and one question at a time",
+          "approved_pin": "ad500eb8aa0f299825bf7a93a30433270bbfc9c3"
         },
         {
           "id": "idea-refine",
@@ -430,7 +445,12 @@
           "origin": "https://github.com/addyosmani/agent-skills",
           "path": "skills/idea-refine",
           "licence": "MIT",
-          "install": "Optional Level One enhancer, proposed with workflow-orchestration and refusable on its own. Install only this skill from the origin repository, following its instructions, pinned to the tag or commit the user approved; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing."
+          "install": "Optional Level One enhancer, proposed with workflow-orchestration and refusable on its own. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing.",
+          "level": 1,
+          "phase": "Phase 1",
+          "regime": "automatic, local manifest manual: adaptation to record",
+          "fallback": "generic divergence with a not-doing list and assumptions to validate",
+          "approved_pin": "abeb209c43eb9fff62ab078d48c16d8d11d6257c"
         },
         {
           "id": "grilling",
@@ -438,7 +458,12 @@
           "origin": "https://github.com/mattpocock/skills",
           "path": "skills/productivity/grilling",
           "licence": "MIT",
-          "install": "Optional Level One enhancer, proposed with workflow-orchestration and refusable on its own. Install only this skill from the origin repository, following its instructions, pinned to the tag or commit the user approved; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing."
+          "install": "Optional Level One enhancer, proposed with workflow-orchestration and refusable on its own. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing.",
+          "level": 1,
+          "phase": "Phase 1",
+          "regime": "automatic",
+          "fallback": "generic whole-frontier attack with a recommendation per question",
+          "approved_pin": "95249b0b49782349740fd9b8c6ce32b4e59e497a"
         },
         {
           "id": "brainstorming",
@@ -446,7 +471,12 @@
           "origin": "https://github.com/obra/superpowers",
           "path": "skills/brainstorming",
           "licence": "MIT",
-          "install": "Optional Level One enhancer, proposed with workflow-orchestration and refusable on its own. Install only this skill from the origin repository, following its instructions, pinned to the tag or commit the user approved; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing."
+          "install": "Optional Level One enhancer, proposed with workflow-orchestration and refusable on its own. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing.",
+          "level": 1,
+          "phase": "Phase 1",
+          "regime": "automatic, local manifest manual: adaptation to record",
+          "fallback": "generic design conversation in sequence: intent, options, direction, declared as the chosen alternative",
+          "approved_pin": "22f0b463e7a5e579904dd6211a520321035526f7"
         },
         {
           "id": "research",
@@ -454,7 +484,12 @@
           "origin": "https://github.com/mattpocock/skills",
           "path": "skills/engineering/research",
           "licence": "MIT",
-          "install": "Optional Level One enhancer, proposed with workflow-orchestration and refusable on its own. Install only this skill from the origin repository, following its instructions, pinned to the tag or commit the user approved; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing."
+          "install": "Optional Level One enhancer, proposed with workflow-orchestration and refusable on its own. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing.",
+          "level": 1,
+          "phase": "Phase 1",
+          "regime": "automatic",
+          "fallback": "generic research on primary sources with citations, archived when it feeds a decision",
+          "approved_pin": "1bb95954ef0d06ba4d64a9c267fb75f57c614a1f"
         },
         {
           "id": "spec-driven-development",
@@ -462,7 +497,12 @@
           "origin": "https://github.com/addyosmani/agent-skills",
           "path": "skills/spec-driven-development",
           "licence": "MIT",
-          "install": "Optional Level One enhancer, proposed with workflow-orchestration and refusable on its own. Install only this skill from the origin repository, following its instructions, pinned to the tag or commit the user approved; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing."
+          "install": "Optional Level One enhancer, proposed with workflow-orchestration and refusable on its own. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing.",
+          "level": 1,
+          "phase": "Phase 2",
+          "regime": "automatic",
+          "fallback": "generic specification form with three-level boundaries and testable criteria",
+          "approved_pin": "702dac3bb2282d8c88c003acb15070e21331cd08"
         },
         {
           "id": "writing-plans",
@@ -470,7 +510,12 @@
           "origin": "https://github.com/obra/superpowers",
           "path": "skills/writing-plans",
           "licence": "MIT",
-          "install": "Optional Level One enhancer, proposed with workflow-orchestration and refusable on its own. Install only this skill from the origin repository, following its instructions, pinned to the tag or commit the user approved; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing."
+          "install": "Optional Level One enhancer, proposed with workflow-orchestration and refusable on its own. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing.",
+          "level": 1,
+          "phase": "Phase 3",
+          "regime": "automatic",
+          "fallback": "generic plan by verifiable units with dependencies",
+          "approved_pin": "8ca22dba9a94f28898bbce59f2537ff4d87c747d"
         },
         {
           "id": "planning-and-task-breakdown",
@@ -478,7 +523,12 @@
           "origin": "https://github.com/addyosmani/agent-skills",
           "path": "skills/planning-and-task-breakdown",
           "licence": "MIT",
-          "install": "Optional Level One enhancer, proposed with workflow-orchestration and refusable on its own. Install only this skill from the origin repository, following its instructions, pinned to the tag or commit the user approved; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing."
+          "install": "Optional Level One enhancer, proposed with workflow-orchestration and refusable on its own. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing.",
+          "level": 1,
+          "phase": "Phase 3",
+          "regime": "automatic",
+          "fallback": "generic breakdown into ordered verifiable slices with blocking edges",
+          "approved_pin": "702dac3bb2282d8c88c003acb15070e21331cd08"
         },
         {
           "id": "code-review-and-quality",
@@ -486,13 +536,376 @@
           "origin": "https://github.com/addyosmani/agent-skills",
           "path": "skills/code-review-and-quality",
           "licence": "MIT",
-          "install": "Optional Level One enhancer, proposed with workflow-orchestration and refusable on its own. Install only this skill from the origin repository, following its instructions, pinned to the tag or commit the user approved; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing."
+          "install": "Optional Level One enhancer, proposed with workflow-orchestration and refusable on its own. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing.",
+          "level": 1,
+          "phase": "Phase 5",
+          "regime": "automatic",
+          "fallback": "generic multi-axis review: correctness, readability, architecture, security, performance",
+          "approved_pin": "abeb209c43eb9fff62ab078d48c16d8d11d6257c"
+        },
+        {
+          "id": "documentation-and-adrs",
+          "layer": "phase tool",
+          "origin": "https://github.com/addyosmani/agent-skills",
+          "path": "skills/documentation-and-adrs",
+          "licence": "MIT",
+          "install": "Optional Level Two enhancer, declared in the catalog and proposed only when a declared route first requires it; never proposed does not mean refused. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing, and the refusal is recorded per pin.",
+          "level": 2,
+          "phase": "Phase 2 and closing",
+          "regime": "automatic",
+          "fallback": "generic decision register with discarded alternatives, superseded and never deleted",
+          "approved_pin": "702dac3bb2282d8c88c003acb15070e21331cd08"
+        },
+        {
+          "id": "wayfinder",
+          "layer": "phase tool",
+          "origin": "https://github.com/mattpocock/skills",
+          "path": "skills/engineering/wayfinder",
+          "licence": "MIT",
+          "install": "Optional Level Two enhancer, declared in the catalog and proposed only when a declared route first requires it; never proposed does not mean refused. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing, and the refusal is recorded per pin.",
+          "level": 2,
+          "phase": "Phase 1",
+          "regime": "manual, route use is a recorded adaptation",
+          "fallback": "generic map of decision tickets on declared local files, one ticket per session",
+          "approved_pin": "8295b8e10d4cdb6cce772a56dda7b7c37075074d"
+        },
+        {
+          "id": "domain-modeling",
+          "layer": "phase tool",
+          "origin": "https://github.com/mattpocock/skills",
+          "path": "skills/engineering/domain-modeling",
+          "licence": "MIT",
+          "install": "Optional Level Two enhancer, declared in the catalog and proposed only when a declared route first requires it; never proposed does not mean refused. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing, and the refusal is recorded per pin.",
+          "level": 2,
+          "phase": "Phase 1-2",
+          "regime": "automatic",
+          "fallback": "declared glossary with sharpened terms and concrete scenarios",
+          "approved_pin": "d81f3a183412e71a5b1e84ca21bc1a35eea03a60"
+        },
+        {
+          "id": "to-spec",
+          "layer": "phase tool",
+          "origin": "https://github.com/mattpocock/skills",
+          "path": "skills/engineering/to-spec",
+          "licence": "MIT",
+          "install": "Optional Level Two enhancer, declared in the catalog and proposed only when a declared route first requires it; never proposed does not mean refused. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing, and the refusal is recorded per pin.",
+          "level": 2,
+          "phase": "Phase 2",
+          "regime": "manual, route use is a recorded adaptation",
+          "fallback": "generic synthesis of the conversation into a specification on a local file, closed decisions and non-goals; tracker publication only with approval naming it",
+          "approved_pin": "885e2ca4d842d139e9aef4e48d366c63cb1b8013"
+        },
+        {
+          "id": "writing-prds",
+          "layer": "phase tool",
+          "origin": "https://github.com/RisorseArtificiali/skills",
+          "path": "skills/writing-prds",
+          "licence": "MIT",
+          "install": "Optional Level Two enhancer, declared in the catalog and proposed only when a declared route first requires it; never proposed does not mean refused. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing, and the refusal is recorded per pin.",
+          "level": 2,
+          "phase": "Phase 2",
+          "regime": "automatic, local manifest manual: adaptation to record",
+          "fallback": "generic phased PRD from closed decisions, testable acceptance criteria per phase, tasks on local files; no tracker creation without named approval",
+          "approved_pin": "b6fffb885e241b69d13bb152dcd7efe54f6db973"
+        },
+        {
+          "id": "writing-for-agents",
+          "layer": "phase tool",
+          "origin": "https://github.com/mattpocock/skills",
+          "path": "skills/productivity/writing-for-agents",
+          "licence": "MIT",
+          "install": "Optional Level Two enhancer, declared in the catalog and proposed only when a declared route first requires it; never proposed does not mean refused. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing, and the refusal is recorded per pin.",
+          "level": 2,
+          "phase": "tool building",
+          "regime": "automatic, local manifest manual: adaptation to record",
+          "fallback": "sharp context pointers and checkable completion criteria from the heart, one trigger per branch",
+          "approved_pin": "1bb95954ef0d06ba4d64a9c267fb75f57c614a1f"
+        },
+        {
+          "id": "incremental-implementation",
+          "layer": "phase tool",
+          "origin": "https://github.com/addyosmani/agent-skills",
+          "path": "skills/incremental-implementation",
+          "licence": "MIT",
+          "install": "Optional Level Two enhancer, declared in the catalog and proposed only when a declared route first requires it; never proposed does not mean refused. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing, and the refusal is recorded per pin.",
+          "level": 2,
+          "phase": "Phase 4",
+          "regime": "automatic",
+          "fallback": "generic vertical-slice discipline in the heart: one thing at a time, always buildable, safe defaults, reversibility",
+          "approved_pin": "702dac3bb2282d8c88c003acb15070e21331cd08"
+        },
+        {
+          "id": "executing-plans",
+          "layer": "phase tool",
+          "origin": "https://github.com/obra/superpowers",
+          "path": "skills/executing-plans",
+          "licence": "MIT",
+          "install": "Optional Level Two enhancer, declared in the catalog and proposed only when a declared route first requires it; never proposed does not mean refused. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing, and the refusal is recorded per pin.",
+          "level": 2,
+          "phase": "Phase 4",
+          "regime": "automatic",
+          "fallback": "generic inline or separate-session execution with the same plan-gate choice and progress register",
+          "approved_pin": "22f0b463e7a5e579904dd6211a520321035526f7"
+        },
+        {
+          "id": "subagent-driven-development",
+          "layer": "phase tool",
+          "origin": "https://github.com/obra/superpowers",
+          "path": "skills/subagent-driven-development",
+          "licence": "MIT",
+          "install": "Optional Level Two enhancer, declared in the catalog and proposed only when a declared route first requires it; never proposed does not mean refused. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing, and the refusal is recorded per pin.",
+          "level": 2,
+          "phase": "Phase 4",
+          "regime": "automatic",
+          "fallback": "generic fresh-unit execution with review per unit and the same plan-gate choice",
+          "approved_pin": "22f0b463e7a5e579904dd6211a520321035526f7"
+        },
+        {
+          "id": "dispatching-parallel-agents",
+          "layer": "phase tool",
+          "origin": "https://github.com/obra/superpowers",
+          "path": "skills/dispatching-parallel-agents",
+          "licence": "MIT",
+          "install": "Optional Level Two enhancer, declared in the catalog and proposed only when a declared route first requires it; never proposed does not mean refused. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing, and the refusal is recorded per pin.",
+          "level": 2,
+          "phase": "Phase 3-4",
+          "regime": "automatic, local manifest manual: adaptation to record",
+          "fallback": "generic parallelism only for independent domains without shared state, focused tasks, integration after review; common checkout, index and files forbid parallelism until isolated and declared",
+          "approved_pin": "6dbbbda3baeff8407f3dddb0cc9e8a9495a273bc"
+        },
+        {
+          "id": "doubt-driven-development",
+          "layer": "phase tool",
+          "origin": "https://github.com/addyosmani/agent-skills",
+          "path": "skills/doubt-driven-development",
+          "licence": "MIT",
+          "install": "Optional Level Two enhancer, declared in the catalog and proposed only when a declared route first requires it; never proposed does not mean refused. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing, and the refusal is recorded per pin.",
+          "level": 2,
+          "phase": "Phase 4",
+          "regime": "automatic, local manifest manual: adaptation to record",
+          "fallback": "generic adversarial pre-check: claim, reviewable unit, doubt, reconciliation, bounded stop",
+          "approved_pin": "702dac3bb2282d8c88c003acb15070e21331cd08"
+        },
+        {
+          "id": "adversarial-code-review",
+          "layer": "phase tool",
+          "origin": "https://github.com/RisorseArtificiali/skills",
+          "path": "skills/adversarial-code-review",
+          "licence": "MIT",
+          "install": "Optional Level Two enhancer, declared in the catalog and proposed only when a declared route first requires it; never proposed does not mean refused. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing, and the refusal is recorded per pin.",
+          "level": 2,
+          "phase": "Phase 5",
+          "regime": "automatic, local manifest manual: adaptation to record",
+          "fallback": "generic adversarial review through distinct lenses, every finding reproduced in declared isolation before it counts, verdict only as pre-check and never a gate verdict",
+          "approved_pin": "7cc95aa1923caabb5ba00c360448c23fe15663d8"
+        },
+        {
+          "id": "diagnosing-bugs",
+          "layer": "phase tool",
+          "origin": "https://github.com/mattpocock/skills",
+          "path": "skills/engineering/diagnosing-bugs",
+          "licence": "MIT",
+          "install": "Optional Level Two enhancer, declared in the catalog and proposed only when a declared route first requires it; never proposed does not mean refused. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing, and the refusal is recorded per pin.",
+          "level": 2,
+          "phase": "bug lane",
+          "regime": "automatic",
+          "fallback": "generic cause-first diagnosis: reproduce, isolate, cause in one sentence as the bug specification",
+          "approved_pin": "f3fc5632f401156837ee3872f14fe33ccf1024ea"
+        },
+        {
+          "id": "systematic-debugging",
+          "layer": "phase tool",
+          "origin": "https://github.com/obra/superpowers",
+          "path": "skills/systematic-debugging",
+          "licence": "MIT",
+          "install": "Optional Level Two enhancer, declared in the catalog and proposed only when a declared route first requires it; never proposed does not mean refused. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing, and the refusal is recorded per pin.",
+          "level": 2,
+          "phase": "bug lane",
+          "regime": "automatic, local manifest manual: adaptation to record",
+          "fallback": "generic cause-first diagnosis with an architecture stop after three failed fixes as a checkable stop",
+          "approved_pin": "22f0b463e7a5e579904dd6211a520321035526f7"
+        },
+        {
+          "id": "prototype",
+          "layer": "phase tool",
+          "origin": "https://github.com/mattpocock/skills",
+          "path": "skills/engineering/prototype",
+          "licence": "MIT",
+          "install": "Optional Level Two enhancer, declared in the catalog and proposed only when a declared route first requires it; never proposed does not mean refused. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing, and the refusal is recorded per pin.",
+          "level": 2,
+          "phase": "Phase 1",
+          "regime": "automatic, dispatch target, must stay automatic",
+          "fallback": "generic throwaway prototype with declared question and declared discard",
+          "approved_pin": "1bb95954ef0d06ba4d64a9c267fb75f57c614a1f"
+        },
+        {
+          "id": "to-tickets",
+          "layer": "phase tool",
+          "origin": "https://github.com/mattpocock/skills",
+          "path": "skills/engineering/to-tickets",
+          "licence": "MIT",
+          "install": "Optional Level Two enhancer, declared in the catalog and proposed only when a declared route first requires it; never proposed does not mean refused. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing, and the refusal is recorded per pin.",
+          "level": 2,
+          "phase": "Phase 3",
+          "regime": "manual, route use is a recorded adaptation",
+          "fallback": "generic cut into vertical slices with blocking edges on local files; tracker publication only with named approval",
+          "approved_pin": "2237a047bd95abfd1427df94f65165c39e24d3c1"
+        },
+        {
+          "id": "plan-walkthrough",
+          "layer": "phase tool",
+          "origin": "https://github.com/RisorseArtificiali/skills",
+          "path": "skills/plan-walkthrough",
+          "licence": "MIT",
+          "install": "Optional Level Two enhancer, declared in the catalog and proposed only when a declared route first requires it; never proposed does not mean refused. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing, and the refusal is recorded per pin.",
+          "level": 2,
+          "phase": "Phase 2-3",
+          "regime": "automatic",
+          "fallback": "generic structured reading with requirements matrix, assumption map and triage; traceability audit still owed in generic form",
+          "approved_pin": "7cc95aa1923caabb5ba00c360448c23fe15663d8"
+        },
+        {
+          "id": "security-and-hardening",
+          "layer": "phase tool",
+          "origin": "https://github.com/addyosmani/agent-skills",
+          "path": "skills/security-and-hardening",
+          "licence": "MIT",
+          "install": "Optional Level Two enhancer, declared in the catalog and proposed only when a declared route first requires it; never proposed does not mean refused. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing, and the refusal is recorded per pin.",
+          "level": 2,
+          "phase": "Phase 4-5",
+          "regime": "automatic",
+          "fallback": "generic checklist of trust boundaries, input, sessions, data, dependencies and privacy; never a gate verdict alone",
+          "approved_pin": "abeb209c43eb9fff62ab078d48c16d8d11d6257c"
+        },
+        {
+          "id": "pr-walkthrough",
+          "layer": "phase tool",
+          "origin": "https://github.com/RisorseArtificiali/skills",
+          "path": "skills/pr-walkthrough",
+          "licence": "MIT",
+          "install": "Optional Level Two enhancer, declared in the catalog and proposed only when a declared route first requires it; never proposed does not mean refused. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing, and the refusal is recorded per pin.",
+          "level": 2,
+          "phase": "Phase 5",
+          "regime": "automatic",
+          "fallback": "generic impact map before the code pass, code findings listed for the reviewers",
+          "approved_pin": "7cc95aa1923caabb5ba00c360448c23fe15663d8"
+        },
+        {
+          "id": "code-simplification",
+          "layer": "phase tool",
+          "origin": "https://github.com/addyosmani/agent-skills",
+          "path": "skills/code-simplification",
+          "licence": "MIT",
+          "install": "Optional Level Two enhancer, declared in the catalog and proposed only when a declared route first requires it; never proposed does not mean refused. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing, and the refusal is recorded per pin.",
+          "level": 2,
+          "phase": "Phase 5",
+          "regime": "automatic",
+          "fallback": "generic behaviour-preserving simplification with green tests before and after",
+          "approved_pin": "abeb209c43eb9fff62ab078d48c16d8d11d6257c"
+        },
+        {
+          "id": "codebase-design",
+          "layer": "phase tool",
+          "origin": "https://github.com/mattpocock/skills",
+          "path": "skills/engineering/codebase-design",
+          "licence": "MIT",
+          "install": "Optional Level Two enhancer, declared in the catalog and proposed only when a declared route first requires it; never proposed does not mean refused. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing, and the refusal is recorded per pin.",
+          "level": 2,
+          "phase": "Phase 5",
+          "regime": "automatic, dispatch target, must stay automatic",
+          "fallback": "generic deep-module glossary in the heart: depth, seam, adapter, leverage, deletion test",
+          "approved_pin": "d81f3a183412e71a5b1e84ca21bc1a35eea03a60"
+        },
+        {
+          "id": "improve-codebase-architecture",
+          "layer": "phase tool",
+          "origin": "https://github.com/mattpocock/skills",
+          "path": "skills/engineering/improve-codebase-architecture",
+          "licence": "MIT",
+          "install": "Optional Level Two enhancer, declared in the catalog and proposed only when a declared route first requires it; never proposed does not mean refused. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing, and the refusal is recorded per pin.",
+          "level": 2,
+          "phase": "Phase 5",
+          "regime": "manual, route use is a recorded adaptation",
+          "fallback": "generic architecture-friction scan with one choice attacked at a time and behaviour unchanged",
+          "approved_pin": "d81f3a183412e71a5b1e84ca21bc1a35eea03a60"
+        },
+        {
+          "id": "consolidate-specs",
+          "layer": "phase tool",
+          "origin": "https://github.com/StefanoZaghi1987/ClaudeSkills",
+          "path": "skills/consolidate-specs",
+          "licence": "Apache-2.0",
+          "install": "Optional Level Two enhancer, declared in the catalog and proposed only when a declared route first requires it; never proposed does not mean refused. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing, and the refusal is recorded per pin.",
+          "level": 2,
+          "phase": "closing",
+          "regime": "automatic",
+          "fallback": "generic specification-to-code realignment with decision history in decision records and unresolved items declared to the person",
+          "approved_pin": "d3f6c3be2fdefaa5d90d506755ced3dca2f9c875"
+        },
+        {
+          "id": "consolidate-comments",
+          "layer": "phase tool",
+          "origin": "https://github.com/StefanoZaghi1987/ClaudeSkills",
+          "path": "skills/consolidate-comments",
+          "licence": "Apache-2.0",
+          "install": "Optional Level Two enhancer, declared in the catalog and proposed only when a declared route first requires it; never proposed does not mean refused. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing, and the refusal is recorded per pin.",
+          "level": 2,
+          "phase": "closing",
+          "regime": "automatic",
+          "fallback": "generic pruning of redundant comments with unresolved items escalated and frozen",
+          "approved_pin": "d3f6c3be2fdefaa5d90d506755ced3dca2f9c875"
+        },
+        {
+          "id": "retro",
+          "layer": "phase tool",
+          "origin": "https://github.com/mattpocock/skills",
+          "path": "skills/engineering/retro",
+          "licence": "MIT",
+          "install": "Optional Level Two enhancer, declared in the catalog and proposed only when a declared route first requires it; never proposed does not mean refused. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing, and the refusal is recorded per pin.",
+          "level": 2,
+          "phase": "closing",
+          "regime": "manual, closing-route use is a recorded adaptation",
+          "fallback": "generic retrospective with ranked proposals and no silent application",
+          "approved_pin": "d81f3a183412e71a5b1e84ca21bc1a35eea03a60"
+        },
+        {
+          "id": "handoff",
+          "layer": "phase tool",
+          "origin": "https://github.com/mattpocock/skills",
+          "path": "skills/productivity/handoff",
+          "licence": "MIT",
+          "install": "Optional Level Two enhancer, declared in the catalog and proposed only when a declared route first requires it; never proposed does not mean refused. Install only this skill from the origin repository, following its instructions, pinned to the approved pin; never copied into this package, never required, never installed silently. Refusing it leaves the generic fallback named in the route declaration governing, and the refusal is recorded per pin.",
+          "level": 2,
+          "phase": "cross-cutting and closing",
+          "regime": "manual, closing-route use is a recorded adaptation",
+          "fallback": "state on disk and the heart's resume contract, the primary form in Muse",
+          "approved_pin": "2237a047bd95abfd1427df94f65165c39e24d3c1"
+        }
+      ],
+      "companions": [
+        {
+          "id": "claudeharness",
+          "role": "software-workflow companion",
+          "origin": "https://github.com/StefanoZaghi1987/ClaudeHarness",
+          "path": "repository root",
+          "licence": "Apache-2.0",
+          "approved_pin": "27f76abdf247ae48fe8118c8072a5b68bcccb860",
+          "install": "Optional companion, proposed in selective installation as vendoring at the approved pin with licence shown; never copied into this package, never required, never installed silently. Refusing it leaves the workflow-orchestration heart complete for the essential, with the loss declared before the choice; the refusal is recorded per pin and proposed again only on material change."
+        },
+        {
+          "id": "orchestrationlab-plan-run",
+          "role": "Phase 4 run source",
+          "origin": "https://github.com/StefanoZaghi1987/OrchestrationLab",
+          "path": "skills/plan-run",
+          "licence": "Apache-2.0",
+          "approved_pin": "f8cd24bd06873121111d3f184d4b7a37d766668d",
+          "install": "Optional companion, proposed only when the chosen execution form requires it, after the plan gate on an approved multi-unit plan, as vendoring at the approved pin with licence shown; never copied into this package, never required, never installed silently. It never declares the route, approves the work or builds the units; refusing it leaves the other execution forms governing, and the refusal is recorded per pin."
         }
       ],
       "prerequisites": [
         "always-active fragment for the automatic route trigger (optional convention, declared separately; without it the skill is invocable on request and the limit is declared)"
       ],
-      "content_hash": "sha256:047ef5c0b8cb85af321d7d6c870fc9754ebca9c9a71a20aa22c714fcf3d8f0d8"
+      "content_hash": "sha256:5d5a60dd3e8eab80ddb970a4169b510dddf3c516668a87ed2446ed9c8a734e33"
     }
   ]
 }

@@ -466,6 +466,85 @@ class ValidatorEndToEndTests(unittest.TestCase):
         )
         self.assertEqual(self.run_validator(files), 1)
 
+    def test_workflow_fragment_logic_removed_fails(self):
+        files = self.mutated(
+            self.good_skill(),
+            "docs/agent-behaviour.md",
+            "Checkable stop: a deviation from the declared route stops "
+            "the work before the deviated step;",
+            "Deviations are noted when convenient;",
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_workflow_fragment_hash_only_change_fails(self):
+        # Every keyword survives; only the canonical hash can catch it.
+        files = self.mutated(
+            self.good_skill(),
+            "docs/agent-behaviour.md",
+            "smallest legal form: one line naming intent and exit "
+            "criterion",
+            "smallest legal form: one line naming intent and the exit "
+            "criterion",
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_workflow_independent_consent_removed_fails(self):
+        files = self.mutated(
+            self.good_skill(),
+            "docs/installation.md",
+            "consent and refusal are\nindependent from the "
+            "context-transparency convention, declining one\nnever "
+            "declines the other",
+            "consent covers both conventions together",
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_enhancer_level_half_declared_fails(self):
+        # Level without the rest of the declaration group refuses.
+        files = self.good_skill()
+        catalog = json.loads(files["catalog.json"])
+        catalog["items"][0]["external_enhancers"] = [{
+            "id": "phase-tool", "layer": "phase tool",
+            "origin": "https://example.invalid/tools",
+            "path": "skills/phase-tool", "licence": "MIT",
+            "install": "Optional; never copied into this package, "
+                       "never required, never installed silently.",
+            "level": 2, "phase": "Phase 1", "regime": "automatic",
+            "approved_pin": "0123456789abcdef0123456789abcdef01234567",
+        }]
+        files["catalog.json"] = json.dumps(catalog)
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_enhancer_approved_pin_shortened_fails(self):
+        files = self.good_skill()
+        catalog = json.loads(files["catalog.json"])
+        catalog["items"][0]["external_enhancers"] = [{
+            "id": "phase-tool", "layer": "phase tool",
+            "origin": "https://example.invalid/tools",
+            "path": "skills/phase-tool", "licence": "MIT",
+            "install": "Optional; never copied into this package, "
+                       "never required, never installed silently.",
+            "level": 2, "phase": "Phase 1", "regime": "automatic",
+            "fallback": "generic procedure",
+            "approved_pin": "abc123",
+        }]
+        files["catalog.json"] = json.dumps(catalog)
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_companion_without_verified_licence_fails(self):
+        files = self.good_skill()
+        catalog = json.loads(files["catalog.json"])
+        catalog["items"][0]["companions"] = [{
+            "id": "companion", "role": "software-workflow companion",
+            "origin": "https://example.invalid/companion",
+            "path": "repository root", "licence": "see upstream",
+            "approved_pin": "0123456789abcdef0123456789abcdef01234567",
+            "install": "Optional; never copied into this package, "
+                       "never required, never installed silently.",
+        }]
+        files["catalog.json"] = json.dumps(catalog)
+        self.assertEqual(self.run_validator(files), 1)
+
     def test_context_visibility_protocol_deleted_fails(self):
         files = self.good_skill()
         mutated, count = re.subn(

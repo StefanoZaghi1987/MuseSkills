@@ -58,7 +58,19 @@ alias, invocation state and verification in the register under
 external_enhancers; record my declines there too. Before proposing an enhancer, explain to me in plain words what it is, that it is optional, what changes if I install it and what happens if I do not, how I can invoke it myself, and that the adaptation is registration, visibility and a standing rule in my configuration, re-applied at every sync, not a modified copy to maintain. On sync, propose a
 changed enhancer version, re-apply or re-confirm its adaptation and
 re-verify; on removal, remove its alias and standing rule only as I
-confirm.
+confirm. Enhancers declared at Level One are proposed with the item
+that declares them, each refusable on its own; Level Two enhancers
+are declared in the catalog and proposed only when a declared route
+first requires one, never proposed is not refused, and the register
+keeps the two states apart. Declared companion sources, such as a
+software-workflow companion or a Phase 4 run source, are proposed in
+selective installation as vendoring with origin, licence and
+approved pin shown, never installed silently and never copied into
+this package; refusing one leaves the item's own heart complete for
+the essential, with the loss declared before I choose, and my refusal
+is recorded per pin under companions and proposed again only on
+material change. A Phase 4 source is proposed only when the chosen
+execution form requires it.
 Realignment is behaviour, not only parity: when a rule changed, take the
 changed-rule manifest from the release (rule, superseded formulations and
 variants, expected consumer kinds), discover the operative consumers —
@@ -77,7 +89,15 @@ docs/agent-behaviour.md: show me exactly the fragment that would be added to
 my instance rules, apply it only if I confirm, and record my choice, the
 configuration and the fragment hash in the register under conventions,
 following the state transitions in docs/installation.md; do not propose it again
-unless the fragment itself changes. Apply only
+unless the fragment itself changes. Also propose, once and separately,
+the workflow-orchestration convention in docs/agent-behaviour.md, the
+always-active fragment that declares the route before non-trivial
+work: show me exactly that fragment and its destination, apply it
+only if I confirm, and record my choice, configuration and fragment
+hash under conventions with its own key; consent and refusal are
+independent from the context-transparency convention, declining one
+never declines the other, and neither is proposed again unless its
+own fragment changes. Apply only
 what I confirm, and ask separately before deleting configuration or data. For each item I choose, ask me only the minimum
 configuration it needs, explain what each choice changes, and verify the result
 with a small test case. Update the local register after every change, recording
@@ -140,7 +160,20 @@ Registra origine, pin, alias, stato di invocazione e verifica nel
 registro sotto external_enhancers; registra lì anche i miei rifiuti. Prima di proporre una potenziate, spiegami in parole semplici che cos'è, che è facoltativa, cosa cambia se la installo e cosa succede se non la installo, come posso richiamarla io stesso, e che l'adattamento è registrazione, visibilità e regola permanente nella mia configurazione, riapplicati a ogni sincronizzazione, non una copia modificata da mantenere.
 Alla sincronizzazione proponi una versione cambiata della potenziate,
 riapplica o riconferma il suo adattamento e riverifica; alla rimozione
-rimuovi alias e regola permanente solo come confermo io.
+rimuovi alias e regola permanente solo come confermo io. Le potenziate
+dichiarate a Livello Uno vanno proposte con la voce che le dichiara,
+ciascuna rifiutabile da sola; quelle a Livello Due sono dichiarate in
+catalogo e proposte solo quando una route dichiarata le richiede per
+la prima volta, mai proposta non significa rifiutata, e il registro
+tiene i due stati separati. Le sorgenti compagne dichiarate, come un
+compagno per il workflow software o una sorgente Fase 4, vanno
+proposte in installazione selettiva come vendoring con origine,
+licenza e pin approvato mostrati, mai installate in silenzio e mai
+copiate in questo pacchetto; rifiutarne una lascia il cuore della voce
+completo per l'essenziale, con la perdita dichiarata prima che io
+scelga, e il mio rifiuto è registrato per pin sotto companions e
+riproposto solo a cambiamento materiale. Una sorgente Fase 4 va
+proposta solo quando la forma di esecuzione scelta la richiede.
 Il riallineamento è comportamento, non solo parità: quando una regola è
 cambiata, prendi il manifesto delle regole cambiate dal rilascio (regola,
 formulazioni superate e varianti, tipi di consumatore attesi), scopri i
@@ -160,7 +193,15 @@ docs/agent-behaviour.md: mostrami esattamente il frammento che verrebbe
 aggiunto alle regole della mia istanza, applicalo solo se confermo, e
 registra nel registro, sotto conventions, la mia scelta, la configurazione
 e l'hash del frammento, seguendo le transizioni di stato in
-docs/installation.md; non riproporla a meno che il frammento stesso cambi. Applica solo
+docs/installation.md; non riproporla a meno che il frammento stesso cambi. Proponi anche, una sola volta e separatamente,
+la convenzione workflow-orchestration in docs/agent-behaviour.md, il
+frammento sempre attivo che dichiara la route prima del lavoro non
+banale: mostrami esattamente quel frammento e la sua destinazione,
+applicalo solo se confermo, e registra scelta, configurazione e hash
+del frammento sotto conventions con la sua chiave; consenso e rifiuto
+sono indipendenti dalla convenzione di trasparenza del contesto,
+rifiutarne una non rifiuta mai l'altra, e nessuna delle due va
+riproposta a meno che il suo frammento cambi. Applica solo
 ciò che confermo, e chiedimi separatamente prima di cancellare
 configurazione o dati. Per ogni voce scelta chiedimi solo la configurazione
 minima che serve, spiegami cosa cambia ogni scelta e verifica il risultato con un
@@ -191,10 +232,11 @@ flowchart TD
 - **`catalog.json`** in the repository lists every installable item: skill, Space template, automation recipe, with type, version, portability, dependencies, enhancements, prerequisites and a **content hash** of the item's files. The validator checks that the catalog matches the real contents and that every hash is current, so a change is detected even without a version bump.
 - **`enhanced_by`** names items that make this item better without being required by it, for example a shared method skill. In selective install the enhancer is proposed together with the item, never installed silently and never required: declining it leaves the item fully working on its own core. Generated core copies travel inside the designated skill folders and their single-item archives; the one editable source under `shared/` is authoring material, not a catalog item, and is not installed separately. In sync it is treated as its own item with its own choices, and removing it later does not break the item it enhanced. `depends_on` is the opposite relation: a real requirement, installed or the item does not work.
 - **`external_enhancers`** names third-party skills outside this catalog that improve an item without being required by it, each with its layer, origin, path in the origin repository, licence and installation. Before proposing them, the agent explains to the user, in plain words: what the sister skills are, that they are optional, what changes if installed (direct use for their layers under the recorded adaptation), what happens if not (the rigorous internal fallback governs, nothing lost), that the user can invoke the originals personally, and that the adaptation is register entry, visibility and standing rule in the user's configuration, re-applied at every sync — not a modified copy to maintain. They are proposed in selective install with origin and licence shown, installed only from their origin, single-skill perimeter, pinned to the approved tag or commit, and only on confirmation, and never copied into this package. Declining one is recorded like any declined choice and leaves the item fully working on its own core. Every item carrying the output quality core declares `wait-what` (language and context layer, MIT) and `show-me` (visual layer, MIT). As published, both originals are user-invoked (`disable-model-invocation: true`), `wait-what` reactive and `show-me` brief-prose: without the confirmed local adaptation in [external-tools.md](external-tools.md) — visible and model-invocable where the platform allows, alias registered, standing rule that wait-what logic is preventive and show-me governs the view only — the core fallback governs the preventive layers and the originals stay user-invoked. After installation the agent verifies by state: adapted, visibility in its skill list by canonical name or register-matched alias plus a test invocation with the expected preventive or view-only outcome checked; not adapted, no model invocation attempted or claimed, the user-invoked state and governing fallback recorded. Origin, pin, alias, invocation state and verification are recorded in the register under `external_enhancers`. Visible and model-invocable under the recorded adaptation, a sister skill is opened and used directly for its layer, the core prevailing in conflict; a visible unadapted original stays user-invoked and the fallback applies, declared once per conversation or run only when configuration says one is installed but invisible, or the user asks. On sync a changed enhancer version is proposed, its adaptation re-applied or re-confirmed and verification re-run; on removal its alias and standing rule are removed on confirmation. An agent never claims an installed-but-invisible state without a source.
+- **Enhancer levels and declared companions.** An item may declare its external enhancers at two levels, each with level, phase, regime, generic fallback and approved pin beside the fields above, the licence verified at origin at that pin: Level One enhancers are proposed with the item, each refusable on its own; Level Two enhancers are declared in the catalog and proposed only when a declared route first requires one, with the same discipline, and never proposed does not mean refused, because the register keeps the two states apart and a refusal is recorded per pin and proposed again only on material change. A declared companion is a source repository proposed in selective installation as vendoring with origin, path, licence and approved pin, never installed in silence and never copied into this package: the software-workflow companion carries the detailed software meaning, and refusing it leaves the item's heart complete for the essential, with the loss declared before the choice; a Phase 4 run source is proposed only when the chosen execution form requires it, enters only after the plan gate on an approved multi-unit plan, and never declares the route, approves the work or builds the units. Companion choices are recorded in the register under `companions`, schema version 3 below.
 - **Versions before the first release tag** stay at the planned release version while contents change; the content hash is what sync compares, so a change is detected and proposed even when the version number does not move. Version numbers start moving at the release tag.
 - **The local install register** lives in your instance at a fixed place, `musesskills/install-register.json` in your Muse workspace, never in the repository. Its schema: repository URL, and per item the id, installed version, content hash, modules, configuration choices and declined choices, with dates. A fixed place and schema mean a later chat, or a new instance with the register restored, finds the same state instead of proposing everything again. The register reveals your tools and choices: treat it as personal data.
 - **Synchronisation** compares the two and presents the choices. Applying a choice updates the register. Declining leaves everything untouched and is remembered as a choice, not treated as an error.
-- **The context-transparency convention** is not a catalog item; it is the fragment in [agent-behaviour.md](agent-behaviour.md), explained in [context-transparency.md](context-transparency.md), and it is always on only once installed: declined, removed or never synchronised means not active. The installer proposes it once, shows exactly what will be added to the instance rules, and applies it only on confirmation. The register records it under `conventions`, with the schema and state transitions defined under "Register schema and sync protocol" below. It is proposed again only when the fragment's hash differs from the last considered hash recorded there, because any change to the fragment is a behaviour change; a change to the explanatory guide alone is documentation and does not reopen a declined choice.
+- **The always-active conventions** are not catalog items; they are the two fragments in [agent-behaviour.md](agent-behaviour.md), context transparency, explained in [context-transparency.md](context-transparency.md), and workflow orchestration, which declares the route before non-trivial work. Each is always on only once installed: declined, removed or never synchronised means not active. The installer proposes each once, separately, shows exactly what will be added to the instance rules, and applies it only on confirmation. Consent and refusal are independent per convention: accepting or declining one never accepts or declines the other. The register records each under `conventions` with its own key, with the schema and state transitions defined under "Register schema and sync protocol" below. Each is proposed again only when its own fragment's hash differs from the last considered hash recorded there, because any change to the fragment is a behaviour change; a change to the explanatory guide alone is documentation and does not reopen a declined choice.
 
 ## Modules and dependencies
 
@@ -214,9 +256,10 @@ The register is JSON with a schema version. Example:
 
 ```json
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "migrated_from": null,
   "pre_v2_state": null,
+  "pre_v3_state": null,
   "repository": "https://github.com/OWNER/REPO",
   "items": {
     "explain-clearly": {
@@ -233,6 +276,7 @@ The register is JSON with a schema version. Example:
   "external_enhancers": {
     "wait-what": {
       "state": "installed",
+      "level": 1,
       "origin": "https://github.com/OWNER/REPO",
       "path": "skills/example",
       "licence": "MIT",
@@ -246,10 +290,33 @@ The register is JSON with a schema version. Example:
     },
     "show-me": {
       "state": "declined",
+      "level": 1,
       "origin": "https://github.com/OWNER/REPO",
       "path": "skills/example",
       "licence": "MIT",
       "pinned_ref": null,
+      "updated_at": "2026-01-01"
+    }
+  },
+  "companions": {
+    "claudeharness": {
+      "state": "installed",
+      "origin": "https://github.com/OWNER/REPO",
+      "path": "repository root",
+      "licence": "Apache-2.0",
+      "approved_pin": "0123456789abcdef0123456789abcdef01234567",
+      "vendoring_path": "companions/claudeharness",
+      "source_hashes": {"workflow guide": "sha256:..."},
+      "verified_at": "2026-01-01",
+      "verification": "vendored copy at the approved pin; named source documents hashed",
+      "updated_at": "2026-01-01"
+    },
+    "orchestrationlab-plan-run": {
+      "state": "declined",
+      "origin": "https://github.com/OWNER/REPO",
+      "path": "skills/example",
+      "licence": "Apache-2.0",
+      "approved_pin": "0123456789abcdef0123456789abcdef01234567",
       "updated_at": "2026-01-01"
     }
   },
@@ -293,22 +360,34 @@ The register is JSON with a schema version. Example:
       },
       "proposed_at": "2026-01-01",
       "updated_at": "2026-01-01"
+    },
+    "workflow-orchestration": {
+      "state": "declined",
+      "fragment_hash": "sha256:...",
+      "installed_fragment_hash": null,
+      "refused_fragment_hash": "sha256:...",
+      "rules_file": null,
+      "configuration": {},
+      "proposed_at": "2026-01-01",
+      "updated_at": "2026-01-01"
     }
   }
 }
 ```
 
-Schema version 2 adds `external_enhancers` and `consumers`. A version 1 register is migrated at first read: a dated backup is kept, both objects are added, and the migrated register is written back immediately as version 2 with top-level `migrated_from: 1` and `pre_v2_state: "unknown"` (both `null` in a register born at version 2), so an open scan or a declined enhancer from before version 2 is never silently read as never proposed; the first sync after migration asks about enhancer choices and any rule change since the last recorded version, and records the answers before closing. An unknown schema version stops the sync. `external_enhancers` is keyed by enhancer id with exactly these fields when installed: `state` (`installed`, `declined` or `removed`), `origin`, `path`, `licence`, `pinned_ref` (the approved tag or commit), `alias` (the registered platform alias, or the canonical name), `invocation` (`model` or `user`), `adaptation` (the confirmed local adaptation in plain words, or `none`), `verified_at`, `verification` (what was executed and its outcome), `updated_at` and, only after a refused update, `refused_pinned_ref`. A failed verification is a state, not an improvisation: the enhancer records `state: "installed"`, `invocation: "user"`, `adaptation: "failed: <what was attempted>"`, `verified_at` and the failed `verification` outcome, and the fallback governs until a later confirmed adaptation verifies. An adaptation is never claimed on a failed verification. Cross-field invariant: `adaptation: "none"` or a failed adaptation requires `invocation: "user"`; `invocation: "model"` requires a recorded confirmed adaptation and a passed verification. A refused enhancer update records `refused_pinned_ref` beside the installed fields, so the same version is not proposed again; a further version may be. Removal has two confirmations, the enhancer and its alias/standing rule: if the user confirms removing the enhancer but not the alias or rule, the state stays `installed` with the disagreement recorded in `verification`, never overwriting the confirmed `adaptation`, and nothing is removed silently; `removed` is recorded only when both are gone. A declined enhancer records exactly `state`, `origin`, `path`, `licence`, `pinned_ref` (the version declined, or `null`) and `updated_at`. A removed enhancer records exactly `state`, `origin`, `path`, `licence`, `pinned_ref`, `alias`, `invocation`, `adaptation`, `verified_at`, `verification` and `updated_at` as history, with alias and standing rule already removed from the instance. `consumers` is a list of changed-rule entries, each with `rule`, `introduced_by`, `superseded_formulations`, `expected_consumer_kinds`, `expected_kind_states` (every expected kind mapped to `searched`, `none-found` or `unsearched`, so an expected kind cannot vanish), `consumers` (each with `kind`, `location` — `null` when the location is unknown — `found`, `state` — `updated`, `exception` or `unsearched` — `exception_reason`, `reason` (why unsearched or location unknown, else `null`) and `updated_at`), `gate` (`skill`, `state` — `installed` or `missing-declared` — and `outcome`), `proof` (`kind`, `consumer`, `expected`, `outcome`, `side_effects`, `consent` — the specific consent for side effects, or `"not required"` for a controlled or dry run without side effects — `run_at`, or `null` before the proof), `scan_state` (`open` or `closed`), `opened_at`, `closed_at` and `updated_at`.
+Schema version 2 added `external_enhancers` and `consumers`; schema version 3 adds `companions`, the `level` field on enhancer records and the second convention key. A version 1 or version 2 register is migrated at first read: a dated backup is kept beside the register, the missing objects are added, enhancer `level` is filled from the catalog declaration where the id matches and recorded as `null`, reported and never guessed, where it does not, and the migrated register is written back immediately as version 3 with top-level `migrated_from` naming the original version, `pre_v2_state: "unknown"` when migrating from version 1 and `pre_v3_state: "unknown"` when migrating from before version 3 (all three `null` in a register born at version 3), so an open scan, a declined enhancer or a declined companion from before the migration is never silently read as never proposed; the first sync after migration asks about the choices the old schema could not record, enhancer choices from before version 2, companion choices from before version 3 and any rule change since the last recorded version, and records the answers before closing, after which the corresponding `pre_v2_state` or `pre_v3_state` is recorded as `"asked"`. A missing companion key in a register that has not yet been asked is unknown, not never proposed; after the migration question, a missing key means never proposed, which is the normal state of a Phase 4 source no route has required yet, and it stays distinct from a recorded `declined`. An unknown schema version stops the sync. `external_enhancers` is keyed by enhancer id with exactly these fields when installed: `state` (`installed`, `declined` or `removed`), `level` (`1` or `2` from the catalog declaration, or `null` only for a migrated record whose id matches no declaration), `origin`, `path`, `licence`, `pinned_ref` (the approved tag or commit), `alias` (the registered platform alias, or the canonical name), `invocation` (`model` or `user`), `adaptation` (the confirmed local adaptation in plain words, or `none`), `verified_at`, `verification` (what was executed and its outcome), `updated_at` and, only after a refused update, `refused_pinned_ref`. A failed verification is a state, not an improvisation: the enhancer records `state: "installed"`, `invocation: "user"`, `adaptation: "failed: <what was attempted>"`, `verified_at` and the failed `verification` outcome, and the fallback governs until a later confirmed adaptation verifies. An adaptation is never claimed on a failed verification. Cross-field invariant: `adaptation: "none"` or a failed adaptation requires `invocation: "user"`; `invocation: "model"` requires a recorded confirmed adaptation and a passed verification. A refused enhancer update records `refused_pinned_ref` beside the installed fields, so the same version is not proposed again; a further version may be. Removal has two confirmations, the enhancer and its alias/standing rule: if the user confirms removing the enhancer but not the alias or rule, the state stays `installed` with the disagreement recorded in `verification`, never overwriting the confirmed `adaptation`, and nothing is removed silently; `removed` is recorded only when both are gone. A declined enhancer records exactly `state`, `level`, `origin`, `path`, `licence`, `pinned_ref` (the version declined, or `null`) and `updated_at`; a Level Two enhancer with no record was never proposed, which is not a refusal, and is proposed when a declared route first requires it. A removed enhancer records exactly `state`, `level`, `origin`, `path`, `licence`, `pinned_ref`, `alias`, `invocation`, `adaptation`, `verified_at`, `verification` and `updated_at` as history, with alias and standing rule already removed from the instance. `consumers` is a list of changed-rule entries, each with `rule`, `introduced_by`, `superseded_formulations`, `expected_consumer_kinds`, `expected_kind_states` (every expected kind mapped to `searched`, `none-found` or `unsearched`, so an expected kind cannot vanish), `consumers` (each with `kind`, `location` — `null` when the location is unknown — `found`, `state` — `updated`, `exception` or `unsearched` — `exception_reason`, `reason` (why unsearched or location unknown, else `null`) and `updated_at`), `gate` (`skill`, `state` — `installed` or `missing-declared` — and `outcome`), `proof` (`kind`, `consumer`, `expected`, `outcome`, `side_effects`, `consent` — the specific consent for side effects, or `"not required"` for a controlled or dry run without side effects — `run_at`, or `null` before the proof), `scan_state` (`open` or `closed`), `opened_at`, `closed_at` and `updated_at`.
+
+`companions` is keyed by companion id with exactly these fields when installed: `state` (`installed`, `declined` or `removed`), `origin`, `path`, `licence`, `approved_pin` (the approved tag or commit the vendoring is pinned to), `vendoring_path` (the local path of the declared vendored copy, never a second canonical copy inside this package), `source_hashes` (an object naming each declared source document and its content hash at the approved pin), `verified_at`, `verification` (what was executed and its outcome) and `updated_at`, and, only after a refused update, `refused_approved_pin`, so the same pin is not proposed again and a further pin may be. A declined companion records exactly `state`, `origin`, `path`, `licence`, `approved_pin` (the pin declined, or `null`) and `updated_at`, and is proposed again only on material change; refusing the software-workflow companion leaves the heart complete for the essential, with the declared loss, and refusing the Phase 4 source leaves the other execution forms governing. A removed companion records the installed fields as history, with the vendored copy removed only on confirmation. A companion with no record after the migration question was never proposed, which is not a refusal.
 
 States are installed, declined, removed and never proposed. The content hash is SHA-256 over each file's path and contents, each length-prefixed, in sorted order, excluding hidden files and caches; `build_skills.py` is the canonical implementation. Sync compares three hashes: catalog, register and the installed files. Catalog different from register means an update exists. Installed different from register means local modifications: they are shown, preserved by default, and never overwritten without explicit confirmation. A documentation-only change is reported as such and does not reopen a declined choice. An item missing from the catalog is reported as removed upstream and kept until you decide. A corrupt or unknown-schema register stops the sync with a plain report and a backup copy; nothing is guessed. Backups live beside the register with a date, are kept for the last three changes, and rollback restores files, configuration and register together, then verifies with the item's test case. Repository identity is verified against the URL and the release tag or commit you approved; executable changes list new scripts, network hosts, downloads and permissions before approval.
 
-The `conventions` object records conventions that are not catalog items. Its one current key is `context-transparency`, with exactly these fields: `state` (`installed`, `declined` or `removed`; a missing key means never proposed and not active), `fragment_hash` (the hash of the last upstream fragment the user considered, accepted or refused), `installed_fragment_hash` (the hash of the fragment text actually written in the rules file, or `null` when none is installed), `refused_fragment_hash` (the hash of the currently refused proposal, or `null`), `rules_file` (the local path of the instance rules file, recorded at install time), `configuration` (the choices below, `{}` when none were chosen), and `proposed_at` / `updated_at` dates. The configuration fields are `reporting` (`on`, `quiet` or `off`), `context_line_language`, `checkpoint_alarm_absolute_tokens`, `yellow_percent_of_compaction_trigger`, `red_percent_of_compaction_trigger`, `quota_warning_percent`, `resume_default_policy` (`automatic-approved-run`, `announce-and-ask` or `manual`, with announce-and-ask the general default and automatic recorded per run only inside an approved run shape), `watchdog_poll_seconds`, `watchdog_max_poll_seconds` and `watchdog_max_armed_hours` (local-check cadence in seconds, its maximum and maximum armed time, absolute ceilings of 86400 seconds and 168 hours that configuration may only lower; one watchdog per run is armed and verified before the work opens, only while a chain is open, with a single scheduled wake as reserve and manual-declared waiting when neither arms), each stating its form in its name. Configuration recorded before the seconds keys existed carries the minute keys `watchdog_poll_minutes` and `watchdog_max_poll_minutes`; at install or sync the migration multiplies those values by 60 into `watchdog_poll_seconds` and `watchdog_max_poll_seconds` and then removes the minute keys, in the skill's local `config.json` and in the recorded convention configuration alike — old keys are migrated, never silently ignored, because ignoring them would lose a customised cadence without a word.
+The `conventions` object records conventions that are not catalog items. Its two current keys are `context-transparency` and `workflow-orchestration`, separate conventions with independent consent, refusal, configuration and hash: accepting, declining, removing or updating one never touches the other, and each state transition below applies per key. Each key carries exactly these fields: `state` (`installed`, `declined` or `removed`; a missing key means never proposed and not active), `fragment_hash` (the hash of the last upstream fragment the user considered, accepted or refused), `installed_fragment_hash` (the hash of the fragment text actually written in the rules file, or `null` when none is installed), `refused_fragment_hash` (the hash of the currently refused proposal, or `null`), `rules_file` (the local path of the instance rules file, recorded at install time), `configuration` (the choices below, `{}` when none were chosen), and `proposed_at` / `updated_at` dates. The configuration fields are `reporting` (`on`, `quiet` or `off`), `context_line_language`, `checkpoint_alarm_absolute_tokens`, `yellow_percent_of_compaction_trigger`, `red_percent_of_compaction_trigger`, `quota_warning_percent`, `resume_default_policy` (`automatic-approved-run`, `announce-and-ask` or `manual`, with announce-and-ask the general default and automatic recorded per run only inside an approved run shape), `watchdog_poll_seconds`, `watchdog_max_poll_seconds` and `watchdog_max_armed_hours` (local-check cadence in seconds, its maximum and maximum armed time, absolute ceilings of 86400 seconds and 168 hours that configuration may only lower; one watchdog per run is armed and verified before the work opens, only while a chain is open, with a single scheduled wake as reserve and manual-declared waiting when neither arms), each stating its form in its name. The `workflow-orchestration` configuration fields are `declaration_language` (the language of the route declaration, default the user's language), `question_form` (`hybrid`, chat explanation plus tappable honest combinations with voice and free text equal, or `text-only`), `preferred_rhythm` (`whole-frontier` or `one-at-a-time`, applied only when both question tools are legitimate; it never abolishes the interview rhythm where intent must be extracted) and `worker_chat_names` (the naming pattern for worker chats, default run sequence, unit and role front-loaded); every value has the general default shown in the fragment, the configuration lives in the register and in the written fragment's configuration lines, survives every sync outcome and never enters the package. The workflow-orchestration fragment as published is 2,403 characters in 13 lines, about 600 estimated tokens paid every turn, inside its declared budget guard of 2,600 characters and 16 lines; the guard is a signal to declare growth, never a cap, and no operative clause is shortened or weakened to fit it. Configuration recorded before the seconds keys existed carries the minute keys `watchdog_poll_minutes` and `watchdog_max_poll_minutes`; at install or sync the migration multiplies those values by 60 into `watchdog_poll_seconds` and `watchdog_max_poll_seconds` and then removes the minute keys, in the skill's local `config.json` and in the recorded convention configuration alike — old keys are migrated, never silently ignored, because ignoring them would lose a customised cadence without a word.
 
-The fragment hash is canonical: SHA-256, written `sha256:` plus lowercase hex, over the UTF-8 bytes of the exact fragment text from the first character of the `<!-- context-transparency:start -->` marker through the last character of the `<!-- context-transparency:end -->` marker, markers included, with line endings normalised to LF and exactly one trailing LF after the end marker, and no other leading or trailing whitespace. The upstream `fragment_hash` is computed on the fragment as published, with its default configuration; `installed_fragment_hash` is computed the same way on the text actually written, after the recorded configuration is applied to its configuration lines, so the two differ exactly when the configuration differs from the defaults.
+The fragment hash is canonical, the same definition for both conventions: SHA-256, written `sha256:` plus lowercase hex, over the UTF-8 bytes of the exact fragment text from the first character of its start marker, `<!-- context-transparency:start -->` or `<!-- workflow-orchestration:start -->`, through the last character of its end marker, markers included, with line endings normalised to LF and exactly one trailing LF after the end marker, and no other leading or trailing whitespace. The upstream `fragment_hash` is computed on the fragment as published, with its default configuration; `installed_fragment_hash` is computed the same way on the text actually written, after the recorded configuration is applied to its configuration lines, so the two differ exactly when the configuration differs from the defaults.
 
 The destination is deterministic: the instance rules file the agent reads in every chat, `AGENTS.md` in the instance home unless the instance already keeps its standing rules in another single file the user designates. If no such file exists or more than one candidate exists, the installer asks once, writes only where the user confirms, never creates a second rules file silently, and records the chosen local path in `rules_file`; later syncs use the recorded path and ask again only if it has disappeared.
 
-State transitions, each applied only on the user's confirmation and recorded before the sync ends:
+State transitions, each applied per convention key only on the user's confirmation and recorded before the sync ends; a transition on one key leaves the other key, its fragment and its recorded choice untouched:
 
 - **Never proposed** (key absent): propose once at install or sync, showing exactly the fragment and the destination file. Until accepted, the convention is not active.
 - **Installed**: write the fragment, with the chosen configuration applied, into `rules_file`; record `state: "installed"`, `fragment_hash` as the upstream hash, `installed_fragment_hash` as the hash of the text written, `refused_fragment_hash: null`, the configuration and the dates.

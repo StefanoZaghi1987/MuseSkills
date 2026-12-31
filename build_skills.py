@@ -67,14 +67,31 @@ Validation fails when:
   (both ready prompts, the conventions register schema and its state
   transitions) is missing a key logic, or a cut-under-pressure
   formulation survives in a governed document;
+- the workflow-orchestration always-on fragment in
+  docs/agent-behaviour.md is missing, duplicated, over its declared
+  budget guard, differs from its canonical hash, or has lost a key
+  logic (route declaration before Phase 1, signal-to-tool map with
+  named fallbacks, full-logic pointer, decision sheet and artefact
+  together at gates, merge and release as separate gates, checkable
+  stop, independent consent from the context convention), or the
+  installation protocol loses its separate proposal, register key,
+  configuration fields or declared real size;
 - a catalog item declares an enhanced_by relation that is not a list of
   known item ids, names itself, or duplicates a hard dependency;
 - a catalog item declares external_enhancers that are malformed — not a
   list of objects with exactly id, layer, origin, path, licence and
-  install as non-empty strings, a non-kebab id, an origin that is not a
-  plain https URL with a host, a path escaping the origin repository, an
+  install as non-empty strings, plus, when any is present, all of
+  level (1 or 2), phase, regime, fallback and approved_pin (a full
+  commit hash), a non-kebab id, an origin that is not a plain https
+  URL with a host, a path escaping the origin repository, an
   install text that does not state optional/never copied/never
-  required, a duplicate id, or an id that is also a catalog item — or an
+  required, a duplicate id, or an id that is also a catalog item — or
+  a catalog item declares companions that are malformed — not a list
+  of objects with exactly id, role, origin, path, licence,
+  approved_pin and install, a licence that is not a licence name, a
+  pin that is not a full commit hash, or an install text that does
+  not state optional/never copied/never required/never installed
+  silently — or an
   item carrying the output quality core does not declare both wait-what
   and show-me exactly as the canonical declaration (layer, origin,
   path, licence, install), or docs/external-tools.md and
@@ -84,8 +101,8 @@ Validation fails when:
   are declared, never copied and never required;
 - the consumer-scan realignment protocol is not codified where it must
   live: docs/installation.md without the changed-rule manifest,
-  consumer discovery, register schema (consumers and
-  external_enhancers, schema version 2), search for superseded
+  consumer discovery, register schema (consumers,
+  external_enhancers and companions, schema version 3), search for superseded
   formulations, update-or-declared-exception, behavioural proof with
   controlled side effects and the closure state; WORKFLOW.md or the
   pull request template without the manifest and consumer-scan items;
@@ -1782,6 +1799,46 @@ CONTEXT_FRAGMENT_MARKERS = (
     "self-review is pre-check, not substitute",
     "title front-loads run sequence, unit and role",
 )
+WORKFLOW_FRAGMENT_START = "<!-- workflow-orchestration:start -->"
+WORKFLOW_FRAGMENT_END = "<!-- workflow-orchestration:end -->"
+# The second always-active convention, separate from context
+# transparency with independent consent and refusal. Same protection
+# shape: declared real size, budget guard above the complete text
+# (2,403 characters in 13 lines as published, guard 2,600 characters
+# and 16 lines), canonical hash updated only consciously with a
+# fragment change, never a clause compressed to fit the guard.
+WORKFLOW_FRAGMENT_MAX_LINES = 16
+WORKFLOW_FRAGMENT_MAX_CHARS = 2600
+WORKFLOW_FRAGMENT_SHA256 = (
+    "1728a3dca4ad5ae152a8fe38dadcb2f287afee572e608ea68aa4fb55eb32ff60"
+)
+WORKFLOW_FRAGMENT_MARKERS = (
+    "declaration language: user's language",
+    "question form: hybrid",
+    "preferred rhythm when both tools are legitimate: whole frontier",
+    "worker chat names: run sequence, unit and role front-loaded",
+    "before non-trivial building or decision work, declare the route",
+    "before phase 1",
+    "tool or named fallback per phase",
+    "allowed effects",
+    "smallest legal form: one line naming intent and exit criterion",
+    "pure information and comparative analysis declare no building route",
+    "the signal is the state of the work and chooses the tool",
+    "missing intent, interview first, then attack the formed decision "
+    "by grilling",
+    "doubtful facts, research before questions",
+    "a dispatcher contains its targets",
+    "questions come after research, with solution options, trade-offs "
+    "and a motivated recommendation",
+    "free alternative and ask-me-again are always allowed",
+    "full logic: the workflow-orchestration skill",
+    "decision sheet and the complete artefact arrive together, "
+    "openable where cited",
+    "fresh-chat reviewer goes first, the person last",
+    "merge and release are separate gates, never inherited",
+    "checkable stop: a deviation from the declared route stops the work",
+    "an effect not listed in the declaration is not allowed",
+)
 CONTEXT_GUIDE_MARKERS = (
     "three meters",
     "per conversation",
@@ -2077,6 +2134,140 @@ def canonical_fragment_hash(fragment: str) -> str:
     normalised = normalised.rstrip("\n") + "\n"
     return hashlib.sha256(normalised.encode("utf-8")).hexdigest()
 
+
+
+def check_workflow_fragment(errors: list[str]) -> None:
+    """The workflow-orchestration convention keeps its logics.
+
+    Same hybrid protection as the context fragment: canonical hash,
+    declared budget guard and operative markers for the fragment, its
+    guide section and the installation protocol. The two conventions
+    are separate, with independent consent and refusal, and the
+    markers protect that separation in both ready prompts and in the
+    register schema. Residual limit, declared: presence and alignment
+    inside this enumerated perimeter are provable, behaviour is proved
+    by cases, and no semantic absence outside the hashed fragment is
+    promised.
+    """
+    behaviour = ROOT / "docs" / "agent-behaviour.md"
+    if not behaviour.is_file():
+        errors.append(
+            "docs/agent-behaviour.md: missing; the "
+            "workflow-orchestration always-on fragment lives there"
+        )
+        return
+    text = behaviour.read_text(encoding="utf-8")
+    starts = text.count(WORKFLOW_FRAGMENT_START)
+    ends = text.count(WORKFLOW_FRAGMENT_END)
+    if starts != 1 or ends != 1:
+        errors.append(
+            "docs/agent-behaviour.md: exactly one "
+            "workflow-orchestration fragment required, found "
+            f"{starts} start and {ends} end markers"
+        )
+        return
+    start = text.index(WORKFLOW_FRAGMENT_START)
+    end = text.index(WORKFLOW_FRAGMENT_END)
+    if end < start:
+        errors.append(
+            "docs/agent-behaviour.md: workflow-orchestration fragment "
+            "markers are out of order"
+        )
+        return
+    fragment = text[start:end + len(WORKFLOW_FRAGMENT_END)]
+    if fragment not in fenced_blocks(text):
+        errors.append(
+            "docs/agent-behaviour.md: workflow-orchestration fragment "
+            "is hidden in an HTML comment"
+        )
+    if len(fragment.splitlines()) > WORKFLOW_FRAGMENT_MAX_LINES:
+        errors.append(
+            "docs/agent-behaviour.md: workflow-orchestration fragment "
+            f"is {len(fragment.splitlines())} lines, over its "
+            f"{WORKFLOW_FRAGMENT_MAX_LINES}-line budget guard; do not "
+            "compress or weaken operative clauses to fit: restore the "
+            "logic and raise the guard consciously in the same change "
+            "with the declared real size and per-turn cost, or move "
+            "the detail into the full skill with a pointer"
+        )
+    if len(fragment) > WORKFLOW_FRAGMENT_MAX_CHARS:
+        errors.append(
+            "docs/agent-behaviour.md: workflow-orchestration fragment "
+            f"is {len(fragment)} characters, over its "
+            f"{WORKFLOW_FRAGMENT_MAX_CHARS}-character budget guard; "
+            "do not compress or weaken operative clauses to fit: "
+            "restore the logic and raise the guard consciously in "
+            "the same change with the declared real size and "
+            "per-turn cost, or move the detail into the full skill "
+            "with a pointer"
+        )
+    actual_hash = canonical_fragment_hash(fragment)
+    if actual_hash != WORKFLOW_FRAGMENT_SHA256:
+        errors.append(
+            "docs/agent-behaviour.md: workflow-orchestration fragment "
+            "hash mismatch; the fragment changed without the "
+            "canonical hash in build_skills.py being updated "
+            "consciously in the same change, after re-reading the "
+            "fragment as a behaviour change (expected "
+            f"{WORKFLOW_FRAGMENT_SHA256}, found {actual_hash})"
+        )
+    lowered = fragment.lower()
+    for marker in WORKFLOW_FRAGMENT_MARKERS:
+        if marker not in lowered:
+            errors.append(
+                "docs/agent-behaviour.md: workflow-orchestration "
+                f"fragment logic missing or weakened: {marker!r}"
+            )
+    guide = re.sub(r"\s+", " ", live_text(text).lower())
+    for marker in (
+        "workflow orchestration, always on once installed",
+        "separate from the context-transparency convention",
+        "consent, refusal, configuration and hash are independent",
+        "accepting or declining one never accepts or declines the other",
+        "automatic trigger is exactly what the fragment exists to "
+        "provide",
+        "guard is a signal to declare growth, never a cap",
+        "whether the agent follows the convention remains behavioural",
+    ):
+        if marker not in guide:
+            errors.append(
+                "docs/agent-behaviour.md: workflow-orchestration "
+                f"guide logic missing or weakened: {marker!r}"
+            )
+    installation = ROOT / "docs" / "installation.md"
+    if not installation.is_file():
+        errors.append(
+            "docs/installation.md: missing; the workflow-orchestration "
+            "installation protocol lives there"
+        )
+        return
+    protocol = re.sub(r"\s+", " ",
+                      installation.read_text(encoding="utf-8").lower())
+    for marker in (
+        "workflow-orchestration convention in docs/agent-behaviour.md",
+        "consent and refusal are independent from the "
+        "context-transparency convention",
+        "convenzione workflow-orchestration in docs/agent-behaviour.md",
+        "consenso e rifiuto sono indipendenti",
+        '"workflow-orchestration": {',
+        '"companions": {',
+        '"schema_version": 3',
+        '"pre_v3_state":',
+        "declaration_language",
+        "question_form",
+        "preferred_rhythm",
+        "worker_chat_names",
+        "2,403 characters in 13 lines",
+        "budget guard of 2,600 characters and 16 lines",
+        "never proposed is not refused",
+        "a missing companion key in a register that has not yet been "
+        "asked is unknown, not never proposed",
+    ):
+        if marker not in protocol:
+            errors.append(
+                "docs/installation.md: workflow-orchestration protocol "
+                f"missing {marker!r}"
+            )
 
 
 def check_structured_run_state(errors: list[str]) -> None:
@@ -2841,7 +3032,7 @@ def copyable_text(text: str) -> str:
         comment = text[opening:closing + 3]
         inner = comment[4:-3].strip()
         if re.fullmatch(
-            r"[a-z-]+-core:(?:start|end)|context-transparency:(?:start|end)",
+            r"[a-z-]+-core:(?:start|end)|context-transparency:(?:start|end)|workflow-orchestration:(?:start|end)",
             inner,
         ):
             kept.append(text[position:closing + 3])
@@ -3205,7 +3396,9 @@ def check_consumer_scan(errors: list[str]) -> None:
           "behavioural proof", "controlled or dry run",
           "specific consent", "scan_state", "stays `open`",
           "verify-codified-routine", '"consumers"',
-          '"external_enhancers"', '"schema_version": 2',
+          '"external_enhancers"', '"companions"',
+          '"schema_version": 3', '"pre_v3_state"',
+          "never proposed is not refused",
           "pinned_ref", "invocation",
           "the scan starts from a manifest, never from inference",
           "Closure is a state, not a feeling",
@@ -3307,6 +3500,23 @@ CANONICAL_EXTERNAL_ENHANCERS = {
 }
 EXTERNAL_ENHANCER_FIELDS = frozenset(
     ("id", "layer", "origin", "path", "licence", "install"))
+# Declared phase-tool enhancers carry the full declaration: level,
+# phase, regime, generic fallback and the approved pin the licence
+# was verified at. The group is all-or-nothing, so a half-declared
+# enhancer, a level without a fallback or a pin without a regime,
+# refuses instead of reading as complete.
+EXTERNAL_ENHANCER_LEVEL_FIELDS = frozenset(
+    ("level", "phase", "regime", "fallback", "approved_pin"))
+COMPANION_FIELDS = frozenset(
+    ("id", "role", "origin", "path", "licence", "approved_pin",
+     "install"))
+LICENCE_NAME_RE = re.compile(
+    r"(?:MIT|Apache-2\.0|BSD-(?:2|3)-Clause|ISC|Zlib|"
+    r"GPL-[23]\.0(?:-only|-or-later)?|"
+    r"LGPL-[23](?:\.1)?(?:-only|-or-later)?|"
+    r"AGPL-3\.0(?:-only|-or-later)?|MPL-2\.0|EPL-2\.0|"
+    r"CC0-1\.0|CC-BY(?:-SA)?-4\.0|Unlicense)")
+APPROVED_PIN_RE = re.compile(r"[0-9a-f]{40}")
 
 
 def check_catalog(errors: list[str]) -> None:
@@ -3475,13 +3685,38 @@ def check_catalog(errors: list[str]) -> None:
                     "must be objects"
                 )
                 continue
-            if set(entry) != EXTERNAL_ENHANCER_FIELDS:
+            if set(entry) not in (EXTERNAL_ENHANCER_FIELDS,
+                                  EXTERNAL_ENHANCER_FIELDS
+                                  | EXTERNAL_ENHANCER_LEVEL_FIELDS):
                 errors.append(
                     f"catalog.json: {item_id!r} external enhancer "
                     f"{entry.get('id')!r} fields must be exactly "
-                    f"{sorted(EXTERNAL_ENHANCER_FIELDS)}, got "
+                    f"{sorted(EXTERNAL_ENHANCER_FIELDS)} or those plus "
+                    f"{sorted(EXTERNAL_ENHANCER_LEVEL_FIELDS)}, got "
                     f"{sorted(entry)}"
                 )
+            if EXTERNAL_ENHANCER_LEVEL_FIELDS <= set(entry):
+                if entry.get("level") not in (1, 2):
+                    errors.append(
+                        f"catalog.json: {item_id!r} external enhancer "
+                        f"{entry.get('id')!r} level must be 1 or 2"
+                    )
+                for field in ("phase", "regime", "fallback"):
+                    value = entry.get(field)
+                    if not isinstance(value, str) or not value.strip():
+                        errors.append(
+                            f"catalog.json: {item_id!r} external "
+                            f"enhancer {entry.get('id')!r} field "
+                            f"{field!r} must be a non-empty string"
+                        )
+                pin = entry.get("approved_pin")
+                if not isinstance(pin, str) or not APPROVED_PIN_RE.fullmatch(pin):
+                    errors.append(
+                        f"catalog.json: {item_id!r} external enhancer "
+                        f"{entry.get('id')!r} approved_pin must be a "
+                        "full 40-character commit hash, the pin the "
+                        "licence was verified at"
+                    )
             for field in sorted(EXTERNAL_ENHANCER_FIELDS):
                 value = entry.get(field)
                 if not isinstance(value, str) or not value.strip():
@@ -3575,7 +3810,9 @@ def check_catalog(errors: list[str]) -> None:
                         "never copied and never required"
                     )
             canonical = CANONICAL_EXTERNAL_ENHANCERS.get(entry_id)
-            if canonical is not None and entry != canonical:
+            if canonical is not None and {
+                    field: entry.get(field)
+                    for field in EXTERNAL_ENHANCER_FIELDS} != canonical:
                 errors.append(
                     f"catalog.json: {item_id!r} external enhancer "
                     f"{entry_id!r} differs from the canonical "
@@ -3587,6 +3824,112 @@ def check_catalog(errors: list[str]) -> None:
             errors.append(
                 f"catalog.json: {item_id!r} external_enhancers duplicates "
                 "an id"
+            )
+        companions = item.get("companions", [])
+        if not isinstance(companions, list):
+            errors.append(
+                f"catalog.json: {item_id!r} companions must be a list"
+            )
+            companions = []
+        companion_ids = []
+        for entry in companions:
+            if not isinstance(entry, dict):
+                errors.append(
+                    f"catalog.json: {item_id!r} companions entries "
+                    "must be objects"
+                )
+                continue
+            if set(entry) != COMPANION_FIELDS:
+                errors.append(
+                    f"catalog.json: {item_id!r} companion "
+                    f"{entry.get('id')!r} fields must be exactly "
+                    f"{sorted(COMPANION_FIELDS)}, got {sorted(entry)}"
+                )
+            for field in sorted(COMPANION_FIELDS):
+                value = entry.get(field)
+                if not isinstance(value, str) or not value.strip():
+                    errors.append(
+                        f"catalog.json: {item_id!r} companion "
+                        f"{entry.get('id')!r} field {field!r} must be "
+                        "a non-empty string"
+                    )
+            companion_id = entry.get("id")
+            if isinstance(companion_id, str):
+                companion_ids.append(companion_id)
+                if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*",
+                                    companion_id):
+                    errors.append(
+                        f"catalog.json: {item_id!r} companion id "
+                        f"{companion_id!r} is not a kebab-case "
+                        "identifier"
+                    )
+                if companion_id in ids:
+                    errors.append(
+                        f"catalog.json: {item_id!r} companion "
+                        f"{companion_id!r} is also a catalog item; "
+                        "companions live outside the catalog"
+                    )
+            origin = entry.get("origin")
+            if isinstance(origin, str):
+                parsed = urllib.parse.urlparse(origin)
+                if (parsed.scheme != "https" or not parsed.netloc
+                        or "." not in parsed.netloc
+                        or parsed.username or parsed.password
+                        or parsed.port is not None
+                        or ".." in parsed.path.split("/")
+                        or "%" in origin
+                        or parsed.query or parsed.fragment):
+                    errors.append(
+                        f"catalog.json: {item_id!r} companion "
+                        f"{companion_id!r} origin is not a plain "
+                        "https URL with a host"
+                    )
+            path_value = entry.get("path")
+            if isinstance(path_value, str) and path_value != "repository root":
+                decoded = urllib.parse.unquote(path_value)
+                if (path_value.startswith("/") or "\\" in path_value
+                        or "%" in path_value or "?" in path_value
+                        or "#" in path_value
+                        or decoded != path_value
+                        or any(part in ("", ".", "..")
+                               for part in decoded.split("/"))):
+                    errors.append(
+                        f"catalog.json: {item_id!r} companion "
+                        f"{companion_id!r} path must be a relative "
+                        "path inside the origin repository, without .."
+                    )
+            licence = entry.get("licence")
+            if isinstance(licence, str) and not LICENCE_NAME_RE.fullmatch(
+                    licence.strip()):
+                errors.append(
+                    f"catalog.json: {item_id!r} companion "
+                    f"{companion_id!r} licence is not a licence name; "
+                    "a companion without a verified licence is not "
+                    "declared"
+                )
+            pin = entry.get("approved_pin")
+            if isinstance(pin, str) and not APPROVED_PIN_RE.fullmatch(pin):
+                errors.append(
+                    f"catalog.json: {item_id!r} companion "
+                    f"{companion_id!r} approved_pin must be a full "
+                    "40-character commit hash"
+                )
+            install = entry.get("install")
+            if isinstance(install, str):
+                lowered = install.lower()
+                if ("optional" not in lowered
+                        or "never copied" not in lowered
+                        or "never required" not in lowered
+                        or "never installed silently" not in lowered):
+                    errors.append(
+                        f"catalog.json: {item_id!r} companion "
+                        f"{companion_id!r} install must state "
+                        "optional, never copied, never required and "
+                        "never installed silently"
+                    )
+        if len(companion_ids) != len(set(companion_ids)):
+            errors.append(
+                f"catalog.json: {item_id!r} companions duplicates an id"
             )
         # Criterion: every item carrying the output quality core
         # declares both sister skills, canonically.
@@ -3628,14 +3971,26 @@ def check_catalog(errors: list[str]) -> None:
           "test invocation", "never copied", "never required",
           "So there are exactly two honest states",
           "A visible original without that adaptation stays user-invoked",
-          "no model invocation is attempted or claimed")),
+          "no model invocation is attempted or claimed",
+          "Level One, eleven enhancers",
+          "Level Two, twenty-six",
+          "never proposed does not mean refused",
+          "licence verified at origin at that pin",
+          "ClaudeHarness, Apache-2.0, approved pin",
+          "OrchestrationLab, Apache-2.0, approved pin",
+          "shell-guard form",
+          "pin delta is empty",
+          "declared residual")),
         ("docs/installation.md",
          ("external_enhancers", "wait-what", "show-me",
           "disable-model-invocation: true", "user-invoked",
           "single-skill perimeter", "pinned_ref",
           "test invocation", "never copied into this package",
           "a visible unadapted original stays user-invoked",
-          "the core prevailing in conflict")),
+          "the core prevailing in conflict",
+          '"companions"', '"schema_version": 3',
+          "Level Two enhancers are declared in the catalog",
+          "never proposed does not mean refused")),
     ):
         doc = ROOT / doc_rel
         if not doc.is_file():
@@ -3740,6 +4095,7 @@ def main() -> int:
     check_selective_install_declarations(errors)
     check_delivery_surfaces(errors)
     check_context_transparency(errors)
+    check_workflow_fragment(errors)
     check_structured_run_state(errors)
     check_generalisation_method(errors, dirs)
     check_consumer_scan(errors)
