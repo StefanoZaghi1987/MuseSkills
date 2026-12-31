@@ -2260,8 +2260,10 @@ def check_workflow_fragment(errors: list[str]) -> None:
         "2,403 characters in 13 lines",
         "budget guard of 2,600 characters and 16 lines",
         "never proposed is not refused",
-        "a missing companion key in a register that has not yet been "
-        "asked is unknown, not never proposed",
+        "a missing companion key means unknown, not never proposed, "
+        "exactly while `pre_v3_state` is `\"unknown\"`",
+        "migration preserves what is already recorded",
+        "keeps the oldest original version already recorded",
     ):
         if marker not in protocol:
             errors.append(
