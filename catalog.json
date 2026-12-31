@@ -1001,6 +1001,22 @@
           "path": "repository root",
           "licence": "Apache-2.0",
           "approved_pin": "27f76abdf247ae48fe8118c8072a5b68bcccb860",
+          "source_documents": [
+            "LICENSE",
+            "WORKFLOW.md",
+            "workflow/TOOLS.md",
+            "workflow/WRITE-AND-REVIEW.md",
+            "workflow/MAP-TO-SPEC.md",
+            "agents/README.md",
+            "agents/architect.md",
+            "agents/spec-reviewer.md",
+            "agents/implementation-plan-reviewer.md",
+            "agents/code-reviewer.md",
+            "docs/ENGINE.md",
+            "docs/INSTALL.md",
+            "docs/GLOSSARY.md",
+            "licenses.tsv"
+          ],
           "install": "Optional companion, proposed in selective installation as vendoring at the approved pin with licence shown; never copied into this package, never required, never installed silently. Refusing it leaves the workflow-orchestration heart complete for the essential, with the loss declared before the choice; the refusal is recorded per pin and proposed again only on material change."
         },
         {
@@ -1010,13 +1026,40 @@
           "path": "skills/plan-run",
           "licence": "Apache-2.0",
           "approved_pin": "f8cd24bd06873121111d3f184d4b7a37d766668d",
+          "source_documents": [
+            "LICENSE",
+            "SKILL.md",
+            "references/method/README.md",
+            "references/method/choosing.md",
+            "references/method/context.md",
+            "references/method/decisions-and-questions.md",
+            "references/method/measuring.md",
+            "references/method/models.md",
+            "references/method/parallel-work.md",
+            "references/method/patterns.md",
+            "references/method/plan-readiness.md",
+            "references/method/run-shapes.md",
+            "references/method/several-systems.md",
+            "references/method/state-and-recovery.md",
+            "references/method/time-and-tokens.md",
+            "references/method/unattended-runs.md",
+            "references/method/verification.md",
+            "references/templates/README.md",
+            "references/templates/debrief.md",
+            "references/templates/run-brief.md",
+            "references/templates/state.md",
+            "references/templates/unit-brief.md",
+            "references/templates/unit-report.md",
+            "references/harnesses/README.md",
+            "references/harnesses/claude-code.md"
+          ],
           "install": "Optional companion, proposed only when the chosen execution form requires it, after the plan gate on an approved multi-unit plan, as vendoring at the approved pin with licence shown; never copied into this package, never required, never installed silently. It never declares the route, approves the work or builds the units; refusing it leaves the other execution forms governing, and the refusal is recorded per pin."
         }
       ],
       "prerequisites": [
         "always-active fragment for the automatic route trigger (optional convention, declared separately; without it the skill is invocable on request and the limit is declared)"
       ],
-      "content_hash": "sha256:0aa789531d8b9c43fdf76d486d3ccc2975300a29c2e14e59614aa8d3b2afe414"
+      "content_hash": "sha256:40688927eda363b57a0aca6df2aa0789c02004a49b27951efe1d0c4c0a35b6ee"
     }
   ]
 }

@@ -2,6 +2,8 @@
 
 Declares the route before non-trivial work, so phase tools are reached by signal instead of by the agent remembering to look for them.
 
+The user guide, including the changed-rule manifest for consumer realignment, is [docs/workflow-orchestration.md](../../docs/workflow-orchestration.md).
+
 ## How it works
 
 ```mermaid

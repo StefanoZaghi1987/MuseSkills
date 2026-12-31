@@ -8,6 +8,10 @@ The counts below are the design inventory of existing local logic groups against
 
 This skill is designated for the generated context core copy, byte-identical to the one editable source, because its normal run crosses phases, decisions and gates that coordination carries across boundaries; selective install never loses the minimum.
 
+One deliberate narrowing is recorded here rather than left as a silent difference from the approved specification. The specification allowed the Phase 4 run source also as an explicit choice during selective installation. This implementation proposes it only when the chosen execution form requires it, after the plan gate on an approved multi-unit plan. The reason is that an installation-time choice with no current use would blur the plan-gate boundary: never proposed remains distinct from declined until a route actually requires that form, and refusing it then leaves the other execution forms governing.
+
+Companion source documents are enumerated in `catalog.json` as `source_documents`, relative to each companion path, verified against the companion trees at the approved pins. The register `source_hashes` keys are exactly that enumerated set. The changed-rule manifest for consumer realignment lives in the user guide, `docs/workflow-orchestration.md`, so a sync copies manifest rows into the local register instead of inferring superseded formulations from a diff.
+
 ## Generalisation inventory
 
 - Preserved with pointer: 18

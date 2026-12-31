@@ -539,6 +539,7 @@ class ValidatorEndToEndTests(unittest.TestCase):
             "origin": "https://example.invalid/companion",
             "path": "repository root", "licence": "see upstream",
             "approved_pin": "0123456789abcdef0123456789abcdef01234567",
+            "source_documents": ["WORKFLOW.md"],
             "install": "Optional; never copied into this package, "
                        "never required, never installed silently.",
         }]
@@ -2625,6 +2626,30 @@ class WorkflowDeclarationMutationTests(unittest.TestCase):
             item["companions"][0]["licence"] = "MIT"
         self.assertEqual(
             self.run_copy(self.catalog_mutation(change)), 1)
+
+    def test_companion_source_documents_malformed_fails(self):
+        changes = (
+            lambda e: e.pop("source_documents"),
+            lambda e: e.update(source_documents=[]),
+            lambda e: e.update(source_documents="WORKFLOW.md"),
+            lambda e: e.update(source_documents=["WORKFLOW.md", "WORKFLOW.md"]),
+            lambda e: e.update(source_documents=["../WORKFLOW.md"]),
+            lambda e: e.update(source_documents=["/WORKFLOW.md"]),
+            lambda e: e.update(source_documents=["workflow//TOOLS.md"]),
+            lambda e: e.update(source_documents=["workflow\\TOOLS.md"]),
+        )
+        for change in changes:
+            with self.subTest(change=change):
+                def mutate(item, change=change):
+                    change(item["companions"][0])
+                self.assertEqual(
+                    self.run_copy(self.catalog_mutation(mutate)), 1)
+
+    def test_companion_source_document_removed_from_block_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/external-tools.md",
+            "- `claudeharness`: `LICENSE`, `WORKFLOW.md`,",
+            "- `claudeharness`: `LICENSE`,")), 1)
 
     def test_fallback_hollowed_fails(self):
         def change(item):

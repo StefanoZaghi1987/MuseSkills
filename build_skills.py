@@ -96,7 +96,8 @@ Validation fails when:
   name, an enumerated contradictory formulation survives in a
   governed surface (the package README and the catalog declaration
   texts included), or the corrupt-register definition and the
-  declared source-document residual leave the protocol. Narrative
+  enumerated companion source documents leave the protocol.
+  Narrative
   prose outside the generated blocks, including a governed field
   repeated there, is declared semantic residual with review
   assigned in the skill's validation reference, never claimed here;
@@ -113,7 +114,10 @@ Validation fails when:
   required, a duplicate id, or an id that is also a catalog item — or
   a catalog item declares companions that are malformed — not a list
   of objects with exactly id, role, origin, path, licence,
-  approved_pin and install, a licence that is not a licence name, a
+  approved_pin, source_documents and install, where
+  source_documents is a non-empty list of unique relative document
+  paths inside the declared companion path, a licence that is not a
+  licence name, a
   pin that is not a full commit hash, or an install text that does
   not state optional/never copied/never required/never installed
   silently — or an
@@ -1077,10 +1081,10 @@ SELECTIVE_INSTALL_DECLARATIONS = (
     ("docs/README.md",
      "generated context core"),
     # One carries-the-copy declaration per designated line in the
-    # skills guide: the phrase must occur four times, so removing
+    # skills guide: the phrase must occur five times, so removing
     # any one designated line refuses.
     ("skills/README.md",
-     "carries the generated context core copy", 4),
+     "carries the generated context core copy", 5),
     # Anchored to the frontmatter surface itself: the phrase in
     # the body does not satisfy the frontmatter declaration.
     ("skills/context-handover/SKILL.md",
@@ -2349,7 +2353,8 @@ WORKFLOW_VALIDATION_EXECUTABLE = (
      "fallback, a licence name and a full approved pin, and every "
      "phase-tool enhancer carries the phase-tool layer; both "
      "companions are present with role, origin, path, licence, full "
-     "pin and vendoring installation. A half declaration, a boolean "
+     "pin, enumerated source documents and vendoring installation. "
+     "A half declaration, a boolean "
      "level or a hollowed fallback, signal or non-use condition "
      "refuses. Verification of the licence at origin is not "
      "executable and stays residual below"),
@@ -2391,11 +2396,14 @@ WORKFLOW_VALIDATION_EXECUTABLE = (
      "code fence or HTML comment, and carries an exception, a "
      "verified reason and a cost on every row; the guide copy is the "
      "generated block above, identical byte for byte"),
-    ("Declared source-document residual present",
-     "The named source-document set behind companion source hashes "
-     "is declared as residual assigned to the documentation pass "
-     "before release, in the installation protocol, the catalogue "
-     "reference and the external-tools guide"),
+    ("Companion source documents enumerated",
+     "Each companion declaration in catalog.json carries a "
+     "non-empty source_documents list of unique relative paths "
+     "inside its declared path; the generated companion blocks "
+     "repeat that exact set, and the installation protocol makes "
+     "those paths the exact keys of source_hashes. Whether the "
+     "chosen set is semantically complete at the approved pin "
+     "stays review, declared below"),
     ("No third-party content copied",
      "No folder or file inside this skill is named for a declared "
      "enhancer or companion; content copied under another name or "
@@ -2451,11 +2459,12 @@ WORKFLOW_VALIDATION_RESIDUAL = (
      "text",
      "Fresh review of any skill change; first-use review of an "
      "enhancer"),
-    ("Named source-document set for companion source hashes",
-     "The set is not yet enumerated per companion; the pin proves "
-     "the version meanwhile",
-     "Documentation pass before release, declared in the installation "
-     "protocol and both guides"),
+    ("Semantic completeness of the companion source-document set",
+     "Structure proves the set is enumerated, unique, relative and "
+     "generated identically; it cannot prove that no other source "
+     "document carries relied-on meaning at the approved pin",
+     "Fresh review at declaration and at any pin change, against "
+     "the companion tree at that pin"),
     ("Behaviour follows the declaration in real work",
      "Presence and alignment are provable; behaviour is proved by "
      "cases",
@@ -2521,6 +2530,40 @@ def _declaration_field_errors(entry, fields, label, errors):
             sound = False
     return sound
 
+
+
+def _source_documents_sound(entry, label, errors):
+    """Companion source documents: exact relative paths, no invention."""
+    documents = entry.get("source_documents") if isinstance(
+        entry, dict) else None
+    if not isinstance(documents, list) or not documents:
+        errors.append(
+            f"catalog.json: {label} source_documents must be a "
+            "non-empty list of relative document paths")
+        return False
+    sound = True
+    seen = set()
+    for document in documents:
+        if not isinstance(document, str) or not document.strip() or \
+                document != document.strip() or "\\" in document or \
+                "%" in document or "?" in document or "#" in document or \
+                "|" in document or "\n" in document or "\r" in document or \
+                document.startswith("/") or any(
+                    part in ("", ".", "..")
+                    for part in document.split("/")):
+            errors.append(
+                f"catalog.json: {label} source document "
+                f"{document!r} must be a relative path inside the "
+                "declared companion path, without ..")
+            sound = False
+            continue
+        if document in seen:
+            errors.append(
+                f"catalog.json: {label} source document "
+                f"{document!r} is duplicated")
+            sound = False
+        seen.add(document)
+    return sound
 
 def _workflow_declaration_sources(errors):
     """Load and structurally check the single declaration sources.
@@ -2644,12 +2687,15 @@ def _workflow_declaration_sources(errors):
     elif companions is not None:
         sound = True
         for entry in companions:
+            label = (f"workflow-orchestration companion "
+                     f"{entry.get('id')!r}")
             sound = _declaration_field_errors(
                 entry,
                 ("id", "role", "origin", "path", "licence",
                  "approved_pin", "install"),
-                f"workflow-orchestration companion "
-                f"{entry.get('id')!r}", errors) and sound
+                label, errors) and sound
+            sound = _source_documents_sound(
+                entry, label, errors) and sound
         ids = [e.get("id") for e in companions
                if isinstance(e, dict)]
         if len(ids) != len(set(ids)):
@@ -2752,13 +2798,22 @@ def _generated_declaration_content(name, enhancers, companions,
     if name == "companions":
         if companions is None:
             return None
-        return _markdown_table(
+        table = _markdown_table(
             ("Companion", "Role", "Origin", "Path", "Licence",
              "Approved pin", "Installation"),
             [(f"`{e['id']}`", e["role"], e["origin"],
               f"`{e['path']}`", e["licence"],
               f"`{e['approved_pin']}`", e["install"])
              for e in companions])
+        documents = "\n".join(
+            f"- `{e['id']}`: " + ", ".join(
+                f"`{document}`"
+                for document in e["source_documents"])
+            for e in companions)
+        return (
+            table + "\n\nSource documents hashed in "
+            "`source_hashes`, relative to each companion path:\n\n"
+            + documents)
     if name == "workflow-counts":
         if enhancers is None:
             return None
@@ -3101,7 +3156,7 @@ def check_workflow_declarations(errors: list[str]) -> None:
                     f"{path.relative_to(ROOT)}: named for a declared "
                     "enhancer or companion; third-party content is "
                     "declared, never copied into this package")
-    # Protocol clauses: corrupt register, declared residual.
+    # Protocol clauses: corrupt register, enumerated source documents.
     protocol = re.sub(r"\s+", " ",
                       (surfaces["docs/installation.md"] or "").lower())
     for marker in (
@@ -3115,20 +3170,20 @@ def check_workflow_declarations(errors: list[str]) -> None:
             "a record field of the wrong type",
             "never read as never proposed, never asked or empty "
             "by default",
-            "named source-document set whose hashes an installed "
-            "companion records",
-            "declared residual assigned to the documentation pass "
-            "before release"):
+            "source documents are enumerated in `catalog.json`",
+            "keys of `source_hashes` are exactly that enumerated set",
+            "sha-256 over the file bytes with line endings "
+            "normalised to lf"):
         if marker not in protocol:
             errors.append(
                 f"docs/installation.md: workflow protocol missing "
                 f"{marker!r}")
     for rel in (WORKFLOW_CATALOGUE_REL, "docs/external-tools.md"):
-        if "declared residual assigned to the documentation pass " \
-                "before release" not in re.sub(
+        if "source documents are enumerated in `catalog.json`" \
+                not in re.sub(
                     r"\s+", " ", (surfaces[rel] or "").lower()):
             errors.append(
-                f"{rel}: source-document residual is not declared")
+                f"{rel}: enumerated source documents are not declared")
     validation = re.sub(
         r"\s+", " ", (surfaces[WORKFLOW_VALIDATION_REL] or "").lower())
     for marker in ("executable checks", "semantic residual, with "
@@ -4432,7 +4487,7 @@ EXTERNAL_ENHANCER_LEVEL_FIELDS = frozenset(
      "fallback", "approved_pin"))
 COMPANION_FIELDS = frozenset(
     ("id", "role", "origin", "path", "licence", "approved_pin",
-     "install"))
+     "source_documents", "install"))
 LICENCE_NAME_RE = re.compile(
     r"(?:MIT|Apache-2\.0|BSD-(?:2|3)-Clause|ISC|Zlib|"
     r"GPL-[23]\.0(?:-only|-or-later)?|"
@@ -4780,7 +4835,12 @@ def check_catalog(errors: list[str]) -> None:
                     f"{entry.get('id')!r} fields must be exactly "
                     f"{sorted(COMPANION_FIELDS)}, got {sorted(entry)}"
                 )
-            for field in sorted(COMPANION_FIELDS):
+            _source_documents_sound(
+                entry,
+                f"{item_id!r} companion {entry.get('id')!r}",
+                errors)
+            for field in sorted(COMPANION_FIELDS - {
+                    "source_documents"}):
                 value = entry.get(field)
                 if not isinstance(value, str) or not value.strip():
                     errors.append(
@@ -4926,7 +4986,7 @@ def check_catalog(errors: list[str]) -> None:
           "never proposed does not mean refused",
           "licence verified at origin at that pin",
           "single source for those fields",
-          "declared residual assigned to the documentation pass",
+          "source documents are enumerated in `catalog.json`",
           "shell-guard form",
           "pin delta is empty",
           "declared residual")),
