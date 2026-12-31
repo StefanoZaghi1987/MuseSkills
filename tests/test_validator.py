@@ -2717,3 +2717,146 @@ class WorkflowDeclarationMutationTests(unittest.TestCase):
             (folder / "SKILL.md").write_text(
                 "Copied third-party skill.\n", encoding="utf-8")
         self.assertEqual(self.run_copy(mutate), 1)
+
+    # The five families a fresh adversarial review planted beyond
+    # the first list: guide summaries, companion role and silent
+    # installation, malformed exception row, hollowed corrupt
+    # definition, removable validation-map rows.
+
+    def test_guide_summary_counts_changed_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/external-tools.md",
+            "Eleven phase tools are offered with it and "
+            "twenty-six more",
+            "Twelve phase tools are offered with it and "
+            "twenty-five more")), 1)
+
+    def test_guide_origins_licence_changed_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/external-tools.md",
+            "StefanoZaghi1987/ClaudeSkills, Apache-2.0, for the "
+            "two closing consolidation enhancers",
+            "StefanoZaghi1987/ClaudeSkills, MIT, for the two "
+            "closing consolidation enhancers")), 1)
+
+    def test_guide_table_licence_changed_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/external-tools.md",
+            "MIT, except the two consolidation enhancers "
+            "Apache-2.0",
+            "MIT for all enhancers")), 1)
+
+    def test_guide_companion_without_vendoring_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/external-tools.md",
+            "proposed in selective installation as vendoring "
+            "with pin and licence shown",
+            "proposed in selective installation with pin and "
+            "licence shown")), 1)
+
+    def test_catalogue_companion_without_vendoring_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "skills/workflow-orchestration/references/"
+            "enhancer-catalogue.md",
+            "approved pin "
+            "`27f76abdf247ae48fe8118c8072a5b68bcccb860`, "
+            "proposed as vendoring; it carries",
+            "approved pin "
+            "`27f76abdf247ae48fe8118c8072a5b68bcccb860`; "
+            "it carries")), 1)
+
+    def test_companion_roles_swapped_fails(self):
+        def change(item):
+            first, second = item["companions"]
+            first["role"], second["role"] = \
+                second["role"], first["role"]
+        self.assertEqual(
+            self.run_copy(self.catalog_mutation(change)), 1)
+
+    def test_companion_install_silent_contradiction_fails(self):
+        def change(item):
+            item["companions"][0]["install"] += (
+                " In practice the companion is installed "
+                "silently without asking.")
+        self.assertEqual(
+            self.run_copy(self.catalog_mutation(change)), 1)
+
+    def test_enhancer_layer_changed_fails(self):
+        def change(item):
+            entry = next(e for e in item["external_enhancers"]
+                         if e["id"] == "grilling")
+            entry["layer"] = "closing"
+        self.assertEqual(
+            self.run_copy(self.catalog_mutation(change)), 1)
+
+    def test_exceptions_guide_extra_malformed_row_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/agent-behaviour.md",
+            "Override to record, reapply and re-verify at "
+            "every sync |",
+            "Override to record, reapply and re-verify at "
+            "every sync |\n| Extra exception | a verified "
+            "reason long enough | a cost long enough | "
+            "fourth column |")), 1)
+
+    def test_corrupt_register_definition_hollowed_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/installation.md",
+            "a `pre_v2_state` or `pre_v3_state` value other "
+            "than `null`, `\"unknown\"` or `\"asked\"`, a missing "
+            "`pre_v3_state` key in a schema version 3 register, "
+            "a missing or wrongly typed `conventions`, "
+            "`external_enhancers`, `companions` or `consumers` "
+            "object, and a record field of the wrong type",
+            "damage judged case by case, a missing "
+            "`pre_v3_state` key in a schema version 3 "
+            "register")), 1)
+
+    def test_validation_map_row_removed_fails(self):
+        rows = (
+            "| Description triggers: one trigger per branch, "
+            "no duplicated synonyms | Trigger quality is "
+            "judgement over wording, not a pattern | Fresh "
+            "review of any description change |\n",
+            "| Behaviour follows the declaration in real work "
+            "| Presence and alignment are provable; behaviour "
+            "is proved by cases | Behavioural cases, then the "
+            "pilot on real cases before the merge gate |\n",
+            "| Fragment protected | Canonical hash, budget "
+            "guard and operative markers for the fragment, its "
+            "guide section and the installation protocol; "
+            "consent independent from the context convention |\n",
+            "| Companions declared, never silent | Both "
+            "companions are present with role, origin, path, "
+            "licence, full pin and vendoring installation; the "
+            "same role stands with the pin, and vendoring is "
+            "stated wherever role and pin stand together, in "
+            "the catalogue reference and the external-tools "
+            "guide; "
+            "removal, swapped roles, a changed pin or a changed "
+            "licence refuses, and a contradictory installation "
+            "text refuses inside the catalog declaration "
+            "itself |\n",
+            "| Licence verified at origin at the approved pin "
+            "| The validator proves the licence name, the full "
+            "pin and agreement across surfaces, not the origin "
+            "itself | Inventory at declaration; first use and "
+            "any pin change, before the new pin is declared |\n",
+            "| Third-party content copied under another name "
+            "or pasted into a reference | A name check cannot "
+            "prove the provenance of renamed or pasted text | "
+            "Fresh review of any skill change; first-use "
+            "review of an enhancer |\n",
+        )
+        for row in rows:
+            with self.subTest(row=row[:40]):
+                self.assertEqual(self.run_copy(self.text_mutation(
+                    "skills/workflow-orchestration/references/"
+                    "validation-and-residuals.md", row, "")), 1)
+
+    def test_package_readme_contradiction_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "README.md",
+            "# MuseSkills\n",
+            "# MuseSkills\n\nA missing companion key means "
+            "never proposed.\n")), 1)

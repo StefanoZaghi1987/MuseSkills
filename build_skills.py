@@ -77,19 +77,26 @@ Validation fails when:
   installation protocol loses its separate proposal, register key,
   configuration fields or declared real size;
 - the workflow-orchestration declarations disagree across surfaces:
-  enhancer level counts, signal-table rows (level, phase, regime,
-  fallback, origin, path, licence, pin) or companion declarations
-  (both companions present, licence and pin identical in catalog,
-  catalogue reference and external-tools guide, vendoring stated)
-  diverge, a fallback is not a meaningful generic procedure, the
-  declared-exceptions table differs between guide and skill or a row
-  lacks reason or cost, a behavioural eval case is missing or
-  malformed, third-party content is copied into the skill, an
+  enhancer level counts (headings, guide declaration, plain-words
+  summary, origin and licence summaries), signal-table rows (level,
+  phase, regime, fallback, origin, path, licence, pin, phase-tool
+  layer) or companion declarations (both companions present, role,
+  licence and pin identical in catalog, catalogue reference and
+  external-tools guide, vendoring stated wherever role and pin
+  stand together) diverge, a fallback is not a meaningful generic
+  procedure, the declared-exceptions table differs between guide
+  and skill (a malformed extra row included) or a row lacks reason
+  or cost, a behavioural eval case is missing or malformed,
+  third-party content is copied into the skill under a declared
+  name, a row of the validation-and-residuals map is removed, an
   enumerated contradictory formulation survives in a governed
-  surface, or the corrupt-register stop and the declared
-  source-document residual leave the protocol. Semantic coverage
-  beyond this enumerated perimeter is declared residual with review
-  assigned in the skill's validation reference, never claimed here;
+  surface (the package README and the catalog declaration texts
+  included), or the corrupt-register definition (invalid state
+  values, missing or wrongly typed objects, wrongly typed record
+  fields) and the declared source-document residual leave the
+  protocol. Semantic coverage beyond this enumerated perimeter is
+  declared residual with review assigned in the skill's validation
+  reference, never claimed here;
 - a catalog item declares an enhanced_by relation that is not a list of
   known item ids, names itself, or duplicates a hard dependency;
 - a catalog item declares external_enhancers that are malformed — not a
@@ -2326,6 +2333,31 @@ WORKFLOW_CONTRADICTIONS = (
     "merge and release are one gate",
     "incomplete register is read as never proposed",
 )
+# Every row of the validation-and-residuals map, by its family name:
+# the map is the artefact that proves each acceptance family has an
+# executable check or a declared residual with review assigned, so a
+# removed row refuses like a removed behavioural case.
+WORKFLOW_VALIDATION_ROWS = (
+    "catalog declares the skill completely",
+    "enhancer declarations complete",
+    "level counts agree everywhere",
+    "signal table agrees with the catalog",
+    "companions declared, never silent",
+    "fragment protected",
+    "register and migration clauses present",
+    "declared exceptions closed and identical",
+    "no third-party content copied",
+    "behavioural cases declared",
+    "description triggers",
+    "completion criteria are checkable",
+    "decision sheet covers every normative clause",
+    "a contradiction added in prose beside intact markers",
+    "enhancer clauses beyond the extracted candidates",
+    "licence verified at origin at the approved pin",
+    "third-party content copied under another name",
+    "named source-document set",
+    "behaviour follows the declaration in real work",
+)
 
 
 def _table_rows(text: str) -> list[list[str]]:
@@ -2354,6 +2386,22 @@ def _word_number(word: str) -> int | None:
         return ones.get(parts[0], tens.get(parts[0]))
     if len(parts) == 2 and parts[0] in tens and parts[1] in ones:
         return tens[parts[0]] + ones[parts[1]]
+    return None
+
+
+def _number_word(number: int) -> str | None:
+    ones = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five",
+            6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten",
+            11: "eleven", 12: "twelve", 13: "thirteen",
+            14: "fourteen", 15: "fifteen", 16: "sixteen",
+            17: "seventeen", 18: "eighteen", 19: "nineteen"}
+    tens = {20: "twenty", 30: "thirty", 40: "forty"}
+    if number in ones:
+        return ones[number]
+    if number in tens:
+        return tens[number]
+    if 20 < number < 50:
+        return f"{tens[number // 10 * 10]}-{ones[number % 10]}"
     return None
 
 
@@ -2427,6 +2475,15 @@ def check_workflow_declarations(errors: list[str]) -> None:
         level = entry.get("level")
         if type(level) is int and level in counts:
             counts[level] += 1
+        if entry_id not in CANONICAL_EXTERNAL_ENHANCERS and \
+                entry.get("layer") != "phase tool":
+            errors.append(
+                f"catalog.json: workflow-orchestration enhancer "
+                f"{entry_id!r} layer {entry.get('layer')!r} is not "
+                "'phase tool'; the signal table carries no layer, "
+                "so the catalog layer is bound here, the two "
+                "explanation sisters apart, whose canonical "
+                "declaration pins theirs")
         install = entry.get("install", "")
         if entry_id in CANONICAL_EXTERNAL_ENHANCERS:
             continue
@@ -2538,7 +2595,69 @@ def check_workflow_declarations(errors: list[str]) -> None:
         errors.append(
             "docs/external-tools.md: enhancer counts "
             f"{counts[1]} plus {counts[2]} are not declared")
-    # Companions: licence and pin identical on every surface.
+    # The guide summaries repeat the declaration for whoever installs:
+    # plain-words counts, origins with licences, table licence cell.
+    # A summary that disagrees with the catalog refuses like the
+    # declaration itself.
+    summary = (
+        f"{_number_word(counts[1])} phase tools are offered with "
+        f"it and {_number_word(counts[2])} more only when a route "
+        "actually needs one")
+    if summary.lower() not in guide.lower():
+        errors.append(
+            "docs/external-tools.md: plain-words summary counts "
+            f"disagree with the catalog counts {counts[1]} and "
+            f"{counts[2]}; the summary is read by whoever installs")
+    by_licence: dict[str, list[str]] = {}
+    for entry in enhancers:
+        if not isinstance(entry, dict):
+            continue
+        slug = entry.get("origin", "").removeprefix(
+            "https://github.com/")
+        slugs = by_licence.setdefault(entry.get("licence", ""), [])
+        if slug and slug not in slugs:
+            slugs.append(slug)
+    stated_origins: dict[str, set[str]] = {}
+    origins_match = re.search(
+        r"The origins and licences are: ((?:[^.]|\.(?=\d))+)\.",
+        guide)
+    if origins_match:
+        for segment in origins_match.group(1).split(";"):
+            parts = [piece.strip()
+                     for part in segment.split(",")
+                     for piece in part.split(" and ")]
+            licence_at = [index for index, part in enumerate(parts)
+                          if LICENCE_NAME_RE.fullmatch(part)]
+            if licence_at and licence_at[0] >= 1:
+                stated_origins[parts[licence_at[0]]] = set(
+                    parts[:licence_at[0]])
+    if stated_origins != {licence: set(slugs)
+                           for licence, slugs in by_licence.items()}:
+        errors.append(
+            "docs/external-tools.md: origins and licences summary "
+            "disagrees with the catalog; every origin carries the "
+            "licence the catalog declares for it")
+    licence_counts: dict[str, int] = {}
+    for entry in enhancers:
+        if isinstance(entry, dict):
+            licence = entry.get("licence", "")
+            licence_counts[licence] = licence_counts.get(licence, 0) + 1
+    if len(licence_counts) == 2:
+        (majority, _), (minority, minority_count) = sorted(
+            licence_counts.items(), key=lambda pair: -pair[1])
+        cell = (f"{majority}, except the "
+                f"{_number_word(minority_count)} consolidation "
+                f"enhancers {minority}")
+        if cell not in guide:
+            errors.append(
+                "docs/external-tools.md: enhancer licence summary "
+                f"{cell!r} is not declared; the table licence cell "
+                "agrees with the catalog licences")
+    # Companions: role, licence and pin identical on every surface,
+    # vendoring stated wherever role and pin stand together. The
+    # role is checked in the sentence or table row carrying the
+    # pin, so swapping the two roles in the catalog refuses even
+    # though both role phrases stay on the surface.
     for entry in companions:
         if not isinstance(entry, dict):
             continue
@@ -2557,12 +2676,43 @@ def check_workflow_declarations(errors: list[str]) -> None:
                     f"{rel}: companion {entry.get('id')!r} licence, "
                     "origin, path or approved pin disagrees with "
                     "the catalog")
-    # Declared exceptions identical in guide and skill.
+            units = [unit for line in surfaces[rel].splitlines()
+                     for unit in line.split(". ")]
+            declaring = [unit for unit in units
+                         if pin and pin in unit and entry.get(
+                             "role", "").lower() in unit.lower()]
+            if not declaring:
+                errors.append(
+                    f"{rel}: companion {entry.get('id')!r} role "
+                    f"{entry.get('role')!r} does not stand with its "
+                    "approved pin; the role is part of the "
+                    "declaration, not a free label")
+            elif not all("vendoring" in unit.lower()
+                         for unit in declaring):
+                errors.append(
+                    f"{rel}: companion {entry.get('id')!r} is "
+                    "declared without vendoring where its role "
+                    "and pin stand; vendoring is how a companion "
+                    "enters, never a silent copy")
+    # Declared exceptions identical in guide and skill. Guide rows
+    # are read from the exceptions section without discarding
+    # malformed rows: an extra row with a fourth column is a
+    # divergence, not a row to filter away before comparing.
     skill_rows = _table_rows(surfaces[
         "skills/workflow-orchestration/references/"
         "declared-exceptions.md"])
-    guide_rows = [row for row in _table_rows(
-        surfaces["docs/agent-behaviour.md"]) if len(row) == 3]
+    guide_text = surfaces["docs/agent-behaviour.md"]
+    section = re.search(
+        r"^## Declared Muse exceptions, closed list$"
+        r"(.*?)(?=^## |\Z)",
+        guide_text, flags=re.MULTILINE | re.DOTALL)
+    if section is None:
+        errors.append(
+            "docs/agent-behaviour.md: declared exceptions section "
+            "missing; the closed list lives there and in the skill")
+        guide_rows = []
+    else:
+        guide_rows = _table_rows(section.group(1))
     if not skill_rows or skill_rows != guide_rows:
         errors.append(
             "declared exceptions: guide and skill tables diverge; "
@@ -2630,7 +2780,13 @@ def check_workflow_declarations(errors: list[str]) -> None:
                       surfaces["docs/installation.md"].lower())
     for marker in (
             "corrupt includes a register that does not parse",
+            "a `pre_v2_state` or `pre_v3_state` value other than "
+            "`null`, `\"unknown\"` or `\"asked\"`",
             "missing `pre_v3_state` key in a schema version 3 register",
+            "a missing or wrongly typed `conventions`, "
+            "`external_enhancers`, `companions` or `consumers` "
+            "object",
+            "a record field of the wrong type",
             "never read as never proposed, never asked or empty "
             "by default",
             "named source-document set whose hashes an installed "
@@ -2652,17 +2808,29 @@ def check_workflow_declarations(errors: list[str]) -> None:
         "validation-and-residuals.md"].lower())
     for marker in ("executable checks", "semantic residual, with "
                    "review assigned", "never a natural-language "
-                   "grammar", "decision sheet covers every normative "
-                   "clause", "named source-document set"):
+                   "grammar") + WORKFLOW_VALIDATION_ROWS:
         if marker not in validation:
             errors.append(
                 "validation-and-residuals.md: missing "
                 f"{marker!r}; every acceptance family has a check "
-                "or a declared residual")
-    # Enumerated contradictions in governed surfaces.
+                "or a declared residual, and every row of the map "
+                "is protected like a behavioural case")
+    # Enumerated contradictions in governed surfaces, the package
+    # README and the catalog declaration texts included: a
+    # contradiction inside the declaration itself refuses beside
+    # its protected clause.
     governed = [surfaces[rel] for rel in (
         catalogue_rel, "docs/external-tools.md",
         "docs/installation.md", "docs/agent-behaviour.md")]
+    readme_path = ROOT / "README.md"
+    if readme_path.is_file():
+        governed.append(readme_path.read_text(
+            encoding="utf-8", errors="replace"))
+    for entry in enhancers + companions:
+        if isinstance(entry, dict):
+            governed.extend(
+                str(entry.get(field, ""))
+                for field in ("role", "install", "fallback"))
     if skill_dir.is_dir():
         governed.extend(
             path.read_text(encoding="utf-8", errors="replace")
@@ -4334,16 +4502,29 @@ def check_catalog(errors: list[str]) -> None:
             install = entry.get("install")
             if isinstance(install, str):
                 lowered = install.lower()
+                # Same contradiction guard the enhancer install
+                # carries: the never-in-silence promise must not be
+                # contradicted inside the declaration itself.
+                contradictory = re.search(
+                    r"required in practice|mandatory|except|must install|"
+                    r"must use it|automatically|compulsory|obligatory|"
+                    r"do not ask|bundle it|"
+                    r"without asking|copy (?:it|its files) into|"
+                    r"in name but|only a label|"
+                    r"(?<!never )(?<!never be )install(?:ed)? silently",
+                    lowered)
                 if ("optional" not in lowered
                         or "vendoring" not in lowered
                         or "never copied" not in lowered
                         or "never required" not in lowered
-                        or "never installed silently" not in lowered):
+                        or "never installed silently" not in lowered
+                        or contradictory):
                     errors.append(
                         f"catalog.json: {item_id!r} companion "
                         f"{companion_id!r} install must state "
                         "optional, vendoring, never copied, never "
-                        "required and never installed silently"
+                        "required and never installed silently, "
+                        "without contradicting itself"
                     )
         if len(companion_ids) != len(set(companion_ids)):
             errors.append(
