@@ -8,7 +8,7 @@ Writing is event-driven, never per message and never on a timer alone. Events: `
 <YYYY-MM-DD HH:MM> | <event> | <chat label> | <detail>
 ```
 
-Detail carries what the event needs and nothing more: for a measurement, the estimated tokens, window, percentage of the compaction trigger and colour, declared as an estimate; for a compaction, how it was detected and what was re-anchored from disk; for a subagent batch, count, purpose and what returned; for a hand-over, origin, destination title, which decision-test condition held, and where the report returns; for a checkpoint, the state location and unit boundary; for a review, staffing, verdict and where findings were recorded; for a resume, policy, claim id and checkpoint; for a return, register id, status change and evidence pointer; for a watchdog, armed, polled, expired or disarmed with cadence and expiry.
+Detail carries what the event needs and nothing more: for a measurement, the estimated tokens, window, percentage of the compaction trigger and colour, declared as an estimate; for a compaction, how it was detected and what was re-anchored from disk; for a subagent batch, count, purpose and what returned; for a hand-over, origin, destination title, which decision-test condition held, and where the report returns; for a checkpoint, the state location and unit boundary; for a review, staffing, verdict and where findings were recorded; for a resume, policy, claim id and checkpoint; for a return, register id, status change and evidence pointer; for a watchdog, armed and verified with mode, cadence and expiry, woke with return id and reason, re-armed after a live check, expired unclaimed with the gap, or disarmed when the chain closed.
 
 Example, with fictional values:
 

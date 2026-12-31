@@ -60,7 +60,7 @@ States: not started, in progress, blocked, failed, done. "Done" needs a check re
 - Watchdog: disarmed
 - Claim: none
 
-Policies are `automatic-approved-run` only inside a run shape the user already approved, `announce-and-ask` as the general default, and `manual` when resumption is declared manual. An armed watchdog is written as `armed; poll every 60 minutes; armed_at 2026-01-15T09:30:00+01:00; expires 2026-01-16T09:30:00+01:00` and exists only while a chain is open. A claim is written as `id=<stable id>; checkpoint=<checkpoint id>; status=claimed; claimed_at=<ISO datetime with timezone>; by=<chat label>` before resumed work starts.
+Policies are `automatic-approved-run` only inside a run shape the user already approved, `announce-and-ask` as the general default, and `manual` when resumption is declared manual. An armed watchdog is written as `armed; mode=hook; id=example-run; poll every 60 seconds; armed_at 2026-01-15T09:30:00+01:00; expires 2026-01-16T09:30:00+01:00`, with mode `hook`, `cron` (the single scheduled reserve wake) or `manual-declared` (poll every 0 seconds, a declaration and not a protection), and exists only while a chain is open. Open returns with `disarmed` refuse validation outside manual policy, and `expires` covers the farthest open `expiry_at` with one recorded exception: the cron reserve may expire before the first open `check_at` when its single renewal wake falls inside the armed window and no later than the first open deadline — an expected `check_at`, or a received return's `expiry_at` — because that wake re-arms before coverage ends; a hook or manual declaration records no renewal wake, so neither may expire earlier. A claim is written as `id=<stable id>; checkpoint=<checkpoint id>; status=claimed; claimed_at=<ISO datetime with timezone>; by=<chat label>` before resumed work starts.
 
 ## Expected returns
 
@@ -187,7 +187,7 @@ Copy this form to `state.json` beside the narrative state and keep the governed 
     "claim": "none"
   },
   "next_step": "U2, the next unit.",
-  "open_returns": ["review-verdict-u2"]
+  "open_returns": []
 }
 ```
 

@@ -3,15 +3,15 @@
   "context_line_language": "user",
   "expected_returns_location": "workspace/example-run/expected-returns.json",
   "ledger_location": "workspace/example-run/ledger.md",
-  "notes": "Defaults are provisional until measured runs set them. Reporting is on, quiet or off; turning reporting off never turns off state checkpointing during an approved run. Each level states its form: the alarm is absolute tokens, yellow and red are percentages of the compaction trigger, quota is a percentage. Resume default is announce-and-ask; automatic-approved-run is recorded per run only inside an approved run shape, and manual is declared per run. The watchdog polls only while a chain is open, at the configured cadence and never beyond the configured maximum armed time within the absolute ceilings of 1440 poll minutes and 168 armed hours, which configuration may only lower or the contract expiry, whichever comes first. Locations are durable workspace paths, never a temporary folder. role_language defaults to English (coord, implement, review, reverify, fix, analysis); set it to the user's language for a local role vocabulary in chat titles.",
+  "notes": "Defaults are provisional until measured runs set them. Reporting is on, quiet or off; turning reporting off never turns off state checkpointing during an approved run. Each level states its form: the alarm is absolute tokens, yellow and red are percentages of the compaction trigger, quota is a percentage. Resume default is announce-and-ask; automatic-approved-run is recorded per run only inside an approved run shape, and manual is declared per run. One watchdog per run is armed and verified before the work opens and only while a chain is open: a local check at the configured cadence in seconds, a single scheduled wake as the declared reserve when the local check cannot arm, or manual-declared waiting told to the user first; never beyond the configured maximum armed time within the absolute ceilings of 86400 poll seconds and 168 armed hours, which configuration may only lower, or the contract expiry, whichever comes first. Locations are durable workspace paths, never a temporary folder. role_language defaults to English (coord, implement, review, reverify, fix, analysis); set it to the user's language for a local role vocabulary in chat titles.",
   "quota_warning_percent": 85,
   "red_percent_of_compaction_trigger": 85,
   "reporting": "on",
   "resume_default_policy": "announce-and-ask",
   "state_location": "workspace/example-run/state.md",
   "watchdog_max_armed_hours": 168,
-  "watchdog_poll_minutes": 60,
-  "watchdog_max_poll_minutes": 1440,
+  "watchdog_poll_seconds": 60,
+  "watchdog_max_poll_seconds": 86400,
   "yellow_percent_of_compaction_trigger": 70,
   "role_language": "en"
 }

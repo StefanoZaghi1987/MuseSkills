@@ -924,7 +924,7 @@ CONTEXT_CORE_SPEC = CoreSpec(
     # weakening applied to the source and regenerated everywhere would
     # otherwise pass.
     sha256=(
-        "330191f6020010781eebd297cd28e6943d06a91f5f68d40dcd89ecf1423c103f"
+        "8f63e39218b1c7a22adfd6123e4eb4c82d5ccd4f0980d00307a878c9be250cee"
     ),
     required_markers=(
         "three meters, never conflated",
@@ -950,9 +950,12 @@ CONTEXT_CORE_SPEC = CoreSpec(
         "resume contract/expected returns recorded",
         "automatic only inside approved run",
         "announce-and-ask default or declared manual",
-        "claim idempotently",
+        "claim exactly once",
         "reconcile expired returns",
-        "polling watchdog only while chain open",
+        "watchdog armed and verified before work opens or waiting begins",
+        "evidence before the return message",
+        "manual-declared with user told first",
+        "watchdog only while chain open",
         "default: stay and manage compaction",
         "decision test",
         "never threshold alone, never silently",
@@ -1693,7 +1696,7 @@ CONTEXT_FRAGMENT_MAX_CHARS = 5900
 # review staffing, inverted the colour actions and added a quota
 # exception that skipped review, and substring checks still passed.
 CONTEXT_FRAGMENT_SHA256 = (
-    "cbe9942349b81437ef695d107503f1c28c4bf732948be593d09292cb2701584b"
+    "09d6690353ef8ba187dbffaa373b170b16ea4873ab07a746343c75af2c08f1cf"
 )
 CONTEXT_FRAGMENT_MARKERS = (
     "reporting: on (on | quiet | off)",
@@ -1701,7 +1704,7 @@ CONTEXT_FRAGMENT_MARKERS = (
     "200,000 absolute tokens (provisional",
     "yellow 70%, red 85% of the compaction trigger",
     "quota warning: 85% (percentage only); resume default: announce-and-ask",
-    "watchdog poll: 60m, max armed: 7d, open chain only",
+    "watchdog local check: 60s, max armed: 7d, open chain only",
     "three meters, never conflated",
     "an estimate, never exact",
     "cannot self-measure",
@@ -1752,9 +1755,13 @@ CONTEXT_FRAGMENT_MARKERS = (
     "resume contract/expected returns recorded",
     "automatic resumption only inside approved run",
     "announce-and-ask otherwise, manual if declared",
-    "claim idempotently, reconcile expired returns",
-    "watchdog polls only while chain open",
-    "no quota event, missed runs are not recovered",
+    "claim exactly once, reconcile expired returns",
+    "open return requires watchdog armed and verified before work "
+    "opens or waiting begins",
+    "evidence written before the return message",
+    "manual-declared and user told first only when arming fails",
+    "watchdog only while chain open",
+    "no quota event, missed executions are not recovered",
     "never a temporary folder",
     "never propagate hand-over order down to running workers",
     "re-read state/rules, declare disk versus summary only",
@@ -1868,10 +1875,13 @@ CONTEXT_GUIDE_MARKERS = (
     "idempotent claim",
     "expected-returns register",
     "expired return is reconciled, not assumed failed",
-    "watchdog polls only while a chain is open",
-    "watchdog recipe is a later unit",
+    "one watchdog per run is armed and verified",
+    "before the work chat opens or coordination waits",
+    "manual-declared waiting, told to you first",
+    "a declaration, not a protection",
+    "exactly-once claim",
     "there is no quota event",
-    "missed runs are not recovered",
+    "missed executions are not recovered",
 )
 CONTEXT_INSTALLATION_MARKERS = (
     # English ready prompt.
@@ -1905,8 +1915,8 @@ CONTEXT_INSTALLATION_MARKERS = (
     '"red_percent_of_compaction_trigger":',
     '"quota_warning_percent":',
     '"resume_default_policy":',
-    '"watchdog_poll_minutes":',
-    '"watchdog_max_poll_minutes":',
+    '"watchdog_poll_seconds":',
+    '"watchdog_max_poll_seconds":',
     '"watchdog_max_armed_hours":',
     '"proposed_at":',
     '"updated_at":',
@@ -1962,9 +1972,15 @@ CONTEXT_HANDOVER_PROCEDURE_MARKERS = (
     "downgrade to announce-and-ask",
     "check-write-recheck",
     "reconciled once, not acted on twice",
-    "absolute ceiling of 1440 minutes",
-    "absolute ceiling of 168 hours",
-    "disarm on completion",
+    "absolute ceilings are 86400 poll seconds and 168 armed hours",
+    "armed and verified in both branches",
+    "evidence before its return message",
+    "exactly once by exclusive creation",
+    "manual-declared",
+    "detect_watchdog.py",
+    "watchdog-recipe.md",
+    "open returns with a disarmed watchdog refuse",
+    "disarm is recorded when no return remains open",
 )
 # Documents governed by the context-transparency logics. A formulation
 # that cuts scope, quality, subagents or review under meter pressure
@@ -2570,7 +2586,7 @@ def check_context_transparency(errors: list[str]) -> None:
                 )
     handover_skill = SKILLS_DIR / "context-handover" / "SKILL.md"
     pointed = handover_skill.is_file() and "governed-values" in handover_skill.read_text(encoding="utf-8")
-    for required in ("references/governed-values.md", "references/state-template.md", "references/structured-state-schema.json", "references/ledger-template.md", "references/expected-returns-template.md", "scripts/validate_state.py", "config.example.json", "evals/cases.json"):
+    for required in ("references/governed-values.md", "references/state-template.md", "references/structured-state-schema.json", "references/ledger-template.md", "references/expected-returns-template.md", "references/watchdog-recipe.md", "scripts/validate_state.py", "scripts/detect_watchdog.py", "config.example.json", "evals/cases.json"):
         if handover_skill.is_file() and not (SKILLS_DIR / "context-handover" / required).is_file():
             errors.append(f"skills/context-handover/{required}: missing; the procedure points at it")
     handover = SKILLS_DIR / "context-handover" / "SKILL.md"
@@ -2583,6 +2599,60 @@ def check_context_transparency(errors: list[str]) -> None:
                 errors.append(
                     "skills/context-handover/SKILL.md: resume or "
                     f"watchdog procedure missing or hidden: {marker!r}"
+                )
+    # Superseded watchdog formulations: the recipe deferred to a
+    # later unit and the 60-minute poll default were replaced by the
+    # armed mechanism; neither may survive on an operative surface.
+    # The scan covers every operative Markdown, JSON, Python,
+    # YAML, text, shell and extensionless surface in the
+    # repository -- generated core copies, WORKFLOW, READMEs,
+    # catalog, evals, scripts and workflows included -- excluding
+    # only provenance history, tests and this validator itself,
+    # which carries the phrases as markers. Narrow exact phrases
+    # only, never a natural-language grammar: a double-space or
+    # hyphen variant of a phrase is a declared residual of that
+    # narrowness, caught by review, not by widening the tripwire.
+    # One declared exception, surface-shaped as well as
+    # line-shaped: a migration line naming the old minute keys in
+    # order to migrate them into the seconds keys, only on the two
+    # surfaces that document that migration, which is the opposite
+    # of surviving as configuration.
+    superseded_watchdog = (
+        "watchdog recipe is a later unit",
+        "watchdog recipe itself is a later unit",
+        "watchdog polls only while",
+        "polling watchdog only while",
+        "watchdog_poll_minutes",
+        "watchdog_max_poll_minutes",
+        "poll every 60 minutes",
+        "watchdog poll 60 minutes",
+    )
+    for surface in sorted(ROOT.rglob("*")):
+        if not surface.is_file() or surface.suffix.lower() not in (
+                ".md", ".json", ".py", ".yml", ".yaml", ".txt",
+                ".sh", ""):
+            continue
+        rel = surface.relative_to(ROOT).as_posix()
+        if rel == "build_skills.py" or rel.startswith(
+                ("provenance/", "tests/", ".git/", "dist/")):
+            continue
+        for line in surface.read_text(
+                encoding="utf-8", errors="replace").splitlines():
+            lowered_line = line.lower()
+            for formulation in superseded_watchdog:
+                if formulation not in lowered_line:
+                    continue
+                if formulation in (
+                        "watchdog_poll_minutes",
+                        "watchdog_max_poll_minutes",
+                ) and "migrat" in lowered_line and rel in (
+                        "docs/installation.md",
+                        "skills/context-handover/SKILL.md"):
+                    continue
+                errors.append(
+                    f"{rel}: superseded watchdog formulation "
+                    f"survives: {formulation!r}; the armed "
+                    "mechanism replaced it"
                 )
     for rel in context_governed_docs():
         doc = ROOT / rel
