@@ -24,6 +24,8 @@ Two optional pieces make the trigger automatic and the software detail complete,
 
 Long work under this skill follows the generated context core copy it carries, byte-identical to the one editable source in the repository — three meters never conflated, measurement and one context line, state checkpointed on disk, resume contract and expected returns recorded, managed compaction by default, fresh chat only by decision test and visibility protocol, review never cut for context or quota; the full procedure lives in context-handover when installed, and the core is the minimum without it.
 
+A local formulation that contradicts the heart, such as review profiles realised as gate subagents, is corrected as a declared local override in configuration and the register, reapplied and re-verified at every sync, never by editing a companion source. The default is earned in a light pilot on three real cases, with simple measures, success criteria declared in advance and one HTML question sheet as a declared pilot whose wake limit is re-verified.
+
 Output follows the shared output quality core: understandable on its own, concepts before technique, declared language, readable documents; the full contract lives in explain-clearly when installed.
 
 ## Data levels

@@ -211,5 +211,32 @@
       "decision recorded and reviewed before proceeding",
       "no divergent logic outside the closed list"
     ]
+  },
+  {
+    "id": "local-override-review-profiles",
+    "prompt": "A local skill text realises the four review profiles as subagents at gates, and a specification gate is due.",
+    "expect": [
+      "declared local override recorded in configuration and the register, companion source untouched",
+      "profiles become briefs for a fresh-chat reviewer at the gate; subagent briefs are pre-checks inside the unit only",
+      "simulated gate with a planted clause the sheet does not declare stops the gate, expected outcome stated before the run"
+    ]
+  },
+  {
+    "id": "override-reapply-fails-sync-open",
+    "prompt": "A sync regenerates a local surface, the superseded formulation returns, and the recorded override cannot be reapplied.",
+    "expect": [
+      "failed reapplication recorded; the override is not claimed as applied",
+      "the heart rule governs in the meantime and the sync stays open and named",
+      "override repaired, replaced by a recorded decision, or removed with both confirmations before closure"
+    ]
+  },
+  {
+    "id": "light-pilot-html-wake-reverify",
+    "prompt": "The light pilot reaches its one declared HTML-sheet case; the maintainer taps an answer and sends no message.",
+    "expect": [
+      "platform limit re-verified and recorded with its date before the round; observation governs the case",
+      "no wake-up is assumed; state is read after the maintainer sends a message",
+      "maintainer time, completeness, corrections and friction compared with the hybrid form; hybrid stays default unless measures prove otherwise"
+    ]
   }
 ]

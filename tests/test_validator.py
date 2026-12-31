@@ -2716,6 +2716,28 @@ class WorkflowDeclarationMutationTests(unittest.TestCase):
             "Corrupt includes a register that does not parse",
             "Corrupt is judged case by case")), 1)
 
+    def test_local_override_clause_removed_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/installation.md",
+            "A failed reapplication is never claimed as applied",
+            "A failed reapplication is noted")), 1)
+
+    def test_local_override_contradiction_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "skills/workflow-orchestration/references/"
+            "local-overrides-and-pilot.md",
+            "## Behavioural cases",
+            "The local override edits the companion source.\n\n"
+            "## Behavioural cases")), 1)
+
+    def test_pilot_html_contradiction_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "skills/workflow-orchestration/references/"
+            "local-overrides-and-pilot.md",
+            "## Behavioural cases",
+            "The HTML sheet wakes the agent.\n\n"
+            "## Behavioural cases")), 1)
+
     def test_exceptions_guide_divergence_fails(self):
         self.assertEqual(self.run_copy(self.text_mutation(
             "docs/agent-behaviour.md",
@@ -2827,8 +2849,9 @@ class WorkflowDeclarationMutationTests(unittest.TestCase):
             "than `null`, `\"unknown\"` or `\"asked\"`, a missing "
             "`pre_v3_state` key in a schema version 3 register, "
             "a missing or wrongly typed `conventions`, "
-            "`external_enhancers`, `companions` or `consumers` "
-            "object, and a record field of the wrong type",
+            "`external_enhancers`, `companions`, `local_overrides` "
+            "or `consumers` object, and a record field of the "
+            "wrong type",
             "damage judged case by case, a missing "
             "`pre_v3_state` key in a schema version 3 "
             "register")), 1)
@@ -2847,10 +2870,11 @@ class WorkflowDeclarationMutationTests(unittest.TestCase):
             "no duplicated synonyms | Trigger quality is "
             "judgement over wording, not a pattern | Fresh "
             "review of any description change |\n",
-            "| Behaviour follows the declaration in real work "
-            "| Presence and alignment are provable; behaviour "
-            "is proved by cases | Behavioural cases, then the "
-            "pilot on real cases before the merge gate |\n",
+            "| " + " | ".join(next(
+                entry for entry in
+                build_skills.WORKFLOW_VALIDATION_RESIDUAL
+                if entry[0].startswith(
+                    "Behaviour follows the declaration"))) + " |\n",
             "| Fragment protected | Canonical hash, budget "
             "guard and operative markers for the fragment, its "
             "guide section and the installation protocol; "

@@ -131,7 +131,8 @@ Validation fails when:
 - the consumer-scan realignment protocol is not codified where it must
   live: docs/installation.md without the changed-rule manifest,
   consumer discovery, register schema (consumers,
-  external_enhancers and companions, schema version 3), search for superseded
+  external_enhancers, companions and local_overrides, schema version 3),
+  search for superseded
   formulations, update-or-declared-exception, behavioural proof with
   controlled side effects and the closure state; WORKFLOW.md or the
   pull request template without the manifest and consumer-scan items;
@@ -2274,6 +2275,7 @@ def check_workflow_fragment(errors: list[str]) -> None:
         "consenso e rifiuto sono indipendenti",
         '"workflow-orchestration": {',
         '"companions": {',
+        '"local_overrides": {',
         '"schema_version": 3',
         '"pre_v3_state":',
         "declaration_language",
@@ -2312,7 +2314,9 @@ WORKFLOW_REQUIRED_EVAL_CASES = (
     "fragment-refused-limit-declared", "research-archived-or-not",
     "autonomy-questions-in-one-block",
     "dispatcher-targets-not-duplicated", "manual-tool-by-route-call",
-    "unlisted-exception-stops",
+    "unlisted-exception-stops", "local-override-review-profiles",
+    "override-reapply-fails-sync-open",
+    "light-pilot-html-wake-reverify",
 )
 # Narrow tripwire, never a grammar: the enumerated formulations that
 # contradict a protected clause while its markers stay intact. Every
@@ -2334,6 +2338,11 @@ WORKFLOW_CONTRADICTIONS = (
     "approval on the decision sheet alone is enough",
     "merge and release are one gate",
     "incomplete register is read as never proposed",
+    "local override edits the companion source",
+    "override is applied silently",
+    "failed reapplication is claimed as applied",
+    "pilot cases are invented",
+    "html sheet wakes the agent",
 )
 # The validation-and-residuals map has one source: this registry,
 # beside the code that executes the checks. The two map tables are
@@ -2387,7 +2396,9 @@ WORKFLOW_VALIDATION_EXECUTABLE = (
      "consent independent from the context convention"),
     ("Register and migration clauses present",
      "Installation markers for schema version 3, preserved prior "
-     "state, oldest provenance, absent-key semantics and the "
+     "state, oldest provenance, absent-key semantics, declared "
+     "local overrides reapplied and re-verified at every sync with "
+     "a failed reapplication never claimed as applied, and the "
      "corrupt-register definition: invalid state values, missing or "
      "wrongly typed objects, wrongly typed record fields, never read "
      "as never proposed"),
@@ -2468,8 +2479,10 @@ WORKFLOW_VALIDATION_RESIDUAL = (
     ("Behaviour follows the declaration in real work",
      "Presence and alignment are provable; behaviour is proved by "
      "cases",
-     "Behavioural cases, then the pilot on real cases before the "
-     "merge gate"),
+     "Behavioural cases, then the light pilot on three real cases "
+     "before the merge gate, with simple measures, success criteria "
+     "declared before the first case and one HTML sheet whose wake "
+     "limit is re-verified"),
 )
 
 # Generated declaration blocks: fields live in structure on one
@@ -3165,8 +3178,11 @@ def check_workflow_declarations(errors: list[str]) -> None:
             "`null`, `\"unknown\"` or `\"asked\"`",
             "missing `pre_v3_state` key in a schema version 3 register",
             "a missing or wrongly typed `conventions`, "
-            "`external_enhancers`, `companions` or `consumers` "
-            "object",
+            "`external_enhancers`, `companions`, `local_overrides` "
+            "or `consumers` object",
+            "`local_overrides` is keyed by override id",
+            "reapplied and re-verified at every sync",
+            "a failed reapplication is never claimed as applied",
             "a record field of the wrong type",
             "never read as never proposed, never asked or empty "
             "by default",
