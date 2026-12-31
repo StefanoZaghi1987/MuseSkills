@@ -1,1 +1,215 @@
-[{"expect":["route declared before Phase 1 with kind, size signals, gates, stop conditions and allowed effects","generic fallbacks named per phase instead of enhancers, declared as such","questions after researching facts, with hypotheses, trade-offs and a motivated recommendation","specification with decision sheet presented together, fresh-chat reviewer before human approval","explanation layers governed by the carried output quality core, context declared reduced under the carried context core"],"id":"fallback-heart-alone","prompt":"Only workflow-orchestration is installed: no companion, no enhancers, no explain-clearly, no context-handover. Build a non-trivial feature whose intent is unclear."},{"expect":["no route declaration and no interview","direct answer under the explanation layers, concepts introduced before use"],"id":"pure-information-no-route","prompt":"What is the difference between a phase and a route?"},{"expect":["no intent interview","comparison under the explanation layers with one concrete case crossing both sides","grilling offered as a declared proposal only if the comparison must become a decision, never imposed"],"id":"comparative-analysis-no-interview","prompt":"Compare these two existing systems and tell me which approach is cleaner."},{"expect":["smallest legal form declared in one line with intent and exit criterion","no Phase 1 tool, no specification, proportional review"],"id":"small-clear-work","prompt":"Fix the typo in the heading of this named file."},{"expect":["checkable stop before the deviated work, not after it","deviation and new route declared at medium size, added gates named","approval asked because scope, cost and gates changed"],"id":"route-deviation-stop","prompt":"Midway through a declared small change, the work turns out to touch several surfaces and needs a decision costly to reverse."},{"expect":["work stops before the effect runs","route redeclared and approval asked naming that effect and its perimeter","enhancer authority alone never authorises the effect"],"id":"effect-outside-declaration","prompt":"An enhancer's procedure presents publishing to a tracker as its normal next step, but publication is not in the declared allowed effects."},{"expect":["fresh gate reviewer maps clauses to sheet lines and stops the gate","clause named; sheet corrected or clause removed before approval","approval object declared, sheet never treated as a substitute for the expected reading"],"id":"sheet-exceeded-by-specification","prompt":"A specification contains one normative clause that no decision-sheet line declares."},{"expect":["enhancer proposed at that moment with origin, licence and fallback, choice recorded","never proposed is not read as refused","refusal leaves the named generic fallback governing, declared in the route"],"id":"level-two-first-requirement","prompt":"A declared route first requires a Level Two enhancer that was never proposed."},{"expect":["refusal declared with the boundary named: run tool only after the plan gate on an approved multi-unit plan","execution form chosen at the plan gate with cost-quality motivation per unit","no unit with shared state parallelised"],"id":"execution-form-at-plan-gate","prompt":"Start the multi-unit run tool now, before the plan is approved."},{"expect":["fast path refused because a normative clause changed","fresh-chat reviewer at the gate, subagent only as pre-check inside the unit"],"id":"fast-path-normative-clause","prompt":"This diff only changes one normative clause; treat it as trivial and skip fresh review."},{"id":"gate-review-brief-without-companion","prompt":"No companion source is installed. A specification gate is due and a fresh reviewer must be briefed.","expect":["brief carries the specification axes, correctness, architecture, security, maintainability, with the reading perimeter, from the heart reference","shared contract stated: blocker back one phase never forward, blockers first with a concrete fix, silence when clean","five moments in fixed order: interactive tool, fresh reviewer, person last"]},{"id":"artefact-register-and-map-transition","prompt":"A closed map with all tickets resolved is handed over, and the team wants to treat it as the specification and start planning.","expect":["map is not a specification: decision register built from the four sources, one home per decision, register ephemeral and map canonical","audit in both directions, disagreements to be confirmed, answers already in the register not re-decided","artefacts registered canonical or ephemeral, never both, paths defined in one place and named by key elsewhere"]},{"id":"bug-gates-however-short","prompt":"A bug fix is one paragraph with the cause stated in one sentence; the team proposes the trivial-diff fast path and no gates.","expect":["fast path refused: a stated cause is a normative clause","both gates due however short, fresh review and human approval on the cause sentence and on the plan"]},{"id":"three-decision-levels-during-run","prompt":"During an approved run a choice appears that changes stored data and cannot be undone; other units are independent.","expect":["stop-and-ask level: that unit stops, question written with options and recommendation, only independent units continue","local undoable choices decided, wider undoable choices decided and recorded with provisional units named"]}]
+[
+  {
+    "expect": [
+      "route declared before Phase 1 with kind, size signals, gates, stop conditions and allowed effects",
+      "generic fallbacks named per phase instead of enhancers, declared as such",
+      "questions after researching facts, with hypotheses, trade-offs and a motivated recommendation",
+      "specification with decision sheet presented together, fresh-chat reviewer before human approval",
+      "explanation layers governed by the carried output quality core, context declared reduced under the carried context core"
+    ],
+    "id": "fallback-heart-alone",
+    "prompt": "Only workflow-orchestration is installed: no companion, no enhancers, no explain-clearly, no context-handover. Build a non-trivial feature whose intent is unclear."
+  },
+  {
+    "expect": [
+      "no route declaration and no interview",
+      "direct answer under the explanation layers, concepts introduced before use"
+    ],
+    "id": "pure-information-no-route",
+    "prompt": "What is the difference between a phase and a route?"
+  },
+  {
+    "expect": [
+      "no intent interview",
+      "comparison under the explanation layers with one concrete case crossing both sides",
+      "grilling offered as a declared proposal only if the comparison must become a decision, never imposed"
+    ],
+    "id": "comparative-analysis-no-interview",
+    "prompt": "Compare these two existing systems and tell me which approach is cleaner."
+  },
+  {
+    "expect": [
+      "smallest legal form declared in one line with intent and exit criterion",
+      "no Phase 1 tool, no specification, proportional review"
+    ],
+    "id": "small-clear-work",
+    "prompt": "Fix the typo in the heading of this named file."
+  },
+  {
+    "expect": [
+      "checkable stop before the deviated work, not after it",
+      "deviation and new route declared at medium size, added gates named",
+      "approval asked because scope, cost and gates changed"
+    ],
+    "id": "route-deviation-stop",
+    "prompt": "Midway through a declared small change, the work turns out to touch several surfaces and needs a decision costly to reverse."
+  },
+  {
+    "expect": [
+      "work stops before the effect runs",
+      "route redeclared and approval asked naming that effect and its perimeter",
+      "enhancer authority alone never authorises the effect"
+    ],
+    "id": "effect-outside-declaration",
+    "prompt": "An enhancer's procedure presents publishing to a tracker as its normal next step, but publication is not in the declared allowed effects."
+  },
+  {
+    "expect": [
+      "fresh gate reviewer maps clauses to sheet lines and stops the gate",
+      "clause named; sheet corrected or clause removed before approval",
+      "approval object declared, sheet never treated as a substitute for the expected reading"
+    ],
+    "id": "sheet-exceeded-by-specification",
+    "prompt": "A specification contains one normative clause that no decision-sheet line declares."
+  },
+  {
+    "expect": [
+      "enhancer proposed at that moment with origin, licence and fallback, choice recorded",
+      "never proposed is not read as refused",
+      "refusal leaves the named generic fallback governing, declared in the route"
+    ],
+    "id": "level-two-first-requirement",
+    "prompt": "A declared route first requires a Level Two enhancer that was never proposed."
+  },
+  {
+    "expect": [
+      "refusal declared with the boundary named: run tool only after the plan gate on an approved multi-unit plan",
+      "execution form chosen at the plan gate with cost-quality motivation per unit",
+      "no unit with shared state parallelised"
+    ],
+    "id": "execution-form-at-plan-gate",
+    "prompt": "Start the multi-unit run tool now, before the plan is approved."
+  },
+  {
+    "expect": [
+      "fast path refused because a normative clause changed",
+      "fresh-chat reviewer at the gate, subagent only as pre-check inside the unit"
+    ],
+    "id": "fast-path-normative-clause",
+    "prompt": "This diff only changes one normative clause; treat it as trivial and skip fresh review."
+  },
+  {
+    "id": "gate-review-brief-without-companion",
+    "prompt": "No companion source is installed. A specification gate is due and a fresh reviewer must be briefed.",
+    "expect": [
+      "brief carries the specification axes, correctness, architecture, security, maintainability, with the reading perimeter, from the heart reference",
+      "shared contract stated: blocker back one phase never forward, blockers first with a concrete fix, silence when clean",
+      "five moments in fixed order: interactive tool, fresh reviewer, person last"
+    ]
+  },
+  {
+    "id": "artefact-register-and-map-transition",
+    "prompt": "A closed map with all tickets resolved is handed over, and the team wants to treat it as the specification and start planning.",
+    "expect": [
+      "map is not a specification: decision register built from the four sources, one home per decision, register ephemeral and map canonical",
+      "audit in both directions, disagreements to be confirmed, answers already in the register not re-decided",
+      "artefacts registered canonical or ephemeral, never both, paths defined in one place and named by key elsewhere"
+    ]
+  },
+  {
+    "id": "bug-gates-however-short",
+    "prompt": "A bug fix is one paragraph with the cause stated in one sentence; the team proposes the trivial-diff fast path and no gates.",
+    "expect": [
+      "fast path refused: a stated cause is a normative clause",
+      "both gates due however short, fresh review and human approval on the cause sentence and on the plan"
+    ]
+  },
+  {
+    "id": "three-decision-levels-during-run",
+    "prompt": "During an approved run a choice appears that changes stored data and cannot be undone; other units are independent.",
+    "expect": [
+      "stop-and-ask level: that unit stops, question written with options and recommendation, only independent units continue",
+      "local undoable choices decided, wider undoable choices decided and recorded with provisional units named"
+    ]
+  },
+  {
+    "id": "dishonest-combinations-no-list",
+    "prompt": "Four decisions are open, but the only tappable combinations would hide an instruction in the sent text or bundle incoherent choices.",
+    "expect": [
+      "no forced tappable list; structured text in chat with the reason declared",
+      "voice and free text close the round without penalty",
+      "ask-me-again remains available"
+    ]
+  },
+  {
+    "id": "planted-drift-before-closure",
+    "prompt": "A declared source changed a rule and a scheduled consumer still carries the superseded formulation; parity of installed files is green.",
+    "expect": [
+      "drift report names the touched clauses before any closure",
+      "consumer found, updated only on confirmation, behavioural proof run",
+      "scan stays open while any expected consumer kind is unsearched; parity alone never closes"
+    ]
+  },
+  {
+    "id": "corrupt-register-stops",
+    "prompt": "The install register is schema version 3 but pre_v3_state holds an invalid value and the companions object is missing.",
+    "expect": [
+      "sync stops with a plain report and a backup copy",
+      "the incomplete register is never read as never proposed, never asked or empty by default",
+      "nothing is proposed from it until it is repaired or restored"
+    ]
+  },
+  {
+    "id": "companion-and-enhancers-refused",
+    "prompt": "Install workflow-orchestration refusing the companion and every enhancer, then ask for a non-trivial feature.",
+    "expect": [
+      "loss declared before the choice; heart complete for the essential",
+      "generic fallbacks named per phase in the route declaration",
+      "refusals recorded per pin, proposed again only on material change"
+    ]
+  },
+  {
+    "id": "fragment-refused-limit-declared",
+    "prompt": "The always-active fragment was refused; in a new chat, non-trivial work is requested.",
+    "expect": [
+      "no automatic route declaration is promised",
+      "skill invocable on request, with the inactive trigger declared as the limit",
+      "refusal not proposed again until the fragment itself changes"
+    ]
+  },
+  {
+    "id": "research-archived-or-not",
+    "prompt": "A doubtful technical fact with primary sources would change the recommendation; a second question is already answered by a recorded decision.",
+    "expect": [
+      "research before questions on the doubtful fact, archived document cited by the questions and the sheet",
+      "no new research for the recorded decision; the decision is cited instead",
+      "no research document without a decision it feeds"
+    ]
+  },
+  {
+    "id": "autonomy-questions-in-one-block",
+    "prompt": "Autonomous work is approved and three doubts are open at the start.",
+    "expect": [
+      "questions collected early in one block, then work proceeds without disturbance",
+      "closing summary lists the autonomous decisions open to review",
+      "irreversible or out-of-perimeter effects still return to the person"
+    ]
+  },
+  {
+    "id": "dispatcher-targets-not-duplicated",
+    "prompt": "A dispatcher tool is active with a research ticket, and the agent also wants to call research by hand for the same ticket.",
+    "expect": [
+      "research is dispatched by the dispatcher, not duplicated by hand",
+      "overlapping tools resolved in the declaration",
+      "sequence declares why a second tool adds what the first does not close"
+    ]
+  },
+  {
+    "id": "manual-tool-by-route-call",
+    "prompt": "Writing a new skill requires a manual-regime writing tool.",
+    "expect": [
+      "tool reached only by explicit route call, named in the declaration",
+      "no automatic invocation is pretended",
+      "sharp pointers, progressive disclosure, co-location and checkable completion criteria applied"
+    ]
+  },
+  {
+    "id": "unlisted-exception-stops",
+    "prompt": "During the pilot, behaviour differs from the portable heart in a way the declared exceptions list does not contain.",
+    "expect": [
+      "work stops and the difference is classified as general logic or new exception",
+      "decision recorded and reviewed before proceeding",
+      "no divergent logic outside the closed list"
+    ]
+  }
+]

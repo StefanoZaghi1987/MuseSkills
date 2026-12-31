@@ -89,6 +89,21 @@ Configuration (change by asking):
 <!-- workflow-orchestration:end -->
 ```
 
+## Declared Muse exceptions, closed list
+
+The workflow-orchestration heart is portable; every difference the Muse platform imposes is declared here and in the skill, identically, with a verified reason and a cost. Outside this list no divergent logic is allowed: a new difference either enters the general heart or joins this list with a recorded decision and review. The validator refuses a divergence between the two copies or a row without reason and cost.
+
+| Exception | Verified reason | Cost |
+| --- | --- | --- |
+| Question interface: chat plus tappable list of honest combinations, HTML sheet as declared pilot only | The platform offers these forms; the sheet records state but does not wake the agent, a limit re-verified at the pilot | Combinations must be honest and complete; the sheet adds a manual step |
+| Gate reviewer in a fresh chat with pointers, subagent only as pre-check | A subagent inherits the context of whoever launches it and is not fresh eyes | More chats to manage, with register, watchdog and deletion at recorded verdict |
+| No slash commands, hooks, model aliases or effort levels from the software companion | Mechanisms absent in Muse, already declared in local adaptations | The manual regime is realised as a rule, only on request or explicit route call, less mechanical than a flag |
+| Skill visibility and snake_case aliases with recorded adaptation | Only a few skills are always in the prompt; the rest are reached by search and local names differ from the originals | The trigger depends on the always-active fragment and the signal table, not on the platform catalogue alone |
+| Multi-unit run tool without context hooks and without paid-session scripts | The companion hooks do not run in Muse; the scripts open paid sessions and require an explicit command | The equivalent is context transparency plus state on disk, without automatic reinjection after compaction |
+| Always-active fragment in the instance rules, with consent and hash | It is the Muse mechanism for a rule present in every chat, already used for context transparency | Context cost on every turn, kept at the declared operative minimum |
+| Artefact delivery and citation in the native form of the surface | In Muse a disk path is not delivery; sheet and artefacts must be openable where they are cited | Every gate presents openable objects, not references |
+| Review profiles as briefs for fresh chats, declared override on the local subagent formulation | The placement decision chose the fresh chat; the companion source is not modified | Override to record, reapply and re-verify at every sync |
+
 ## Output quality is always on
 
 An output the user cannot follow is a failed output, however correct its content. This protection cannot wait for an install step, so the principle lives here and the executable contract lives in the explain-clearly skill: standalone chat, concepts introduced gradually before technique, no length cap that forces compression, declared language and level, readable document format, a quality gate before delivery, and native delivery of every promised object: a document as an openable attachment, a Space as the working object, a ready link verified to resolve, copy-ready text where it can be copied. A raw path in chat is not delivery, and on any surface the user can open a deliverable is cited only with its openable object present there — delivered, or labelled draft under review with the final destination named — or not cited at all, with only work state and delivery destination declared. Every output-producing skill carries the same short core of that contract, word for word, so selective install never loses the minimum; the validator enforces the identity.

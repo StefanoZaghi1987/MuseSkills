@@ -880,6 +880,27 @@ class ValidatorEndToEndTests(unittest.TestCase):
                 item["enhanced_by"] = ["context-handover"]
             if name in ("repository-analysis", "verify-codified-routine"):
                 item["external_enhancers"] = EXTERNAL_ENHANCERS
+            if name == "workflow-orchestration":
+                # The declarations are cross-checked across surfaces,
+                # so the fixture carries the real ones and the real
+                # reference and eval files they are checked against.
+                real = json.loads((ROOT / "catalog.json").read_text(
+                    encoding="utf-8"))
+                real_item = next(
+                    i for i in real["items"]
+                    if i["id"] == "workflow-orchestration")
+                item["external_enhancers"] = real_item[
+                    "external_enhancers"]
+                item["companions"] = real_item["companions"]
+                item["enhanced_by"] = ["context-handover"]
+                for rel in (
+                        "references/enhancer-catalogue.md",
+                        "references/declared-exceptions.md",
+                        "references/validation-and-residuals.md",
+                        "evals/cases.json"):
+                    files[f"skills/{name}/{rel}"] = (
+                        ROOT / f"skills/{name}/{rel}").read_text(
+                            encoding="utf-8")
             items.append(item)
         files["skills/demo-skill/SKILL.md"] = (
             "---\nname: demo-skill\ndescription: A demo.\n---\n"
@@ -2503,3 +2524,196 @@ class ChatNamingMutationExecutedTests(unittest.TestCase):
         mutations.append(files)
         for files in mutations:
             self.assertNotEqual(self.run_validator(files), 0)
+
+
+class WorkflowDeclarationMutationTests(unittest.TestCase):
+    """Adversarial mutations on a copy of the real repository.
+
+    Each case plants one incomplete or contradictory declaration of
+    the kind a fresh review proved could pass a single-surface
+    validator, asserts the plant really changed the copy, refreshes
+    the content hash so only the declaration check can refuse, and
+    requires validation to fail.
+    """
+
+    def run_copy(self, mutate=None) -> int:
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            repo = tmp / "repo"
+            shutil.copytree(
+                ROOT, repo,
+                ignore=shutil.ignore_patterns(
+                    ".git", "__pycache__", "dist", "*.pyc"))
+            if mutate is not None:
+                mutate(repo)
+            catalog_path = repo / "catalog.json"
+            catalog = json.loads(catalog_path.read_text(
+                encoding="utf-8"))
+            for item in catalog["items"]:
+                folder = repo / item["path"]
+                if folder.is_dir():
+                    # content_hash is defined over the folder; point
+                    # the module at the copy for this one call.
+                    original = build_skills.ROOT
+                    try:
+                        build_skills.ROOT = repo
+                        item["content_hash"] = \
+                            build_skills.content_hash(folder)
+                    finally:
+                        build_skills.ROOT = original
+            catalog_path.write_text(
+                json.dumps(catalog, indent=2) + "\n",
+                encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, "build_skills.py", "--check"],
+                cwd=repo, capture_output=True, text=True)
+            self.assertNotIn("Traceback", result.stderr)
+            return result.returncode
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def catalog_mutation(self, change):
+        def mutate(repo):
+            path = repo / "catalog.json"
+            catalog = json.loads(path.read_text(encoding="utf-8"))
+            item = next(i for i in catalog["items"]
+                        if i["id"] == "workflow-orchestration")
+            before = json.dumps(item, sort_keys=True)
+            change(item)
+            self.assertNotEqual(
+                json.dumps(item, sort_keys=True), before)
+            path.write_text(json.dumps(catalog, indent=2) + "\n",
+                            encoding="utf-8")
+        return mutate
+
+    def text_mutation(self, rel, old, new):
+        def mutate(repo):
+            path = repo / rel
+            text = path.read_text(encoding="utf-8")
+            self.assertIn(old, text)
+            path.write_text(text.replace(old, new, 1),
+                            encoding="utf-8")
+        return mutate
+
+    def test_real_repository_passes(self):
+        self.assertEqual(self.run_copy(), 0)
+
+    def test_level_flip_fails(self):
+        def change(item):
+            entry = next(e for e in item["external_enhancers"]
+                         if e["id"] == "documentation-and-adrs")
+            entry["level"] = 1
+        self.assertEqual(
+            self.run_copy(self.catalog_mutation(change)), 1)
+
+    def test_enhancer_pin_changed_fails(self):
+        def change(item):
+            entry = next(e for e in item["external_enhancers"]
+                         if e["id"] == "grilling")
+            entry["approved_pin"] = "0" * 40
+        self.assertEqual(
+            self.run_copy(self.catalog_mutation(change)), 1)
+
+    def test_companion_pin_changed_fails(self):
+        def change(item):
+            item["companions"][0]["approved_pin"] = "0" * 40
+        self.assertEqual(
+            self.run_copy(self.catalog_mutation(change)), 1)
+
+    def test_companion_licence_changed_fails(self):
+        def change(item):
+            item["companions"][0]["licence"] = "MIT"
+        self.assertEqual(
+            self.run_copy(self.catalog_mutation(change)), 1)
+
+    def test_fallback_hollowed_fails(self):
+        def change(item):
+            entry = next(e for e in item["external_enhancers"]
+                         if e["id"] == "grilling")
+            entry["fallback"] = "x"
+        self.assertEqual(
+            self.run_copy(self.catalog_mutation(change)), 1)
+
+    def test_boolean_level_fails(self):
+        def change(item):
+            entry = next(e for e in item["external_enhancers"]
+                         if e["id"] == "grilling")
+            entry["level"] = True
+        self.assertEqual(
+            self.run_copy(self.catalog_mutation(change)), 1)
+
+    def test_companion_install_without_vendoring_fails(self):
+        def change(item):
+            item["companions"][0]["install"] = item["companions"][0][
+                "install"].replace("as vendoring", "as a copy")
+        self.assertEqual(
+            self.run_copy(self.catalog_mutation(change)), 1)
+
+    def test_companion_removed_fails(self):
+        def change(item):
+            item["companions"] = item["companions"][:1]
+        self.assertEqual(
+            self.run_copy(self.catalog_mutation(change)), 1)
+
+    def test_level_two_enhancer_removed_fails(self):
+        def change(item):
+            item["external_enhancers"] = [
+                e for e in item["external_enhancers"]
+                if e["id"] != "retro"]
+        self.assertEqual(
+            self.run_copy(self.catalog_mutation(change)), 1)
+
+    def test_signal_table_fallback_changed_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "skills/workflow-orchestration/references/"
+            "enhancer-catalogue.md",
+            "generic whole-frontier attack with a recommendation "
+            "per question",
+            "generic attack")), 1)
+
+    def test_migration_clause_removed_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/installation.md",
+            "Migration preserves what is already recorded and adds "
+            "only what is missing",
+            "Migration rewrites the register")), 1)
+
+    def test_contradiction_beside_markers_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/installation.md",
+            "An unknown schema version stops the sync.",
+            "An unknown schema version stops the sync. A missing "
+            "companion key means never proposed.")), 1)
+
+    def test_corrupt_register_clause_removed_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/installation.md",
+            "Corrupt includes a register that does not parse",
+            "Corrupt is judged case by case")), 1)
+
+    def test_exceptions_guide_divergence_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/agent-behaviour.md",
+            "Combinations must be honest and complete; the sheet "
+            "adds a manual step",
+            "Combinations are free-form")), 1)
+
+    def test_behavioural_case_removed_fails(self):
+        def mutate(repo):
+            path = (repo / "skills/workflow-orchestration/evals/"
+                    "cases.json")
+            cases = json.loads(path.read_text(encoding="utf-8"))
+            cases = [c for c in cases
+                     if c["id"] != "corrupt-register-stops"]
+            path.write_text(json.dumps(cases, indent=2) + "\n",
+                            encoding="utf-8")
+        self.assertEqual(self.run_copy(mutate), 1)
+
+    def test_third_party_content_copied_fails(self):
+        def mutate(repo):
+            folder = (repo / "skills/workflow-orchestration/"
+                      "grilling")
+            folder.mkdir()
+            (folder / "SKILL.md").write_text(
+                "Copied third-party skill.\n", encoding="utf-8")
+        self.assertEqual(self.run_copy(mutate), 1)

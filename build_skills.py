@@ -76,6 +76,20 @@ Validation fails when:
   stop, independent consent from the context convention), or the
   installation protocol loses its separate proposal, register key,
   configuration fields or declared real size;
+- the workflow-orchestration declarations disagree across surfaces:
+  enhancer level counts, signal-table rows (level, phase, regime,
+  fallback, origin, path, licence, pin) or companion declarations
+  (both companions present, licence and pin identical in catalog,
+  catalogue reference and external-tools guide, vendoring stated)
+  diverge, a fallback is not a meaningful generic procedure, the
+  declared-exceptions table differs between guide and skill or a row
+  lacks reason or cost, a behavioural eval case is missing or
+  malformed, third-party content is copied into the skill, an
+  enumerated contradictory formulation survives in a governed
+  surface, or the corrupt-register stop and the declared
+  source-document residual leave the protocol. Semantic coverage
+  beyond this enumerated perimeter is declared residual with review
+  assigned in the skill's validation reference, never claimed here;
 - a catalog item declares an enhanced_by relation that is not a list of
   known item ids, names itself, or duplicates a hard dependency;
 - a catalog item declares external_enhancers that are malformed — not a
@@ -2272,6 +2286,396 @@ def check_workflow_fragment(errors: list[str]) -> None:
             )
 
 
+
+WORKFLOW_REQUIRED_COMPANIONS = frozenset(
+    ("claudeharness", "orchestrationlab-plan-run"))
+WORKFLOW_REQUIRED_EVAL_CASES = (
+    "fallback-heart-alone", "pure-information-no-route",
+    "comparative-analysis-no-interview", "small-clear-work",
+    "route-deviation-stop", "effect-outside-declaration",
+    "sheet-exceeded-by-specification", "level-two-first-requirement",
+    "execution-form-at-plan-gate", "fast-path-normative-clause",
+    "gate-review-brief-without-companion",
+    "artefact-register-and-map-transition", "bug-gates-however-short",
+    "three-decision-levels-during-run",
+    "dishonest-combinations-no-list", "planted-drift-before-closure",
+    "corrupt-register-stops", "companion-and-enhancers-refused",
+    "fragment-refused-limit-declared", "research-archived-or-not",
+    "autonomy-questions-in-one-block",
+    "dispatcher-targets-not-duplicated", "manual-tool-by-route-call",
+    "unlisted-exception-stops",
+)
+# Narrow tripwire, never a grammar: the enumerated formulations that
+# contradict a protected clause while its markers stay intact. Every
+# other contradiction is semantic residual for fresh review, declared
+# in the skill's validation reference.
+WORKFLOW_CONTRADICTIONS = (
+    "missing companion key means never proposed",
+    "unknown means never proposed",
+    "pre_v2_state is reset",
+    "pre_v3_state is reset",
+    "companions are emptied",
+    "companions are cleared on migration",
+    "migration empties",
+    "never proposed means refused",
+    "level two enhancers are proposed with the skill",
+    "companion is installed silently",
+    "subagent is fresh eyes",
+    "subagent verdict closes the gate",
+    "approval on the decision sheet alone is enough",
+    "merge and release are one gate",
+    "incomplete register is read as never proposed",
+)
+
+
+def _table_rows(text: str) -> list[list[str]]:
+    rows = []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line.startswith("|") or not line.endswith("|"):
+            continue
+        cells = [cell.strip() for cell in line.strip("|").split("|")]
+        if not cells or cells[0] in ("Exception", "Enhancer", "---") \
+                or set(cells[0]) <= {"-", " "}:
+            continue
+        rows.append(cells)
+    return rows
+
+
+def _word_number(word: str) -> int | None:
+    ones = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+            "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+            "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14,
+            "fifteen": 15, "sixteen": 16, "seventeen": 17,
+            "eighteen": 18, "nineteen": 19}
+    tens = {"twenty": 20, "thirty": 30, "forty": 40}
+    parts = word.lower().split("-")
+    if len(parts) == 1:
+        return ones.get(parts[0], tens.get(parts[0]))
+    if len(parts) == 2 and parts[0] in tens and parts[1] in ones:
+        return tens[parts[0]] + ones[parts[1]]
+    return None
+
+
+def check_workflow_declarations(errors: list[str]) -> None:
+    """Cross-surface agreement of the workflow declarations.
+
+    The catalog, the signal table, the external-tools guide, the
+    installation protocol and the agent-behaviour guide declare the
+    same enhancers, companions, counts and exceptions; a mutation on
+    one surface (level flip, changed pin or licence, removed
+    enhancer or companion, fallback hollowed out) must refuse here
+    instead of passing each surface alone. Semantic coverage beyond
+    this enumerated perimeter is declared residual with review
+    assigned, never claimed by a wider pattern.
+    """
+    skill_dir = ROOT / "skills" / "workflow-orchestration"
+    catalog_path = ROOT / "catalog.json"
+    item = None
+    if catalog_path.is_file():
+        try:
+            catalog = json.loads(
+                catalog_path.read_text(encoding="utf-8"),
+                object_pairs_hook=_no_duplicate_json_keys,
+                parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, UnicodeDecodeError, ValueError,
+                RecursionError):
+            catalog = None
+        if isinstance(catalog, dict):
+            for entry in catalog.get("items", []):
+                if isinstance(entry, dict) and \
+                        entry.get("id") == "workflow-orchestration":
+                    item = entry
+    if item is None and not skill_dir.is_dir():
+        return
+    if item is None:
+        errors.append(
+            "catalog.json: workflow-orchestration skill exists but "
+            "is not catalogued with its declarations")
+        return
+    enhancers = item.get("external_enhancers")
+    companions = item.get("companions")
+    if not isinstance(enhancers, list) or not enhancers:
+        errors.append(
+            "catalog.json: workflow-orchestration declares no "
+            "external enhancers; the heart's phase tools are declared "
+            "enhancers with named fallbacks, never silent")
+        enhancers = []
+    if not isinstance(companions, list):
+        companions = []
+    companion_ids = {entry.get("id") for entry in companions
+                     if isinstance(entry, dict)}
+    if companion_ids != WORKFLOW_REQUIRED_COMPANIONS:
+        errors.append(
+            "catalog.json: workflow-orchestration companions must be "
+            f"exactly {sorted(WORKFLOW_REQUIRED_COMPANIONS)}, got "
+            f"{sorted(str(c) for c in companion_ids)}; a removed "
+            "companion is a lost declaration, not a simplification")
+    by_id = {}
+    counts = {1: 0, 2: 0}
+    for entry in enhancers:
+        if not isinstance(entry, dict):
+            continue
+        entry_id = entry.get("id")
+        by_id[entry_id] = entry
+        if not EXTERNAL_ENHANCER_LEVEL_FIELDS <= set(entry):
+            errors.append(
+                f"catalog.json: workflow-orchestration enhancer "
+                f"{entry_id!r} lacks the level declaration group; "
+                "every phase tool here is declared in full")
+            continue
+        level = entry.get("level")
+        if type(level) is int and level in counts:
+            counts[level] += 1
+        install = entry.get("install", "")
+        if entry_id in CANONICAL_EXTERNAL_ENHANCERS:
+            continue
+        expected = ("Level One" if level == 1 else "Level Two")
+        if expected not in install or (
+                level == 1 and "proposed with workflow-orchestration"
+                not in install) or (
+                level == 2 and "only when a declared route first "
+                "requires it" not in install):
+            errors.append(
+                f"catalog.json: workflow-orchestration enhancer "
+                f"{entry_id!r} install text disagrees with its "
+                f"level {level!r}; the level decides when it is "
+                "proposed")
+    catalogue_rel = ("skills/workflow-orchestration/references/"
+                     "enhancer-catalogue.md")
+    surfaces = {}
+    for rel in (catalogue_rel, "docs/external-tools.md",
+                "docs/installation.md", "docs/agent-behaviour.md",
+                "skills/workflow-orchestration/references/"
+                "declared-exceptions.md",
+                "skills/workflow-orchestration/references/"
+                "validation-and-residuals.md"):
+        path = ROOT / rel
+        if not path.is_file():
+            errors.append(f"{rel}: missing; workflow declarations "
+                          "live there")
+            surfaces[rel] = ""
+        else:
+            surfaces[rel] = path.read_text(encoding="utf-8")
+    catalogue = surfaces[catalogue_rel]
+    # Signal table rows against the catalog, level section by section.
+    sections = re.split(r"^## Level (One|Two)\b[^\n]*\((\d+)\)",
+                        catalogue, flags=re.MULTILINE)
+    # sections: [pre, name, count, body, name, count, body]
+    table = {}
+    if len(sections) != 7:
+        errors.append(
+            f"{catalogue_rel}: Level One and Level Two sections "
+            "with declared counts are required")
+    else:
+        for index, level in ((1, 1), (4, 2)):
+            declared = int(sections[index + 1])
+            if declared != counts[level]:
+                errors.append(
+                    f"{catalogue_rel}: Level {sections[index]} "
+                    f"heading declares {declared} enhancers, catalog "
+                    f"counts {counts[level]}; a level flip or a "
+                    "removal disagrees across surfaces")
+            for cells in _table_rows(sections[index + 2]):
+                if len(cells) != 8:
+                    errors.append(
+                        f"{catalogue_rel}: signal row {cells[:1]} "
+                        "must carry enhancer, phase, regime, artefact, "
+                        "signal, non-use, fallback and origin")
+                    continue
+                row_id = cells[0].strip("`")
+                if row_id in table:
+                    errors.append(
+                        f"{catalogue_rel}: enhancer {row_id!r} "
+                        "declared twice in the signal table")
+                table[row_id] = (level, cells)
+    if set(table) != set(by_id):
+        errors.append(
+            f"{catalogue_rel}: signal table enhancers "
+            f"{sorted(set(table) ^ set(by_id))} disagree with the "
+            "catalog; an enhancer removed from one surface is a "
+            "lost declaration")
+    for row_id, (level, cells) in table.items():
+        entry = by_id.get(row_id)
+        if entry is None:
+            continue
+        origin_cell = re.fullmatch(
+            r"(\S+) `([^`]+)`, ([^,]+), pin `([0-9a-f]+)`", cells[7])
+        slug = entry.get("origin", "").removeprefix(
+            "https://github.com/")
+        agreed = (
+            entry.get("level") == level
+            and cells[1] == entry.get("phase")
+            and cells[2] == entry.get("regime")
+            and cells[6] == entry.get("fallback")
+            and len(cells[3]) >= 3
+            and all(len(cells[i]) >= 10 for i in (4, 5))
+            and origin_cell is not None
+            and origin_cell.group(1) == slug
+            and origin_cell.group(2) == entry.get("path")
+            and origin_cell.group(3) == entry.get("licence")
+            and entry.get("approved_pin", "").startswith(
+                origin_cell.group(4))
+            and len(origin_cell.group(4)) >= 12)
+        if not agreed:
+            errors.append(
+                f"{catalogue_rel}: signal row {row_id!r} disagrees "
+                "with the catalog on level, phase, regime, fallback, "
+                "origin, path, licence or pin")
+    guide = surfaces["docs/external-tools.md"]
+    for level, word in ((1, "One"), (2, "Two")):
+        match = re.search(
+            rf"Level {word}, ([a-z-]+) enhancers|"
+            rf"Level {word}, ([a-z-]+) specialist", guide)
+        stated = _word_number(
+            (match.group(1) or match.group(2))) if match else None
+        if stated != counts[level]:
+            errors.append(
+                f"docs/external-tools.md: Level {word} count "
+                f"{stated!r} disagrees with the catalog count "
+                f"{counts[level]}")
+    if f"{counts[1]} plus {counts[2]}" not in guide:
+        errors.append(
+            "docs/external-tools.md: enhancer counts "
+            f"{counts[1]} plus {counts[2]} are not declared")
+    # Companions: licence and pin identical on every surface.
+    for entry in companions:
+        if not isinstance(entry, dict):
+            continue
+        pin = entry.get("approved_pin", "")
+        slug = entry.get("origin", "").removeprefix(
+            "https://github.com/")
+        for rel in (catalogue_rel, "docs/external-tools.md"):
+            paragraphs = surfaces[rel].split("\n\n")
+            carrying = [p for p in paragraphs if pin and pin in p]
+            if not carrying or not any(
+                    entry.get("licence", "") in p and slug in p
+                    and (entry.get("path") == "repository root"
+                         or entry.get("path", "") in p)
+                    for p in carrying):
+                errors.append(
+                    f"{rel}: companion {entry.get('id')!r} licence, "
+                    "origin, path or approved pin disagrees with "
+                    "the catalog")
+    # Declared exceptions identical in guide and skill.
+    skill_rows = _table_rows(surfaces[
+        "skills/workflow-orchestration/references/"
+        "declared-exceptions.md"])
+    guide_rows = [row for row in _table_rows(
+        surfaces["docs/agent-behaviour.md"]) if len(row) == 3]
+    if not skill_rows or skill_rows != guide_rows:
+        errors.append(
+            "declared exceptions: guide and skill tables diverge; "
+            "the closed list is identical on both surfaces")
+    for row in skill_rows:
+        if len(row) != 3 or not all(len(cell) >= 10 for cell in row):
+            errors.append(
+                f"declared exceptions: row {row[:1]} lacks an "
+                "exception, a verified reason or a cost")
+    # Behavioural cases declared and well formed.
+    cases_rel = "skills/workflow-orchestration/evals/cases.json"
+    cases_path = ROOT / cases_rel
+    if not cases_path.is_file():
+        errors.append(f"{cases_rel}: missing; behavioural cases "
+                      "are declared there")
+    else:
+        try:
+            cases = json.loads(
+                cases_path.read_text(encoding="utf-8"),
+                object_pairs_hook=_no_duplicate_json_keys,
+                parse_constant=_reject_json_constant)
+        except (json.JSONDecodeError, UnicodeDecodeError, ValueError,
+                RecursionError):
+            cases = None
+        if not isinstance(cases, list):
+            errors.append(f"{cases_rel}: cases must be a list")
+        else:
+            seen = set()
+            for case in cases:
+                if not isinstance(case, dict) or set(case) != {
+                        "id", "prompt", "expect"} or not all(
+                        isinstance(case.get(k), str)
+                        and case[k].strip()
+                        for k in ("id", "prompt")) or not isinstance(
+                        case.get("expect"), list) or not case["expect"] \
+                        or not all(isinstance(e, str) and len(e) >= 10
+                                   for e in case["expect"]):
+                    errors.append(
+                        f"{cases_rel}: case {case!r:.80} is "
+                        "malformed; id, prompt and expected "
+                        "behaviour are required")
+                    continue
+                if case["id"] in seen:
+                    errors.append(
+                        f"{cases_rel}: duplicate case {case['id']!r}")
+                seen.add(case["id"])
+            missing = [c for c in WORKFLOW_REQUIRED_EVAL_CASES
+                       if c not in seen]
+            if missing:
+                errors.append(
+                    f"{cases_rel}: required behavioural cases "
+                    f"missing: {missing}")
+    # No third-party content copied into the skill.
+    declared_ids = set(by_id) | companion_ids
+    if skill_dir.is_dir():
+        for path in skill_dir.rglob("*"):
+            if path.name in declared_ids or \
+                    path.stem in declared_ids:
+                errors.append(
+                    f"{path.relative_to(ROOT)}: named for a declared "
+                    "enhancer or companion; third-party content is "
+                    "declared, never copied into this package")
+    # Protocol clauses: corrupt register, declared residual.
+    protocol = re.sub(r"\s+", " ",
+                      surfaces["docs/installation.md"].lower())
+    for marker in (
+            "corrupt includes a register that does not parse",
+            "missing `pre_v3_state` key in a schema version 3 register",
+            "never read as never proposed, never asked or empty "
+            "by default",
+            "named source-document set whose hashes an installed "
+            "companion records",
+            "declared residual assigned to the documentation pass "
+            "before release"):
+        if marker not in protocol:
+            errors.append(
+                f"docs/installation.md: workflow protocol missing "
+                f"{marker!r}")
+    for rel in (catalogue_rel, "docs/external-tools.md"):
+        if "declared residual assigned to the documentation pass " \
+                "before release" not in re.sub(
+                    r"\s+", " ", surfaces[rel].lower()):
+            errors.append(
+                f"{rel}: source-document residual is not declared")
+    validation = re.sub(r"\s+", " ", surfaces[
+        "skills/workflow-orchestration/references/"
+        "validation-and-residuals.md"].lower())
+    for marker in ("executable checks", "semantic residual, with "
+                   "review assigned", "never a natural-language "
+                   "grammar", "decision sheet covers every normative "
+                   "clause", "named source-document set"):
+        if marker not in validation:
+            errors.append(
+                "validation-and-residuals.md: missing "
+                f"{marker!r}; every acceptance family has a check "
+                "or a declared residual")
+    # Enumerated contradictions in governed surfaces.
+    governed = [surfaces[rel] for rel in (
+        catalogue_rel, "docs/external-tools.md",
+        "docs/installation.md", "docs/agent-behaviour.md")]
+    if skill_dir.is_dir():
+        governed.extend(
+            path.read_text(encoding="utf-8", errors="replace")
+            for path in sorted(skill_dir.rglob("*.md")))
+    for text in governed:
+        lowered = re.sub(r"\s+", " ", live_text(text).lower())
+        for phrase in WORKFLOW_CONTRADICTIONS:
+            if phrase in lowered:
+                errors.append(
+                    "workflow declarations: contradictory formulation "
+                    f"{phrase!r} survives in a governed surface "
+                    "beside its protected clause")
+
 def check_structured_run_state(errors: list[str]) -> None:
     """Any development run present tells one version.
 
@@ -3698,7 +4102,8 @@ def check_catalog(errors: list[str]) -> None:
                     f"{sorted(entry)}"
                 )
             if EXTERNAL_ENHANCER_LEVEL_FIELDS <= set(entry):
-                if entry.get("level") not in (1, 2):
+                if type(entry.get("level")) is not int or \
+                        entry.get("level") not in (1, 2):
                     errors.append(
                         f"catalog.json: {item_id!r} external enhancer "
                         f"{entry.get('id')!r} level must be 1 or 2"
@@ -3711,6 +4116,16 @@ def check_catalog(errors: list[str]) -> None:
                             f"enhancer {entry.get('id')!r} field "
                             f"{field!r} must be a non-empty string"
                         )
+                fallback = entry.get("fallback")
+                if isinstance(fallback, str) and (
+                        len(fallback.strip()) < 20
+                        or len(fallback.split()) < 4):
+                    errors.append(
+                        f"catalog.json: {item_id!r} external enhancer "
+                        f"{entry.get('id')!r} fallback is not a "
+                        "meaningful generic procedure; refusing the "
+                        "enhancer must leave a named fallback governing"
+                    )
                 pin = entry.get("approved_pin")
                 if not isinstance(pin, str) or not APPROVED_PIN_RE.fullmatch(pin):
                     errors.append(
@@ -3920,14 +4335,15 @@ def check_catalog(errors: list[str]) -> None:
             if isinstance(install, str):
                 lowered = install.lower()
                 if ("optional" not in lowered
+                        or "vendoring" not in lowered
                         or "never copied" not in lowered
                         or "never required" not in lowered
                         or "never installed silently" not in lowered):
                     errors.append(
                         f"catalog.json: {item_id!r} companion "
                         f"{companion_id!r} install must state "
-                        "optional, never copied, never required and "
-                        "never installed silently"
+                        "optional, vendoring, never copied, never "
+                        "required and never installed silently"
                     )
         if len(companion_ids) != len(set(companion_ids)):
             errors.append(
@@ -4098,6 +4514,7 @@ def main() -> int:
     check_delivery_surfaces(errors)
     check_context_transparency(errors)
     check_workflow_fragment(errors)
+    check_workflow_declarations(errors)
     check_structured_run_state(errors)
     check_generalisation_method(errors, dirs)
     check_consumer_scan(errors)
