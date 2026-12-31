@@ -2809,7 +2809,15 @@ class WorkflowDeclarationMutationTests(unittest.TestCase):
             "register")), 1)
 
     def test_validation_map_row_removed_fails(self):
+        # The generated-blocks row is built from its registry entry,
+        # so wording the disposition there does not stale this test;
+        # removing the row from the generated map must still refuse.
+        family, check = next(
+            entry for entry in
+            build_skills.WORKFLOW_VALIDATION_EXECUTABLE
+            if entry[0].startswith("Generated declaration blocks"))
         rows = (
+            f"| {family} | {check} |\n",
             "| Description triggers: one trigger per branch, "
             "no duplicated synonyms | Trigger quality is "
             "judgement over wording, not a pattern | Fresh "
@@ -2822,17 +2830,6 @@ class WorkflowDeclarationMutationTests(unittest.TestCase):
             "guard and operative markers for the fragment, its "
             "guide section and the installation protocol; "
             "consent independent from the context convention |\n",
-            "| Generated declaration blocks identical to their "
-            "source | The signal table, the companion blocks, the "
-            "counts block, the declared-exceptions copy and this "
-            "map are generated from their single source between "
-            "marked blocks; the validator requires exactly one "
-            "marker pair per designated block, in live text, "
-            "byte-identical to what generation produces. A hand "
-            "edit inside a block, a source changed without "
-            "regeneration, or a missing or duplicated block "
-            "refuses in any Markdown form; regenerate with "
-            "build_skills.py --sync-declarations |\n",
             "| Licence verified at origin at the approved pin "
             "| The validator proves the licence name, the full "
             "pin, the source structure and the generated "
@@ -3105,3 +3102,154 @@ class GeneratedDeclarationTests(unittest.TestCase):
                     encoding="utf-8")
                 self.assertTrue(self.check(repo))
                 self.assertEqual(self.sync(repo), 1)
+
+    def hide_block_beside_live_duplicate(self, repo, rel,
+                                         start_marker, end_marker,
+                                         kind):
+        """Hide the designated block; duplicate its content live.
+
+        The content copy carries no markers, so only a proof on the
+        designated block's own marker pair can refuse: a proof that
+        the content exists somewhere live passes this state.
+        """
+        path = repo / rel
+        text = path.read_text(encoding="utf-8")
+        start = text.index(start_marker)
+        end = text.index(end_marker) + len(end_marker)
+        block = text[start:end]
+        content = "\n".join(block.splitlines()[2:-1])
+        hidden = (f"```\n{block}\n```" if kind == "fence"
+                  else f"<!--\n{block}\n-->")
+        path.write_text(
+            text[:start] + hidden + text[end:]
+            + "\n\n" + content + "\n", encoding="utf-8")
+        return path.read_bytes()
+
+    def test_hidden_block_beside_live_duplicate_refuses(self):
+        # The five forms reproduced at fresh review: counts in the
+        # guide hidden in a fence and in a comment, the validation
+        # map, the companions reference and the exceptions guide
+        # copy hidden in a fence, each beside a live duplicate.
+        catalogue = ("skills/workflow-orchestration/references/"
+                     "enhancer-catalogue.md")
+        validation = ("skills/workflow-orchestration/references/"
+                      "validation-and-residuals.md")
+        forms = (
+            ("workflow-counts", "docs/external-tools.md", "fence"),
+            ("workflow-counts", "docs/external-tools.md", "comment"),
+            ("validation-map", validation, "fence"),
+            ("companions", catalogue, "fence"),
+            ("declared-exceptions", "docs/agent-behaviour.md",
+             "fence"),
+        )
+        for name, rel, kind in forms:
+            with self.subTest(name=name, rel=rel, kind=kind):
+                repo = self.copy_repo()
+                self.assertEqual(self.check(repo), [])
+                hidden = self.hide_block_beside_live_duplicate(
+                    repo, rel,
+                    f"<!-- generated-declaration:{name}:start -->",
+                    f"<!-- generated-declaration:{name}:end -->",
+                    kind)
+                # Validator and sync give the same verdict, and
+                # sync writes nothing on the hidden state.
+                self.assertTrue(self.check(repo), rel)
+                self.assertEqual(self.sync(repo, check=True), 1)
+                self.assertEqual(self.sync(repo), 1)
+                self.assertEqual((repo / rel).read_bytes(), hidden)
+
+    def test_exceptions_source_hidden_refuses(self):
+        rel = ("skills/workflow-orchestration/references/"
+               "declared-exceptions.md")
+        header = "| Exception | Verified reason | Cost |"
+        for label, mutate in (
+                ("unclosed fence",
+                 lambda text: text.replace(
+                     header, "```\n" + header, 1)),
+                ("closed fence",
+                 lambda text: text.replace(
+                     header, "```\n" + header, 1) + "```\n"),
+                ("comment",
+                 lambda text: text.replace(
+                     header, "<!--\n" + header, 1))):
+            with self.subTest(form=label):
+                repo = self.copy_repo()
+                self.assertEqual(self.check(repo), [])
+                path = repo / rel
+                path.write_text(
+                    mutate(path.read_text(encoding="utf-8")),
+                    encoding="utf-8")
+                self.assertTrue(self.check(repo), label)
+                self.assertEqual(self.sync(repo, check=True), 1)
+                self.assertEqual(self.sync(repo), 1)
+
+    def test_hidden_generated_core_beside_live_duplicate_refuses(self):
+        # Generated cores are in the same scope, decided upfront:
+        # the same marker-pair proof, not a separate observation.
+        repo = self.copy_repo()
+        spec = build_skills.CONTEXT_CORE_SPEC
+        rel = f"skills/{spec.targets[0]}/SKILL.md"
+        self.hide_block_beside_live_duplicate(
+            repo, rel, spec.start_marker, spec.end_marker, "fence")
+        original = build_skills.ROOT
+        try:
+            build_skills.ROOT = repo
+            errors = []
+            build_skills.check_generated_cores(
+                errors, sorted((repo / "skills").iterdir()))
+            self.assertTrue(
+                any("live" in error for error in errors), errors)
+            import contextlib
+            import io
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(
+                    build_skills.sync_cores(check=True), 1)
+        finally:
+            build_skills.ROOT = original
+
+    def test_declared_minor_forms_stay_as_declared(self):
+        # Dispositioned in the validation map, not left open:
+        # near-marker text is inert, a collapsible HTML element
+        # keeps the block reachable and live, and sync success is
+        # never a validation pass.
+        repo = self.copy_repo()
+        self.mutate_text(
+            repo, "README.md", "# MuseSkills\n",
+            "# MuseSkills\n\n"
+            "<!-- generated-declaration:companions2:start -->\n"
+            "<!-- GENERATED-DECLARATION:companions:start -->\n")
+        self.assertEqual(self.check(repo), [])
+        repo = self.copy_repo()
+        rel = "docs/external-tools.md"
+        text = (repo / rel).read_text(encoding="utf-8")
+        start_marker = ("<!-- generated-declaration:"
+                        "workflow-counts:start -->")
+        end_marker = ("<!-- generated-declaration:"
+                      "workflow-counts:end -->")
+        start = text.index(start_marker)
+        end = text.index(end_marker) + len(end_marker)
+        (repo / rel).write_text(
+            text[:start] + "<details>\n" + text[start:end]
+            + "\n</details>" + text[end:], encoding="utf-8")
+        self.assertEqual(self.check(repo), [])
+        # A shortened companion pin regenerates coherently, and
+        # the validator catalog check still refuses it.
+        repo = self.copy_repo()
+        catalog_path = repo / "catalog.json"
+        catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+        item = next(i for i in catalog["items"]
+                    if i["id"] == "workflow-orchestration")
+        item["companions"][0]["approved_pin"] = "abc123"
+        catalog_path.write_text(
+            json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
+        self.assertEqual(self.sync(repo), 0)
+        original = build_skills.ROOT
+        try:
+            build_skills.ROOT = repo
+            errors = []
+            build_skills.check_catalog(errors)
+            self.assertTrue(
+                any("approved_pin" in error for error in errors),
+                errors)
+        finally:
+            build_skills.ROOT = original

@@ -38,11 +38,12 @@ Validation fails when:
   logic or differs from its
   canonical hash, a designated long-work skill does not carry the
   generated copy byte-identical to that source between exactly one
-  pair of context-core markers, a core marker (context or output)
-  appears anywhere else in the repository outside the designated
-  surfaces and the baseline exceptions declared in this validator
-  (this validator and the two test files that define and plant
-  markers), the procedure pointer is missing, a designated
+  pair of context-core markers in live text, a core marker
+  (context or output) appears anywhere else in the repository
+  outside the designated surfaces and the baseline exceptions
+  declared in this validator (this validator and the two test
+  files that define and plant markers), the procedure pointer is
+  missing, a designated
   selective-install declaration enumerated in this validator is
   missing, or a designated skill is not enhanced_by context-handover
   in the catalog: selective install must never lose the minimum
@@ -85,10 +86,12 @@ Validation fails when:
   in catalog.json is incomplete or wrongly typed, a marked generated
   block (signal table, companions, counts, declared-exceptions copy,
   validation map) is missing, duplicated, hidden in a fence or
-  comment, or differs byte for byte from what generation produces
-  from its source, a generated-declaration marker appears outside
-  its designated surface, the closed exceptions source table is
-  malformed, a behavioural eval case is missing or malformed,
+  comment beside a duplicated live copy or not, or differs byte
+  for byte from what generation produces from its source, a
+  generated-declaration marker appears outside its designated
+  surface, the closed exceptions source table is malformed or
+  hidden in a fence or comment, a behavioural eval case is
+  missing or malformed,
   third-party content is copied into the skill under a declared
   name, an enumerated contradictory formulation survives in a
   governed surface (the package README and the catalog declaration
@@ -724,18 +727,21 @@ def check_one_marked_core(errors: list[str], rel: str, text: str, core: str,
                           source_rel: str, surface: str = "live") -> None:
     cores = extract_marked_cores(text, start_marker, end_marker)
     visible = live_text(text) if surface == "live" else copyable_text(text)
-    if cores and cores[0] not in visible:
-        errors.append(
-            f"{rel}: {label} is hidden in a comment or fence; "
-            f"it must be present in {surface} text"
-        )
-        return
     if not cores:
         errors.append(f"{rel}: {label} missing")
     elif len(cores) > 1:
         errors.append(
             f"{rel}: {len(cores)} {label}s found; exactly one, "
             "identical word for word, is allowed"
+        )
+    elif not _exactly_one_marker_pair_in(
+            visible, start_marker, end_marker):
+        # The proof is on the designated block's own markers, never
+        # on its content existing somewhere visible: a hidden block
+        # beside a duplicated visible copy refuses.
+        errors.append(
+            f"{rel}: {label} is hidden in a comment or fence; "
+            f"it must be present in {surface} text"
         )
     elif cores[0] != core:
         errors.append(
@@ -1439,15 +1445,9 @@ def sync_cores(check: bool = False) -> int:
             span = _marked_block_span(spec, raw, rel, errors)
             if span is None:
                 continue
-            start, end = span
-            block_live = "\n".join(
-                "" if line.startswith("<!-- Generated from") else line
-                for line in raw[start:end].decode(
-                    "utf-8", errors="replace"
-                ).splitlines()
-            )
-            if block_live not in live_text(
-                raw.decode("utf-8", errors="replace")
+            if not _exactly_one_marker_pair_in(
+                live_text(raw.decode("utf-8", errors="replace")),
+                spec.start_marker, spec.end_marker,
             ):
                 errors.append(
                     f"{rel}: marked {spec.name} block is hidden in a "
@@ -1586,7 +1586,6 @@ def check_generated_cores(errors: list[str], dirs: list[Path]) -> None:
         if source_text is None:
             continue
         generated = _generated_core_block(spec, source_raw)
-        generated_text = generated.decode("utf-8")
         for name in spec.targets:
             rel = f"skills/{name}/SKILL.md"
             if name not in texts:
@@ -1611,11 +1610,9 @@ def check_generated_cores(errors: list[str], dirs: list[Path]) -> None:
                         "source and run python3 build_skills.py "
                         "--sync-cores"
                     )
-                generated_live = "\n".join(
-                    "" if line.startswith("<!-- Generated from") else line
-                    for line in generated_text.splitlines()
-                )
-                if generated_text in text and generated_live not in live_text(text):
+                if not _exactly_one_marker_pair_in(
+                        live_text(text), spec.start_marker,
+                        spec.end_marker):
                     errors.append(
                         f"{rel}: generated {spec.name} copy must sit in "
                         "the live procedure text, not inside a code "
@@ -2361,10 +2358,24 @@ WORKFLOW_VALIDATION_EXECUTABLE = (
      "declared-exceptions copy and this map are generated from their "
      "single source between marked blocks; the validator requires "
      "exactly one marker pair per designated block, in live text, "
-     "byte-identical to what generation produces. A hand edit inside "
-     "a block, a source changed without regeneration, or a missing "
-     "or duplicated block refuses in any Markdown form; regenerate "
-     "with build_skills.py --sync-declarations"),
+     "byte-identical to what generation produces. The live-text "
+     "proof is on the designated block's own marker pair, the same "
+     "proof sync applies, so a block hidden in a fence or comment "
+     "beside a duplicated live copy refuses in both; the same "
+     "marker-pair proof guards generated core copies. A hand edit "
+     "inside a block, a source changed without regeneration, or a "
+     "missing or duplicated block refuses in any Markdown form; "
+     "regenerate with build_skills.py --sync-declarations. Only "
+     "exact protocol markers are governed: near-marker text, a "
+     "digit in the name, variant spacing or upper case, is inert "
+     "and renders nothing, and a block inside a collapsible HTML "
+     "element stays reachable and counts as live; neither is a "
+     "hidden form this check claims to catch. Sync regenerates "
+     "from a source sound enough to generate from and refuses a "
+     "hidden or missing block without partial writes; full "
+     "declaration validity, exact fields, full pin, licence name "
+     "and install semantics, is the catalog check above, so a "
+     "successful sync is never a validation pass"),
     ("Fragment protected",
      "Canonical hash, budget guard and operative markers for the "
      "fragment, its guide section and the installation protocol; "
@@ -2376,7 +2387,8 @@ WORKFLOW_VALIDATION_EXECUTABLE = (
      "wrongly typed objects, wrongly typed record fields, never read "
      "as never proposed"),
     ("Declared exceptions source closed",
-     "The source table in this skill carries an exception, a "
+     "The source table in this skill sits in live text, not in a "
+     "code fence or HTML comment, and carries an exception, a "
      "verified reason and a cost on every row; the guide copy is the "
      "generated block above, identical byte for byte"),
     ("Declared source-document residual present",
@@ -2417,7 +2429,9 @@ WORKFLOW_VALIDATION_RESIDUAL = (
      "repeated or a contradiction reformulated beside intact blocks",
      "The validator proves the generated blocks and the enumerated "
      "tripwire, not the meaning of narrative; a pin, count, licence "
-     "or path repeated in prose is drift no byte check sees",
+     "or path repeated in prose is drift no byte check sees, and "
+     "near-marker text or a block placed inside a collapsible HTML "
+     "element is placement judgement on the diff, declared above",
      "Fresh review of any diff touching a declaration source or the "
      "prose around its blocks; first-use review of an enhancer"),
     ("Enhancer clauses beyond the extracted candidates at the "
@@ -2663,12 +2677,23 @@ def _exceptions_source_table(errors):
             f"{WORKFLOW_EXCEPTIONS_REL}: missing; the closed "
             "exceptions list lives there")
         return None
-    lines = path.read_text(encoding="utf-8").splitlines()
+    text = path.read_text(encoding="utf-8")
+    lines = text.splitlines()
     header = "| Exception | Verified reason | Cost |"
     if lines.count(header) != 1:
         errors.append(
             f"{WORKFLOW_EXCEPTIONS_REL}: exactly one exceptions "
             "table header is required")
+        return None
+    # The source table sits in live text, not only in the raw file:
+    # the header is unique, and the strict final-block form below
+    # leaves no room for a fence or comment between header and
+    # rows, so a live header proves the designated table renders.
+    if header not in live_text(text).splitlines():
+        errors.append(
+            f"{WORKFLOW_EXCEPTIONS_REL}: exceptions source table "
+            "is hidden in a code fence or HTML comment; the source "
+            "table sits in live text")
         return None
     table = lines[lines.index(header):]
     while table and not table[-1].strip():
@@ -2834,8 +2859,14 @@ def _check_generated_declarations(errors, surfaces, enhancers,
                 f"from its source {source_label}; edit the source "
                 "and run build_skills.py --sync-declarations, never "
                 "the generated block")
-            continue
-        if content not in live_text(text):
+        # The live-text proof is on the designated block's own
+        # marker pair, exactly as sync applies it, never on the
+        # content existing somewhere live: a hidden block beside
+        # a duplicated live copy refuses in both.
+        if not _exactly_one_marker_pair_in(
+                live_text(text),
+                f"<!-- generated-declaration:{name}:start -->",
+                f"<!-- generated-declaration:{name}:end -->"):
             errors.append(
                 f"{rel}: generated-declaration:{name} block is "
                 "hidden in a code fence or HTML comment; generated "
@@ -2861,10 +2892,16 @@ def sync_declarations(check: bool = False) -> int:
     """Materialise generated declaration blocks, or report stale ones.
 
     Every source and target is checked before any file is written:
-    an unsound source, a missing surface or missing/duplicated
-    markers refuse the whole sync with no partial writes. With
-    check=True nothing is ever written; stale blocks are named and
-    the exit code is 1. Regenerating twice produces the same bytes.
+    a source not sound enough to generate from (incomplete or
+    wrongly typed declaration fields, an unclosed exceptions
+    source), a missing surface or missing, duplicated or hidden
+    markers refuse the whole sync with no partial writes. Full
+    declaration validity (exact field sets, a full approved pin, a
+    licence name, install semantics) is the validator catalog
+    check, not sync: a successful sync regenerates identity and
+    is never a validation pass. With check=True nothing is ever
+    written; stale blocks are named and the exit code is 1.
+    Regenerating twice produces the same bytes.
     """
     errors: list[str] = []
     enhancers, companions, exceptions_table = \
@@ -2895,10 +2932,10 @@ def sync_declarations(check: bool = False) -> int:
         span = _generated_block_span(text, name, rel, errors)
         if span is None:
             continue
-        live = live_text(text)
-        if f"<!-- generated-declaration:{name}:start -->" not in live \
-                or f"<!-- generated-declaration:{name}:end -->" \
-                not in live:
+        if not _exactly_one_marker_pair_in(
+                live_text(text),
+                f"<!-- generated-declaration:{name}:start -->",
+                f"<!-- generated-declaration:{name}:end -->"):
             errors.append(
                 f"{rel}: generated-declaration:{name} block is "
                 "hidden in a code fence or HTML comment; sync "
@@ -3789,6 +3826,21 @@ LEGACY_INVENTORY_ITEMS = frozenset({
     "verify-codified-routine",
     "quiet-autonomous-work",
 })
+
+
+def _exactly_one_marker_pair_in(visible: str, start_marker: str,
+                                end_marker: str) -> bool:
+    """The designated-block live proof, one definition for all users.
+
+    Validator and sync, generated declarations and generated cores
+    alike, ask whether the designated block's own marker pair sits
+    exactly once in the visible text. Content existing somewhere
+    visible never satisfies it, so a hidden block beside a
+    duplicated visible copy refuses everywhere, and the checks
+    cannot diverge into opposite verdicts on the same state.
+    """
+    return visible.count(start_marker) == 1 and \
+        visible.count(end_marker) == 1
 
 
 def strip_fenced_blocks(text: str) -> str:
