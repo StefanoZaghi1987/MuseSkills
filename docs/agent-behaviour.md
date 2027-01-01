@@ -1,6 +1,19 @@
 # Agent behaviour notes
 
-Some protections must exist automatically, without the user installing anything. They are documented here as behaviour, not packaged as skills: a skill is a reusable procedure the user activates, documentation is an always-on guardrail. Nobody would deliberately install a guardrail, and that is exactly why it cannot be one.
+Some protections must exist automatically, without the user installing anything. They are documented here as behaviour, not packaged as skills. A skill is a reusable procedure the user activates. Documentation is an always-on guardrail. Nobody would deliberately install a guardrail. That is exactly why it cannot be one.
+
+## How to read this page
+
+Most of this page is explanation. Two fenced blocks are different. They are the exact fragments proposed for your instance rules. Do not edit those blocks casually. Their hashes record consent and change.
+
+| Section | What it gives you |
+| --- | --- |
+| Importing context | Safe handling of exports and signed links |
+| Local conventions pattern | How standing local rules are kept |
+| Context transparency | Why the fragment exists, then its exact text |
+| Workflow orchestration | Why the fragment exists, then its exact text |
+| Declared exceptions | Platform differences, generated from one source |
+| Output quality | The always-on explanation and delivery principle |
 
 ## Importing context from another assistant
 
