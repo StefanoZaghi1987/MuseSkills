@@ -3005,7 +3005,7 @@ class WorkflowDeclarationMutationTests(unittest.TestCase):
 
     def test_companion_roles_swapped_fails(self):
         def change(item):
-            first, second = item["companions"]
+            first, second = item["companions"][:2]
             first["role"], second["role"] = \
                 second["role"], first["role"]
         self.assertEqual(
