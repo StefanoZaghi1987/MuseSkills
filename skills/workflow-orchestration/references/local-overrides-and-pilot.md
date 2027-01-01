@@ -40,6 +40,8 @@ Proof is a simulated gate, run before the override is claimed: a specification o
 
 The pilot decides, with evidence, whether declaration plus checkable stop becomes the default. It stays light by construction: the three cases are real work the maintainer would do anyway, chosen by eligibility as they arrive, never work invented to feed the pilot. Invented cases would measure performance on theatre, not on the work the default must serve.
 
+Simulated behavioural tests are not pilot cases and are never recorded as a real pilot passed. Enacted scenarios and mutations can prove the form and the stop order when the procedure is followed, and a maintainer may accept that evidence for a merge criterion; they prove nothing about real friction, real value, proportionate maintainer time or cost, trigger firing in a real chat, or fresh-reviewer independence. Only the three real cases decide whether the orchestration becomes the default.
+
 Eligibility is declared before the first case. At least one case is medium or large, with a question round and a gate, because that is where declaration, research and the decision sheet must pay. At least one case is small, a bug, or a document, because that is where the form must shrink without ceremony. The third case is the next eligible real case of either kind. If the real work that arrives does not cover both kinds, the gap is declared in the pilot record and the verdict is limited to the kinds actually exercised; coverage is never faked by relabelling a case.
 
 Measures stay simple enough to record in one short row per case, at closing, from what the work already produced:
