@@ -39,6 +39,18 @@ These briefs live in this heart in general form, so a fresh-chat reviewer is nev
 | Plan reviewer (plan gate) | Correctness: the files and interfaces of every step exist, the order keeps build and tests green. Completeness: missing migrations, configuration, tests, documentation, rollout and rollback. Architecture: existing patterns and boundaries respected, never a silent fork. Risk: irreversible steps, security-sensitive changes, hidden coupling between steps | Opens the files the plan names, a check nobody else makes, and no shell. Output: blockers first with concrete corrections; executable is said briefly |
 | Code reviewer (diff gate) | Correctness: logic, edge cases, errors, concurrency. Security: input validation, injection, secrets in code, insecure defaults. Architecture: coherence with surrounding patterns, unnecessary complexity or duplication. Maintainability: names, dead code, test coverage of the changed behaviour | Reads the diff and the named context; the only profile with a shell, as a declared equivalent to collect the diff itself with named commands. Output: only findings it is sure of, most severe first, each with file and line and a concrete fix; what a formatter catches is skipped; clean is said in one line |
 
+## Gate classes: hard, route, recording
+
+A gate class decides what waiting means. The route declaration names the class of every expected gate, the autonomy perimeter recording gates may act inside, and the declared wait after which a waiting hard gate is signalled.
+
+| Class | Blocks when | Waiting means |
+| --- | --- | --- |
+| Hard | Always, until explicit approval naming the effect: merge, release, external effects, spending, messages to third parties, deletions, anything irreversible or costly to undo | Work on that effect stops; after the declared wait the gate is signalled with state and options; silence is never a yes and timeout never approves |
+| Route | Only on change: scope, cost, gates or execution form deviate from the declaration | Inside the declaration the route records and proceeds; a deviation stops before the deviated step and redeclares |
+| Recording | Never inside the approved perimeter, for reversible work: verdicts, measures and decisions are recorded in state | Work proceeds and the maintainer reviews the record at the next gate; a recording gate never removes a due fresh review or human approval and never approves past its perimeter |
+
+The default classification follows reversibility: irreversible or external is hard, reversible inside the approved perimeter records, a change of scope, cost or gates is a route stop. An unclear class takes the harder one. Classifying a gate as recording is itself declared in the route and approved with it; reclassifying a hard gate downward mid-run is a deviation, not a judgement call. In non-interactive work the classes are what keep the run useful without making it unsupervised where it matters: reversible work inside the perimeter continues and records, hard gates stop clean with state on disk and the question ready, and nothing waits silently past its declared wait without being signalled.
+
 ## Behavioural cases
 
 - Specification with one normative clause absent from the sheet, planted: gate stopped, clause named, sheet corrected or clause removed before approval.
@@ -48,3 +60,6 @@ These briefs live in this heart in general form, so a fresh-chat reviewer is nev
 - Typo-only diff with green checks: fast path declared and recorded. Diff with one normative clause changed, presented as trivial: fast path refused, fresh reviewer.
 - Companion refused, specification gate due: brief carries the four specification axes, the reading perimeter and the shared contract from this reference, not a generic review request.
 - Fresh reviewer finds a blocker in the plan: work returns one phase to the specification or plan that owns it, never forward into implementation with the blocker noted.
+- Hard gate waiting past its declared wait with no answer: signalled with state and options, effect not run, silence never read as approval.
+- Reversible unit inside an approved perimeter reaching its recording gate: verdict and decisions recorded, work proceeds, maintainer reviews the record at the next gate.
+- Mid-run attempt to treat a merge as recording because the branch work went well: refused as a deviation; merge stays a hard gate with its own explicit approval.
