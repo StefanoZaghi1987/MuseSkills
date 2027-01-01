@@ -2186,6 +2186,39 @@ class HybridPerimeterTests(unittest.TestCase):
                     build_skills.ROOT = original_root
                     build_skills.DIST_DIR = original_dist
 
+    def test_archive_staging_beside_dist_same_filesystem(self):
+        # Recreation from zero reproduced a cross-device rename
+        # failure when staging lived in the system temporary folder
+        # and the repository lived on another device. Staging must
+        # be created beside DIST_DIR so the final rename stays on
+        # one filesystem.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / "skills" / "demo"
+            folder.mkdir(parents=True)
+            (folder / "README.md").write_text("# Demo\n")
+            original_root = build_skills.ROOT
+            original_dist = build_skills.DIST_DIR
+            build_skills.ROOT = root
+            build_skills.DIST_DIR = root / "dist"
+            seen = {}
+            real_mkdtemp = tempfile.mkdtemp
+
+            def recording_mkdtemp(*args, **kwargs):
+                seen.update(kwargs)
+                return real_mkdtemp(*args, **kwargs)
+
+            tempfile.mkdtemp = recording_mkdtemp
+            try:
+                built = build_skills.build_archives([folder])
+            finally:
+                tempfile.mkdtemp = real_mkdtemp
+                build_skills.ROOT = original_root
+                build_skills.DIST_DIR = original_dist
+            self.assertEqual(Path(seen["dir"]), root)
+            self.assertEqual([p.name for p in built], ["demo.zip"])
+            self.assertTrue((root / "dist" / "demo.zip").is_file())
+
     def test_unsafe_and_hidden_json_refused_end_to_end(self):
         cases = (
             ("skills/demo-skill/secret/ok.md", "x\n"),

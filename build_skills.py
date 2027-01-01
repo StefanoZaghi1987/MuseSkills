@@ -5037,7 +5037,14 @@ def build_archives(dirs: list[Path]) -> list[Path]:
     import shutil
     import tempfile
 
-    staging = Path(tempfile.mkdtemp(prefix="musesskills-dist-"))
+    # Stage beside DIST_DIR, on the same filesystem: staging in the
+    # system temporary folder makes the final rename fail with a
+    # cross-device link error wherever the repository lives on a
+    # different device from that folder, which recreation from zero
+    # in a clean environment reproduced.
+    DIST_DIR.parent.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(
+        prefix=".musesskills-dist-", dir=DIST_DIR.parent))
     built = []
     folders = archive_folders(dirs)
     for folder in folders:

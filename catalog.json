@@ -1,6 +1,6 @@
 {
   "name": "MuseSkills",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "items": [
     {
       "id": "explain-clearly",
@@ -392,7 +392,7 @@
       "id": "workflow-orchestration",
       "type": "skill",
       "path": "skills/workflow-orchestration",
-      "version": "1.11.0",
+      "version": "1.12.0",
       "portability": "portable core",
       "depends_on": [],
       "enhanced_by": [
