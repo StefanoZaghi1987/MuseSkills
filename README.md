@@ -41,6 +41,12 @@ Plus three Space templates, three automation recipes (voice-note processor, driv
 
 You choose item by item what to install, and at every later synchronisation what to add, remove or update. The short way is one ready prompt to your Muse, in English or Italian, that explains this repository in your language and installs only what you confirm: see [docs/installation.md](docs/installation.md).
 
+One choice deserves a plain explanation here. The workflow-orchestration skill declares two optional **companions**. A companion is an external source repository that can deepen the skill. Companions are offered as **vendoring**: a pinned local copy, kept with its licence shown. They are never copied into this package and never installed silently. Both are proposed during selective installation. You can refuse either one on its own.
+
+One companion carries the detailed software workflow. The other is plan-run. Plan-run helps prepare and close the run of an approved development plan. It aims at quality and at containing token cost. It also scales down. A small plan of one or two units needs no preflight checks before the run. One unit is one piece of the plan. Such a small plan is proposed as a single session.
+
+Installing plan-run does not choose how a plan will be executed. That form is chosen later, at the plan gate. The plan gate is the checkpoint where you approve the plan. The choice uses a motivated comparison. The single session is always among the alternatives. Plan-run never declares the route or approves the work. It never writes the specification or the plan, and it never builds the units. No token saving is guaranteed. Its platform limits and the proof still open are declared before you choose, in the [workflow guide](docs/workflow-orchestration.md).
+
 ## Related projects
 
 - [ClaudeSkills](https://github.com/StefanoZaghi1987/ClaudeSkills) — portable skills for Claude Code and claude.ai, the twin of this repository.
