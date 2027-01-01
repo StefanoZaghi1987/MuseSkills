@@ -8,7 +8,7 @@ A *skill* is a folder of instructions. It teaches Muse a repeatable procedure. T
 
 This repository is for a Muse user who wants useful procedures without taking a whole bundle. You can install one skill. You can add its optional modules later. You can also refuse every optional piece and still use the skill.
 
-> Status: version 1.13.0 — nine skills, three Space templates, three automation recipes, installation guide and validator. The catalog in [catalog.json](catalog.json) is the machine-readable source for selective install and sync. Selective install means choosing item by item. Sync means comparing what you have with what changed, then choosing again. Release archives are attached to the latest GitHub Release.
+> Status: version 1.13.0 — nine skills, three Space templates, three automation recipes, installation guide and validator, as declared by this tree. The catalog in [catalog.json](catalog.json) is the machine-readable source for selective install and sync. Selective install means choosing item by item. Sync means comparing what you have with what changed, then choosing again. Release archives are attached to the latest GitHub Release and carry that release's version. If that version is not 1.13.0, the archives are the earlier released package and this tree is not yet the released one.
 
 ## Start here
 
@@ -58,7 +58,17 @@ There are also three Space templates and three automation recipes. The automatio
 
 You choose item by item what to install. At every later synchronisation, you choose what to add, remove or update. The short way is one ready prompt to your Muse, in English or Italian. It explains this repository in your language. It installs only what you confirm. See [docs/installation.md](docs/installation.md).
 
-These are the choices you will meet. Each choice is separate.
+These are the choices you will meet. Each choice is separate. Words in the table:
+
+- *Heart*: the workflow-orchestration skill, the conductor that declares the route.
+- *Route*: the declared path, naming tools or fallbacks, sequence, gates and stop conditions.
+- *Enhancer*: an optional external skill that deepens one phase or one explanation layer.
+- *Level One*: enhancers proposed with the skill. *Level Two*: enhancers proposed when a route first needs one.
+- *Companion*: an optional external source repository, kept as a pinned local copy.
+- *Fragment*: a short standing rule in your instance rules.
+- *Instance rules*: the standing-rules file your agent reads in every chat, `AGENTS.md` unless you designate another single file.
+- *Fallback*: the simpler generic procedure used instead of a refused tool.
+- *Pin*: the exact approved version of an external source.
 
 | Choice | When it is proposed | If you refuse |
 | --- | --- | --- |
@@ -69,11 +79,9 @@ These are the choices you will meet. Each choice is separate.
 | Companion | During selective installation | The heart stays complete, with the loss declared |
 | Always-active fragment | Once, separately, with the exact text shown | The skill stays invocable on request |
 
-An *enhancer* is an optional external skill. It deepens one phase or one explanation layer. A *fallback* is the simpler generic procedure used instead. A *fragment* is a short standing rule in your instance rules. It reminds every chat to use a procedure. A *pin* is the exact approved version of an external source.
-
 One choice deserves a plain explanation here. The workflow-orchestration skill declares three optional **companions**. A companion is an external source repository that can deepen the skill. Companions are offered as **vendoring**: a pinned local copy, kept with its licence shown. They are never copied into this package and never installed silently. All three are proposed during selective installation. You can refuse each one on its own.
 
-The first companion is ClaudeHarness. It carries the detailed software workflow. The second is OrchestrationLab plan-run. Plan-run helps prepare and close the run of an approved development plan. It aims at quality and at containing token cost. It also scales down. A small plan of one or two units needs no preflight checks before the run. One unit is one piece of the plan. Such a small plan is proposed as a single session.
+The first companion is ClaudeHarness. It carries the detailed software phases, the canonical software routes and the complete software tool catalogue. It also carries future semantic updates of that software workflow. The heart still governs the route, the gates and the approvals. Accepting this source does not install its whole tool fleet and does not approve any work. Some ClaudeHarness mechanisms are Claude Code mechanisms, such as slash commands, hooks, model aliases and effort levels. In Muse they are realised as rules, which is less mechanical than a platform flag. Source-document completeness is reviewed at declaration and at any pin change. The validator does not prove that completeness. The second is OrchestrationLab plan-run. Plan-run helps prepare and close the run of an approved development plan. It aims at quality and at containing token cost. It also scales down. A small plan of one or two units needs no preflight checks before the run. One unit is one piece of the plan. Such a small plan is proposed as a single session.
 
 Installing plan-run does not choose how a plan will be executed. That form is chosen later, at the plan gate. The plan gate is the checkpoint where you approve the plan. The choice uses a motivated comparison. The single session is always among the alternatives. Plan-run never declares the route or approves the work. It never writes the specification or the plan, and it never builds the units. No token saving is guaranteed.
 

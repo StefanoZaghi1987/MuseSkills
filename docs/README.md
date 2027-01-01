@@ -19,4 +19,4 @@ Start with the page that matches your goal. You do not need to read every guide 
 - [Data minimisation](data-minimisation.md) — necessary, optional and never-requested fields. It also explains zero, partial and complete data levels.
 - [External tools and models](external-tools.md) — declared dependencies, origins and licences. It explains the simplified setup cycle. It also declares wait-what, show-me, workflow enhancers and companions. They are never copied into this package.
 
-The hybrid in plain words: a rigorous internal fallback is always present. Optional declared enhancers may be installed with confirmation. With the confirmed adaptation, they can be used directly for their layers. Without them, the fallback governs and nothing is lost.
+The hybrid in plain words: a rigorous internal fallback is always present. Optional declared enhancers may be installed with confirmation. With the confirmed adaptation, they can be used directly for their layers. Without them, the fallback governs and the explanation contract stays in force; the absent piece is the enhancers' specialist depth, declared before the choice.
