@@ -1,6 +1,19 @@
 # Agent behaviour notes
 
-Some protections must exist automatically, without the user installing anything. They are documented here as behaviour, not packaged as skills: a skill is a reusable procedure the user activates, documentation is an always-on guardrail. Nobody would deliberately install a guardrail, and that is exactly why it cannot be one.
+Some protections must exist automatically, without the user installing anything. They are documented here as behaviour, not packaged as skills. A skill is a reusable procedure the user activates. Documentation is an always-on guardrail. Nobody would deliberately install a guardrail. That is exactly why it cannot be one.
+
+## How to read this page
+
+Most of this page is explanation. Two fenced blocks are different. They are the exact fragments proposed for your instance rules. Do not edit those blocks casually. Their hashes record consent and change.
+
+| Section | What it gives you |
+| --- | --- |
+| Importing context | Safe handling of exports and signed links |
+| Local conventions pattern | How standing local rules are kept |
+| Context transparency | Why the fragment exists, then its exact text |
+| Workflow orchestration | Why the fragment exists, then its exact text |
+| Declared exceptions | Platform differences, generated from one source |
+| Output quality | The always-on explanation and delivery principle |
 
 ## Importing context from another assistant
 
@@ -70,7 +83,7 @@ workflow-orchestration skill (portable heart)
         |
         +--> Level One enhancers proposed with the skill
         +--> Level Two enhancers proposed when a route requires one
-        +--> declared companions, vendoring with pin and licence
+        +--> all three declared companions proposed in selective installation, vendoring with pin and licence
 ```
 
 ```markdown
@@ -101,9 +114,10 @@ The workflow-orchestration heart is portable; every difference the Muse platform
 | Gate reviewer in a fresh chat with pointers, subagent only as pre-check | A subagent inherits the context of whoever launches it and is not fresh eyes | More chats to manage, with register, watchdog and deletion at recorded verdict |
 | No slash commands, hooks, model aliases or effort levels from the software companion | Mechanisms absent in Muse, already declared in local adaptations | The manual regime is realised as a rule, only on request or explicit route call, less mechanical than a flag |
 | Skill visibility and snake_case aliases with recorded adaptation | Only a few skills are always in the prompt; the rest are reached by search and local names differ from the originals | The trigger depends on the always-active fragment and the signal table, not on the platform catalogue alone |
-| Multi-unit run tool without context hooks and without paid-session scripts | The companion hooks do not run in Muse; the scripts open paid sessions and require an explicit command | The equivalent is context transparency plus state on disk, without automatic reinjection after compaction |
+| Execution companion without its Claude Code context hooks and paid-session scripts | The companion hooks do not run in Muse; the scripts open paid sessions and require an explicit command, with separate consent for unattended work or parallel writers | The equivalent is context transparency plus state on disk, without automatic reinjection after compaction |
 | Always-active fragment in the instance rules, with consent and hash | It is the Muse mechanism for a rule present in every chat, already used for context transparency | Context cost on every turn, kept at the declared operative minimum |
 | Artefact delivery and citation in the native form of the surface | In Muse a disk path is not delivery; sheet and artefacts must be openable where they are cited | Every gate presents openable objects, not references |
+| Document companion skills made invocable by recorded projection and alias, consolidation lifecycle files installed beside them | The companion skills are written for another platform: names, invocation and the lifecycle file locations differ, and document formats build with platform tools or local Python | The projection and adaptation are recorded and re-verified at every sync; a format the platform cannot build is declared, never promised |
 | Review profiles as briefs for fresh chats, declared override on the local subagent formulation | The placement decision chose the fresh chat; the companion source is not modified | Override to record, reapply and re-verify at every sync |
 <!-- generated-declaration:declared-exceptions:end -->
 

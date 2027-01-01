@@ -1,6 +1,21 @@
 # Context transparency: what your Muse measures, reports and checkpoints
 
-You cannot see how much context a conversation holds, when automatic compaction happens, or how much plan quota the work in progress is consuming. Your Muse can read some of those values. This guide explains the convention that makes it measure them, report them in one line, checkpoint state on disk before a boundary, record how work resumes and which returns are expected, manage compaction in the same conversation by default, and open a fresh conversation only where that genuinely helps — never silently, and never just because a number crossed a line. The convention itself — the exact fragment installed into your instance rules, with your consent — lives in [agent-behaviour.md](agent-behaviour.md); this page is the explanation behind it.
+You cannot see how much context a conversation holds. You cannot see when automatic compaction happens. You cannot see how much plan quota current work is consuming. Your Muse can read some of those values. This guide explains the convention behind the reports. It measures the values and reports them in one line. It checkpoints state on disk before a boundary. It records how work resumes and which returns are expected. It manages compaction in the same conversation by default. It opens a fresh conversation only where that genuinely helps. That opening is never silent. It never happens just because a number crossed a line. The exact fragment installed into your instance rules, with your consent, lives in [agent-behaviour.md](agent-behaviour.md). This page is the explanation behind it.
+
+## Map
+
+- [The three meters](#the-three-meters) separates context, quota and subagent contexts.
+- [When it measures, and the context line](#when-it-measures-and-the-context-line) explains reporting points.
+- [Green, yellow, red — and quota](#green-yellow-red--and-quota) explains the colour behaviour.
+- [Configuration](#configuration) lists defaults you can change by asking.
+- [Installing the convention, once](#installing-the-convention-once) explains consent and refusal.
+- **State on disk, compaction, and when a fresh chat earns its place** explains recovery.
+- [Review is a quality gate, never the cut](#review-is-a-quality-gate-never-the-cut) explains review under pressure.
+- [Honest limits](#honest-limits) states what cannot be measured or enforced.
+
+## Words used here
+
+**Context** is what one conversation currently holds. **Compaction** is automatic summarising when that conversation grows too large. **Quota** is aggregate plan consumption across chats and background work. A **subagent** is a secondary agent launched inside a unit. A **checkpoint** is state written to disk at a verified boundary. A **watchdog** is a local check that wakes coordination when evidence appears or time expires.
 
 ## The three meters
 
@@ -94,35 +109,13 @@ And never silently. Before a fresh chat opens, Muse writes in this chat why it o
 
 ## One interface, decision package first
 
-You talk to one chat for a run: its coordination chat. You do not
-need the main chat for it. Worker chats are designed to be opened:
-you can open one at any moment, so silent means only that no action is
-needed from you there and nothing is cited there that you cannot open
-there. Their operational return goes to the recorded origin chat,
-and outcome, class and next step come to coordination; you are
-only in coordination, which brings you the explanation,
-the question or the decision in the one place.
+You talk to one chat for a run: its coordination chat. You do not need the main chat for it. Worker chats are designed to be opened: you can open one at any moment, so silent means only that no action is needed from you there and nothing is cited there that you cannot open there. Their operational return goes to the recorded origin chat, and outcome, class and next step come to coordination; you are only in coordination, which brings you the explanation, the question or the decision in the one place.
 
-Before an important step, an architecture change, or a unit
-boundary with doubts or value choices, you get one preventive
-decision package first: the analysis already done, options with
-trade-offs, a recommendation, what each choice costs, and what it
-forecloses.
-After that, work proceeds autonomously inside the perimeter you
-approved, without re-asking what the package settled.
+Before an important step, an architecture change, or a unit boundary with doubts or value choices, you get one preventive decision package first: the analysis already done, options with trade-offs, a recommendation, what each choice costs, and what it forecloses. After that, work proceeds autonomously inside the perimeter you approved, without re-asking what the package settled.
 
-In an interactive session, important questions and value choices
-come to you. In an autonomous or non-interactive session, each
-intermediate step gets its own deep dive, the decision is taken
-and recorded with its reason in the narrative Decisions taken
-table, with the governed fields in state.json updated, and you see
-the summary at the gate or milestone; work never blocks waiting
-for a report. Irreversible actions and anything outside the
-approved perimeter always come to you, in both modes.
+In an interactive session, important questions and value choices come to you. In an autonomous or non-interactive session, each intermediate step gets its own deep dive, the decision is taken and recorded with its reason in the narrative Decisions taken table, with the governed fields in state.json updated, and you see the summary at the gate or milestone; work never blocks waiting for a report. Irreversible actions and anything outside the approved perimeter always come to you, in both modes.
 
-Background subagents work inside a unit; fresh chats exist only
-where true independence at a boundary earns them. Review, reverify and analysis chats are deleted once the verdict is recorded, fix chats once the fix is applied and verified, state and register are updated and no open return references them;
-the implementation chat goes at unit closure and coordination at run end. The essential evidence is in the state before any deletion, the list of deleted chats is recorded, and coordination deletes deletable chats at every gate and received return, before any gate is declared.
+Background subagents work inside a unit; fresh chats exist only where true independence at a boundary earns them. Review, reverify and analysis chats are deleted once the verdict is recorded, fix chats once the fix is applied and verified, state and register are updated and no open return references them; the implementation chat goes at unit closure and coordination at run end. The essential evidence is in the state before any deletion, the list of deleted chats is recorded, and coordination deletes deletable chats at every gate and received return, before any gate is declared.
 
 ## Subagents
 
