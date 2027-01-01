@@ -2745,9 +2745,15 @@ class WorkflowDeclarationMutationTests(unittest.TestCase):
                     self.run_copy(self.catalog_mutation(change)), 1)
 
     def test_invalid_utf8_declaration_surface_fails(self):
-        # A declaration surface that is not UTF-8 refuses by name;
-        # decoding with replacement would let it pass silently.
+        # A governed or declaration surface that is not UTF-8
+        # refuses by name end to end, whichever check reads it
+        # first; decoding with replacement would let it pass
+        # silently, and run_copy forbids a traceback.
         for rel in ("docs/external-tools.md",
+                    "docs/installation.md",
+                    "docs/agent-behaviour.md",
+                    "skills/workflow-orchestration/SKILL.md",
+                    "skills/workflow-orchestration/README.md",
                     "skills/workflow-orchestration/references/"
                     "declared-exceptions.md"):
             with self.subTest(rel=rel):
@@ -2755,6 +2761,27 @@ class WorkflowDeclarationMutationTests(unittest.TestCase):
                     path = repo / rel
                     path.write_bytes(
                         path.read_bytes() + b"\n\xff\xfe\n")
+                self.assertEqual(self.run_copy(mutate), 1)
+
+    def test_gate_eval_case_removed_fails(self):
+        # The gate behavioural cases are required cases: removing
+        # any one of them refuses, so the proof of the gate logic
+        # cannot be deleted silently.
+        for case_id in ("front-load-noninteractive-run",
+                        "hard-gate-wait-never-timeout-yes",
+                        "recording-gate-inside-perimeter"):
+            with self.subTest(case_id=case_id):
+                def mutate(repo, case_id=case_id):
+                    path = (repo / "skills/workflow-orchestration"
+                            / "evals/cases.json")
+                    cases = json.loads(path.read_text(
+                        encoding="utf-8"))
+                    kept = [case for case in cases
+                            if case["id"] != case_id]
+                    self.assertEqual(len(kept), len(cases) - 1)
+                    path.write_text(
+                        json.dumps(kept, indent=2) + "\n",
+                        encoding="utf-8")
                 self.assertEqual(self.run_copy(mutate), 1)
 
     def test_companion_install_without_vendoring_fails(self):

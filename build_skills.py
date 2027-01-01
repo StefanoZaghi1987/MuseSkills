@@ -90,8 +90,8 @@ Validation fails when:
   for byte from what generation produces from its source, a
   generated-declaration marker appears outside its designated
   surface, the closed exceptions source table is malformed or
-  hidden in a fence or comment, a behavioural eval case is
-  missing or malformed,
+  hidden in a fence or comment, a governed surface is not plain
+  UTF-8, a behavioural eval case is missing or malformed,
   third-party content is copied into the skill under a declared
   name, an enumerated contradictory formulation survives in a
   governed surface (exactly the set WORKFLOW_GOVERNED_SURFACES
@@ -212,6 +212,30 @@ PORTABILITY_LABELS = ("muse only", "portable core", "portable")
 ALLOWLIST_SUBSTRINGS = ("Stefano Zaghi", "StefanoZaghi1987")
 TEXT_SUFFIXES = None  # every file is scanned: lint perimeter equals archive perimeter
 SKIP_DIRS = {".git", "dist", "__pycache__"}
+
+
+def _read_utf8_surface(rel, errors):
+    """One validator surface as text, or None refusing by name.
+
+    The single safe reading path for governed and declaration
+    surfaces, reused by every check that reads one, whichever
+    runs first: invalid UTF-8 is a named refusal, recorded once
+    per surface, never a traceback and never decoded with
+    replacement, which would let the surface pass silently. A
+    missing surface is the caller's named error.
+    """
+    path = ROOT / rel
+    if not path.is_file():
+        return None
+    try:
+        return path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        if not any(error.startswith(f"{rel}: not UTF-8")
+                   for error in errors):
+            errors.append(
+                f"{rel}: not UTF-8 text; surfaces the validator "
+                "reads are plain UTF-8")
+        return None
 
 
 def load_denylist() -> list[str]:
@@ -634,7 +658,10 @@ def check_skills(errors: list[str]) -> list[Path]:
         if not skill_md.is_file():
             errors.append(f"{rel}: missing SKILL.md")
             continue
-        frontmatter = parse_frontmatter(skill_md.read_text(encoding="utf-8"))
+        skill_text = _read_utf8_surface(f"{rel}/SKILL.md", errors)
+        if skill_text is None:
+            continue
+        frontmatter = parse_frontmatter(skill_text)
         if frontmatter is None:
             errors.append(f"{rel}/SKILL.md: missing or invalid frontmatter")
             continue
@@ -655,7 +682,9 @@ def check_skills(errors: list[str]) -> list[Path]:
         if not readme.is_file():
             errors.append(f"{rel}: missing human README.md")
             continue
-        readme_text = readme.read_text(encoding="utf-8")
+        readme_text = _read_utf8_surface(f"{rel}/README.md", errors)
+        if readme_text is None:
+            continue
         lowered = live_text(readme_text).lower()
         if "portability" not in lowered or not any(
             label in lowered for label in PORTABILITY_LABELS
@@ -664,7 +693,7 @@ def check_skills(errors: list[str]) -> list[Path]:
         if "data levels" not in lowered and "zero data" not in lowered:
             errors.append(f"{rel}/README.md: data levels not declared")
 
-        body = live_text(skill_md.read_text(encoding="utf-8")).lower()
+        body = live_text(skill_text).lower()
         declared = lowered
         for keyword in CAPABILITY_KEYWORDS:
             if keyword in body and keyword not in declared:
@@ -836,9 +865,9 @@ def check_output_core(errors: list[str], dirs: list[Path]) -> None:
         if not skill_md.is_file():
             continue
         rel = folder.relative_to(ROOT).as_posix()
-        check_one_core(
-            errors, f"{rel}/SKILL.md", skill_md.read_text(encoding="utf-8"), core
-        )
+        skill_text = _read_utf8_surface(f"{rel}/SKILL.md", errors)
+        if skill_text is not None:
+            check_one_core(errors, f"{rel}/SKILL.md", skill_text, core)
     prompt = ROOT / "automations" / "repository-watch" / "analysis-prompt.md"
     if prompt.parent.is_dir() and not prompt.is_file():
         errors.append(
@@ -1253,7 +1282,9 @@ def check_selective_install_declarations(errors: list[str]) -> None:
                 "specification"
             )
             continue
-        raw = path.read_text(encoding="utf-8", errors="replace")
+        raw = _read_utf8_surface(rel, errors)
+        if raw is None:
+            continue
         scope = declaration[3] if len(declaration) > 3 else None
         if scope == "frontmatter":
             frontmatter = parse_frontmatter(raw) or {}
@@ -1272,10 +1303,11 @@ def check_selective_install_declarations(errors: list[str]) -> None:
         path = ROOT / rel
         if not path.is_file():
             continue
+        surface_text = _read_utf8_surface(rel, errors)
+        if surface_text is None:
+            continue
         prose = re.sub(
-            r"\s+", " ",
-            live_text(path.read_text(
-                encoding="utf-8", errors="replace")).lower())
+            r"\s+", " ", live_text(surface_text).lower())
         if enumeration not in prose:
             errors.append(
                 f"{rel}: designated long-work enumeration is stale; "
@@ -1591,7 +1623,11 @@ def check_generated_cores(errors: list[str], dirs: list[Path]) -> None:
         if skill_md.is_file():
             raw = skill_md.read_bytes()
             raw_texts[name] = raw
-            texts[name] = raw.decode("utf-8", errors="replace")
+            try:
+                texts[name] = raw.decode("utf-8")
+            except UnicodeDecodeError:
+                _read_utf8_surface(f"skills/{name}/SKILL.md", errors)
+                texts[name] = ""
     for name, text in texts.items():
         variant_markers = len(re.findall(r"<!--\s*(?:context|output)-core\s*:\s*(?:start|end)\s*-->", text, re.IGNORECASE))
         exact_markers = sum(text.count(f"<!-- {core}-core:{edge} -->") for core in ("context", "output") for edge in ("start", "end"))
@@ -1633,7 +1669,7 @@ def check_generated_cores(errors: list[str], dirs: list[Path]) -> None:
             try:
                 text = raw.decode("utf-8")
             except UnicodeDecodeError:
-                errors.append(f"{rel}: not valid UTF-8")
+                _read_utf8_surface(rel, errors)
                 continue
             span = _marked_block_span(spec, raw, rel, errors)
             if span is not None:
@@ -2211,7 +2247,9 @@ def check_workflow_fragment(errors: list[str]) -> None:
             "workflow-orchestration always-on fragment lives there"
         )
         return
-    text = behaviour.read_text(encoding="utf-8")
+    text = _read_utf8_surface("docs/agent-behaviour.md", errors)
+    if text is None:
+        return
     starts = text.count(WORKFLOW_FRAGMENT_START)
     ends = text.count(WORKFLOW_FRAGMENT_END)
     if starts != 1 or ends != 1:
@@ -2296,8 +2334,11 @@ def check_workflow_fragment(errors: list[str]) -> None:
             "installation protocol lives there"
         )
         return
-    protocol = re.sub(r"\s+", " ",
-                      installation.read_text(encoding="utf-8").lower())
+    installation_text = _read_utf8_surface(
+        "docs/installation.md", errors)
+    if installation_text is None:
+        return
+    protocol = re.sub(r"\s+", " ", installation_text.lower())
     for marker in (
         "workflow-orchestration convention in docs/agent-behaviour.md",
         "consent and refusal are independent from the "
@@ -2348,6 +2389,9 @@ WORKFLOW_REQUIRED_EVAL_CASES = (
     "unlisted-exception-stops", "local-override-review-profiles",
     "override-reapply-fails-sync-open",
     "light-pilot-html-wake-reverify",
+    "front-load-noninteractive-run",
+    "hard-gate-wait-never-timeout-yes",
+    "recording-gate-inside-perimeter",
 )
 # Narrow tripwire, never a grammar: the enumerated formulations that
 # contradict a protected clause while its markers stay intact. Every
@@ -2407,6 +2451,18 @@ WORKFLOW_GOVERNED_SURFACES = (
      "every Markdown file under "
      "`skills/workflow-orchestration/`"),
 )
+
+
+def _is_workflow_governed_surface(rel: str) -> bool:
+    """Whether rel is in the governed set the constant names."""
+    for kind, label in WORKFLOW_GOVERNED_SURFACES:
+        if kind == "file" and rel == label:
+            return True
+        if kind == "skill-markdown" and rel.startswith(
+                "skills/workflow-orchestration/") and \
+                rel.endswith(".md"):
+            return True
+    return False
 
 
 def _workflow_governed_surface_list() -> str:
@@ -2496,7 +2552,10 @@ WORKFLOW_VALIDATION_EXECUTABLE = (
      "The eval cases exist with unique ids, a prompt and expected "
      "behaviour, including the negative cases: specification "
      "exceeding its sheet, route deviation, dishonest combinations, "
-     "planted drift, corrupt register"),
+     "planted drift, corrupt register, and the gate cases: "
+     "front-loaded questions in a non-interactive run, a waiting "
+     "hard gate never approved by timeout, a recording gate inside "
+     "the approved perimeter; removing a required case refuses"),
     ("Enumerated contradictions tripwired",
      "The enumerated contradictory formulations refuse in the "
      "raw text of exactly these governed surfaces, fenced "
@@ -2614,27 +2673,6 @@ def _number_word(number: int) -> str:
     if 20 < number < 50:
         return f"{tens[number // 10 * 10]}-{ones[number % 10]}"
     return str(number)
-
-
-def _read_utf8_surface(rel, errors):
-    """One declaration surface as text, or None refusing by name.
-
-    Invalid UTF-8 is a named refusal, never a traceback and never
-    decoded with replacement, which would let the surface pass
-    silently. A missing surface is the caller's named error.
-    """
-    path = ROOT / rel
-    if not path.is_file():
-        return None
-    try:
-        return path.read_text(encoding="utf-8")
-    except UnicodeDecodeError:
-        if not any(error.startswith(f"{rel}: not UTF-8")
-                   for error in errors):
-            errors.append(
-                f"{rel}: not UTF-8 text; declaration surfaces are "
-                "plain UTF-8")
-        return None
 
 
 def _declaration_field_errors(entry, fields, label, errors):
@@ -3074,7 +3112,12 @@ def _check_generated_declarations(errors, surfaces, enhancers,
         rel = path.relative_to(ROOT).as_posix()
         if rel in ("build_skills.py", "tests/test_validator.py"):
             continue
-        text = path.read_text(encoding="utf-8", errors="replace")
+        if _is_workflow_governed_surface(rel):
+            text = _read_utf8_surface(rel, errors)
+            if text is None:
+                continue
+        else:
+            text = path.read_text(encoding="utf-8", errors="replace")
         for match in GENERATED_DECLARATION_MARKER_RE.finditer(text):
             if (match.group(1), rel) not in designated:
                 errors.append(
@@ -3124,7 +3167,8 @@ def sync_declarations(check: bool = False) -> int:
         try:
             text = raw.decode("utf-8")
         except UnicodeDecodeError:
-            errors.append(f"{rel}: not UTF-8 text")
+            if f"{rel}: not UTF-8 text" not in errors:
+                errors.append(f"{rel}: not UTF-8 text")
             continue
         span = _generated_block_span(text, name, rel, errors)
         if span is None:
@@ -3298,9 +3342,12 @@ def check_workflow_declarations(errors: list[str]) -> None:
                     f"{path.relative_to(ROOT)}: named for a declared "
                     "enhancer or companion; third-party content is "
                     "declared, never copied into this package")
-    # Protocol clauses: corrupt register, enumerated source documents.
-    protocol = re.sub(r"\s+", " ",
-                      (surfaces["docs/installation.md"] or "").lower())
+    # Protocol clauses: corrupt register, enumerated source
+    # documents. A surface already refused by name (missing or
+    # not UTF-8) adds no marker cascade beside that refusal.
+    protocol = None if surfaces["docs/installation.md"] is None \
+        else re.sub(r"\s+", " ",
+                    surfaces["docs/installation.md"].lower())
     for marker in (
             "corrupt includes a register that does not parse",
             "a `pre_v2_state` or `pre_v3_state` value other than "
@@ -3319,23 +3366,24 @@ def check_workflow_declarations(errors: list[str]) -> None:
             "keys of `source_hashes` are exactly that enumerated set",
             "sha-256 over the file bytes with line endings "
             "normalised to lf"):
-        if marker not in protocol:
+        if protocol is not None and marker not in protocol:
             errors.append(
                 f"docs/installation.md: workflow protocol missing "
                 f"{marker!r}")
     for rel in (WORKFLOW_CATALOGUE_REL, "docs/external-tools.md"):
-        if "source documents are enumerated in `catalog.json`" \
-                not in re.sub(
-                    r"\s+", " ", (surfaces[rel] or "").lower()):
+        if surfaces[rel] is not None and \
+                "source documents are enumerated in `catalog.json`" \
+                not in re.sub(r"\s+", " ", surfaces[rel].lower()):
             errors.append(
                 f"{rel}: enumerated source documents are not declared")
-    validation = re.sub(
-        r"\s+", " ", (surfaces[WORKFLOW_VALIDATION_REL] or "").lower())
+    validation = None if surfaces[WORKFLOW_VALIDATION_REL] is None \
+        else re.sub(r"\s+", " ",
+                    surfaces[WORKFLOW_VALIDATION_REL].lower())
     for marker in ("executable checks", "semantic residual, with "
                    "review assigned", "never a natural-language "
                    "grammar", "generated declaration blocks identical "
                    "to their source"):
-        if marker not in validation:
+        if validation is not None and marker not in validation:
             errors.append(
                 "validation-and-residuals.md: missing "
                 f"{marker!r}; the map declares structure and "
@@ -3600,7 +3648,9 @@ def check_context_transparency(errors: list[str]) -> None:
             "always-on fragment lives there"
         )
         return
-    text = behaviour.read_text(encoding="utf-8")
+    text = _read_utf8_surface("docs/agent-behaviour.md", errors)
+    if text is None:
+        return
     starts = text.count(CONTEXT_FRAGMENT_START)
     ends = text.count(CONTEXT_FRAGMENT_END)
     if starts != 1 or ends != 1:
@@ -3872,8 +3922,8 @@ def check_context_transparency(errors: list[str]) -> None:
             "docs/installation.md: missing; the one-time "
             "context-transparency proposal lives there"
         )
-    else:
-        installation_text = installation.read_text(encoding="utf-8")
+    elif (installation_text := _read_utf8_surface(
+            "docs/installation.md", errors)) is not None:
         copyable_installation = fenced_text(installation_text).lower()
         live_installation = live_text(installation_text).lower()
         blocks = [block.lower() for block in fenced_blocks(installation_text)]
@@ -3951,8 +4001,14 @@ def check_context_transparency(errors: list[str]) -> None:
         if rel == "build_skills.py" or rel.startswith(
                 ("provenance/", "tests/", ".git/", "dist/")):
             continue
-        for line in surface.read_text(
-                encoding="utf-8", errors="replace").splitlines():
+        if _is_workflow_governed_surface(rel):
+            surface_text = _read_utf8_surface(rel, errors)
+            if surface_text is None:
+                continue
+        else:
+            surface_text = surface.read_text(
+                encoding="utf-8", errors="replace")
+        for line in surface_text.splitlines():
             lowered_line = line.lower()
             for formulation in superseded_watchdog:
                 if formulation not in lowered_line:
@@ -3974,8 +4030,10 @@ def check_context_transparency(errors: list[str]) -> None:
         if not doc.is_file():
             continue
         import html as _html
-        lowered_doc = _html.unescape(doc.read_text(
-            encoding="utf-8", errors="replace")).lower()
+        doc_text = _read_utf8_surface(rel, errors)
+        if doc_text is None:
+            continue
+        lowered_doc = _html.unescape(doc_text).lower()
         lowered_doc = lowered_doc.replace("\u200b", "").replace("\xa0", " ")
         lowered_doc = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", lowered_doc)
         lowered_doc = re.sub(r"<[^>]+>", " ", lowered_doc)
@@ -4578,8 +4636,9 @@ def check_consumer_scan(errors: list[str]) -> None:
           "none left unsearched", "stays open")),
     )
     installation = ROOT / "docs/installation.md"
-    if installation.is_file():
-        text = installation.read_text(encoding="utf-8")
+    text = _read_utf8_surface("docs/installation.md", errors) \
+        if installation.is_file() else None
+    if text is not None:
         for clause, minimum in (("only if I confirm", 2),
                                 ("solo se confermo", 2),
                                 ("exception only as I confirm", 1),
@@ -4599,7 +4658,10 @@ def check_consumer_scan(errors: list[str]) -> None:
             errors.append(f"{rel}: missing; the consumer-scan protocol "
                           "lives there")
             continue
-        text = path.read_text(encoding="utf-8").lower()
+        surface_text = _read_utf8_surface(rel, errors)
+        if surface_text is None:
+            continue
+        text = surface_text.lower()
         for phrase in phrases:
             if phrase.lower() not in text:
                 errors.append(
@@ -4738,16 +4800,13 @@ def check_catalog(errors: list[str]) -> None:
     if not readme.is_file():
         errors.append("README.md: missing; the status version lives there")
     else:
-        try:
-            readme_text = readme.read_text(encoding="utf-8")
-            readme_text = live_text(readme_text)
-            readme_text = re.sub(r"`[^`\n]*`", "", readme_text)
-        except UnicodeDecodeError:
-            readme_text = ""
+        readme_raw = _read_utf8_surface("README.md", errors)
+        readme_text = live_text(readme_raw or "")
+        readme_text = re.sub(r"`[^`\n]*`", "", readme_text)
         matches = re.findall(r"Status: version (\d+\.\d+\.\d+)", readme_text)
-        if len(matches) != 1:
+        if readme_raw is not None and len(matches) != 1:
             errors.append("README.md: exactly one status version line is required")
-        elif matches[0] != catalog.get("version"):
+        elif matches and matches[0] != catalog.get("version"):
             errors.append(
                 "README.md: status version disagrees with catalog.json version"
             )
@@ -5117,10 +5176,12 @@ def check_catalog(errors: list[str]) -> None:
         carries_core = False
         for core_rel in ("SKILL.md", "analysis-prompt.md"):
             core_file = ROOT / item_path / core_rel
-            if core_file.is_file() and "<!-- output-core:start -->" in \
-                    core_file.read_text(encoding="utf-8",
-                                        errors="replace"):
-                carries_core = True
+            if core_file.is_file():
+                core_text = _read_utf8_surface(
+                    f"{item_path}/{core_rel}", errors)
+                if core_text is not None and \
+                        "<!-- output-core:start -->" in core_text:
+                    carries_core = True
         if carries_core:
             for required in CANONICAL_EXTERNAL_ENHANCERS:
                 if required not in external_ids:
