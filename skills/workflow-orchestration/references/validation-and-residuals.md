@@ -34,7 +34,7 @@ prose outside the blocks: semantic residual, fresh review on diff
 | Companion source documents enumerated | Each companion declaration in catalog.json carries a non-empty source_documents list of unique relative paths inside its declared path; the generated companion blocks repeat that exact set, and the installation protocol makes those paths the exact keys of source_hashes. Whether the chosen set is semantically complete at the approved pin stays review, declared below |
 | No third-party content copied | No folder or file inside this skill is named for a declared enhancer or companion; content copied under another name or pasted into a reference is semantic residual below, not claimed here |
 | Behavioural cases declared | The eval cases exist with unique ids, a prompt and expected behaviour, including the negative cases: specification exceeding its sheet, route deviation, dishonest combinations, planted drift, corrupt register |
-| Enumerated contradictions tripwired | The enumerated contradictory formulations refuse in the governed surfaces, the package README and the catalog declaration texts included; a reformulated contradiction is semantic residual below, never claimed by a wider pattern |
+| Enumerated contradictions tripwired | The enumerated contradictory formulations refuse in the raw text of the governed surfaces, fenced copyable prompts included, the package README and the catalog declaration texts included; a reformulated contradiction is semantic residual below, never claimed by a wider pattern |
 
 ## Semantic residual, with review assigned
 

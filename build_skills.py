@@ -2471,9 +2471,10 @@ WORKFLOW_VALIDATION_EXECUTABLE = (
      "planted drift, corrupt register"),
     ("Enumerated contradictions tripwired",
      "The enumerated contradictory formulations refuse in the "
-     "governed surfaces, the package README and the catalog "
-     "declaration texts included; a reformulated contradiction is "
-     "semantic residual below, never claimed by a wider pattern"),
+     "raw text of the governed surfaces, fenced copyable prompts "
+     "included, the package README and the catalog declaration "
+     "texts included; a reformulated contradiction is semantic "
+     "residual below, never claimed by a wider pattern"),
 )
 WORKFLOW_VALIDATION_RESIDUAL = (
     ("Description triggers: one trigger per branch, no duplicated "
@@ -3270,7 +3271,11 @@ def check_workflow_declarations(errors: list[str]) -> None:
     # Enumerated contradictions in governed surfaces, the package
     # README and the catalog declaration texts included: a
     # contradiction inside the declaration itself refuses beside
-    # its protected clause.
+    # its protected clause. The scan reads raw text, fenced
+    # blocks included, because the copyable installation prompts
+    # are fences and are the most operative surface in the
+    # package; live text stays for the presence proofs it exists
+    # for, never for this tripwire.
     governed = [surfaces[rel] or "" for rel in (
         WORKFLOW_CATALOGUE_REL, "docs/external-tools.md",
         "docs/installation.md", "docs/agent-behaviour.md")]
@@ -3289,7 +3294,7 @@ def check_workflow_declarations(errors: list[str]) -> None:
             path.read_text(encoding="utf-8", errors="replace")
             for path in sorted(skill_dir.rglob("*.md")))
     for text in governed:
-        lowered = re.sub(r"\s+", " ", live_text(text).lower())
+        lowered = re.sub(r"\s+", " ", text.lower())
         for phrase in WORKFLOW_CONTRADICTIONS:
             if phrase in lowered:
                 errors.append(

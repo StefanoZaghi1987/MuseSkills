@@ -2762,8 +2762,35 @@ class WorkflowDeclarationMutationTests(unittest.TestCase):
     def test_companion_universal_timing_contradiction_fails(self):
         # The Phase 4 source is proposed only when the chosen
         # execution form requires it; the universal selective-
-        # installation formulation beside that clause refuses, in
-        # the operative prompt and in the guide alike.
+        # installation formulation beside that clause refuses
+        # inside both copyable prompt fences (English and
+        # Italian), in the protocol prose outside any fence, and
+        # in the guide alike. The tripwire scans raw governed
+        # text, so a fence is not a hiding place.
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/installation.md",
+            "companions. Before that form is chosen it stays never "
+            "proposed,\nwhich is not a refusal.\n"
+            "Realignment is behaviour",
+            "companions. Before that form is chosen it stays never "
+            "proposed,\nwhich is not a refusal. Declared companion "
+            "sources, such as a software-workflow companion or a "
+            "Phase 4 run source, are proposed in selective "
+            "installation as vendoring.\n"
+            "Realignment is behaviour")), 1)
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/installation.md",
+            "esecuzione, e il mio rifiuto è registrato per pin "
+            "sotto companions.\nPrima che quella forma sia scelta "
+            "resta mai proposta, che non è un\nrifiuto.\n"
+            "Il riallineamento",
+            "esecuzione, e il mio rifiuto è registrato per pin "
+            "sotto companions.\nPrima che quella forma sia scelta "
+            "resta mai proposta, che non è un\nrifiuto. Le "
+            "sorgenti compagne dichiarate, come un compagno per "
+            "il workflow software o una sorgente fase 4, vanno "
+            "proposte in installazione selettiva.\n"
+            "Il riallineamento")), 1)
         self.assertEqual(self.run_copy(self.text_mutation(
             "docs/installation.md",
             "An unknown schema version stops the sync.",
