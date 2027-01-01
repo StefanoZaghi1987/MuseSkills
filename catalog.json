@@ -1059,7 +1059,7 @@
       "prerequisites": [
         "always-active fragment for the automatic route trigger (optional convention, declared separately; without it the skill is invocable on request and the limit is declared)"
       ],
-      "content_hash": "sha256:1750eb255a89887892982abb9c0c1c305f396fc4a9bc1978aff25e59be74d57a"
+      "content_hash": "sha256:56200de069b9be61805a059f0e76ba9940edda775464711b8a8e1bad254069e0"
     }
   ]
 }

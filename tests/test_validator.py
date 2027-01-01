@@ -2716,6 +2716,47 @@ class WorkflowDeclarationMutationTests(unittest.TestCase):
         self.assertEqual(
             self.run_copy(self.catalog_mutation(change)), 1)
 
+    def test_malformed_declaration_ids_and_origin_ports_fail(self):
+        # Wrongly typed ids and an unparsable origin port refuse by
+        # name, never with a traceback: run_copy forbids Traceback in
+        # stderr, so each plant proves the named-refusal path.
+        def enhancer_id_list(item):
+            entry = next(e for e in item["external_enhancers"]
+                         if e["id"] == "grilling")
+            entry["id"] = ["grilling"]
+
+        def companion_id_object(item):
+            item["companions"][0]["id"] = {"id": "claudeharness"}
+
+        def enhancer_origin_bad_port(item):
+            entry = next(e for e in item["external_enhancers"]
+                         if e["id"] == "grilling")
+            entry["origin"] = "https://example.com:abc/x"
+
+        def companion_origin_bad_port(item):
+            item["companions"][0]["origin"] = \
+                "https://example.com:abc/x"
+
+        for change in (enhancer_id_list, companion_id_object,
+                       enhancer_origin_bad_port,
+                       companion_origin_bad_port):
+            with self.subTest(change=change.__name__):
+                self.assertEqual(
+                    self.run_copy(self.catalog_mutation(change)), 1)
+
+    def test_invalid_utf8_declaration_surface_fails(self):
+        # A declaration surface that is not UTF-8 refuses by name;
+        # decoding with replacement would let it pass silently.
+        for rel in ("docs/external-tools.md",
+                    "skills/workflow-orchestration/references/"
+                    "declared-exceptions.md"):
+            with self.subTest(rel=rel):
+                def mutate(repo, rel=rel):
+                    path = repo / rel
+                    path.write_bytes(
+                        path.read_bytes() + b"\n\xff\xfe\n")
+                self.assertEqual(self.run_copy(mutate), 1)
+
     def test_companion_install_without_vendoring_fails(self):
         def change(item):
             item["companions"][0]["install"] = item["companions"][0][
@@ -3101,6 +3142,35 @@ class GeneratedDeclarationTests(unittest.TestCase):
         text = path.read_text(encoding="utf-8")
         self.assertIn(old, text, rel)
         path.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+    def test_governed_set_named_in_map_guide_and_residual(self):
+        # The tripwire claim names exactly the governed set the
+        # scan assembles from its one constant; the guide points
+        # at the map instead of claiming its own prose, and the
+        # unscanned readable surfaces are named as residual.
+        validation = (ROOT / "skills/workflow-orchestration/"
+                      "references/validation-and-residuals.md"
+                      ).read_text(encoding="utf-8")
+        for kind, label in build_skills.WORKFLOW_GOVERNED_SURFACES:
+            with self.subTest(kind=kind, label=label):
+                self.assertIn(label, validation)
+        for unscanned in (
+                "docs/workflow-orchestration.md outside its "
+                "changed-rule manifest",
+                "skills/README.md", "docs/README.md",
+                "provenance/workflow-orchestration/README.md",
+                "catalog item descriptions"):
+            with self.subTest(unscanned=unscanned):
+                self.assertIn(unscanned, validation)
+        guide = (ROOT / "docs/workflow-orchestration.md").read_text(
+            encoding="utf-8")
+        self.assertIn(
+            "governed surfaces named in the [validation map]"
+            "(../skills/workflow-orchestration/references/"
+            "validation-and-residuals.md)", guide)
+        self.assertIn(
+            "including this guide outside its changed-rule "
+            "manifest, are not scanned", guide)
 
     def test_hand_edit_inside_block_any_form_refuses(self):
         catalogue = ("skills/workflow-orchestration/references/"

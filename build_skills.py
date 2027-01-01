@@ -94,13 +94,14 @@ Validation fails when:
   missing or malformed,
   third-party content is copied into the skill under a declared
   name, an enumerated contradictory formulation survives in a
-  governed surface (the package README and the catalog declaration
-  texts included), or the corrupt-register definition and the
-  enumerated companion source documents leave the protocol.
-  Narrative
-  prose outside the generated blocks, including a governed field
-  repeated there, is declared semantic residual with review
-  assigned in the skill's validation reference, never claimed here;
+  governed surface (exactly the set WORKFLOW_GOVERNED_SURFACES
+  names, generated into the validation map), or the
+  corrupt-register definition and the enumerated companion
+  source documents leave the protocol. Narrative prose outside
+  the generated blocks, including a governed field repeated
+  there and readable surfaces outside the governed set, is
+  declared semantic residual with review assigned in the
+  skill's validation reference, never claimed here;
 - a catalog item declares an enhanced_by relation that is not a list of
   known item ids, names itself, or duplicates a hard dependency;
 - a catalog item declares external_enhancers that are malformed — not a
@@ -2388,6 +2389,33 @@ WORKFLOW_CONTRADICTIONS = (
     "the declared companions, a software-workflow companion and a "
     "phase 4 run source, are offered as vendoring",
 )
+# The tripwire's governed set has one source: this constant. The
+# scan in check_workflow_declarations assembles its texts from it
+# and the validation map below generates its tripwire row from it,
+# so the named set and the scanned set cannot drift apart. Every
+# other readable surface is unscanned by this tripwire and is
+# named as semantic residual in the map, never claimed here.
+WORKFLOW_GOVERNED_SURFACES = (
+    ("file", "docs/external-tools.md"),
+    ("file", "docs/installation.md"),
+    ("file", "docs/agent-behaviour.md"),
+    ("file", "README.md"),
+    ("catalog-declaration-texts",
+     "the catalog declaration texts (the role, install, fallback, "
+     "signal and non-use fields of enhancers and companions)"),
+    ("skill-markdown",
+     "every Markdown file under "
+     "`skills/workflow-orchestration/`"),
+)
+
+
+def _workflow_governed_surface_list() -> str:
+    """The governed set as the validation map names it."""
+    return "; ".join(
+        f"`{label}`" if kind == "file" else label
+        for kind, label in WORKFLOW_GOVERNED_SURFACES)
+
+
 # The validation-and-residuals map has one source: this registry,
 # beside the code that executes the checks. The two map tables are
 # generated from it, so a removed, emptied, renamed or hidden row
@@ -2471,9 +2499,11 @@ WORKFLOW_VALIDATION_EXECUTABLE = (
      "planted drift, corrupt register"),
     ("Enumerated contradictions tripwired",
      "The enumerated contradictory formulations refuse in the "
-     "raw text of the governed surfaces, fenced copyable prompts "
-     "included, the package README and the catalog declaration "
-     "texts included; a reformulated contradiction is semantic "
+     "raw text of exactly these governed surfaces, fenced "
+     "copyable prompts included: "
+     + _workflow_governed_surface_list()
+     + "; a reformulated contradiction, and an exact formulation "
+     "on a readable surface outside this set, is semantic "
      "residual below, never claimed by a wider pattern"),
 )
 WORKFLOW_VALIDATION_RESIDUAL = (
@@ -2492,12 +2522,20 @@ WORKFLOW_VALIDATION_RESIDUAL = (
     ("Prose around the generated blocks, including a governed field "
      "repeated or a contradiction reformulated beside intact blocks",
      "The validator proves the generated blocks and the enumerated "
-     "tripwire, not the meaning of narrative; a pin, count, licence "
-     "or path repeated in prose is drift no byte check sees, and "
-     "near-marker text or a block placed inside a collapsible HTML "
-     "element is placement judgement on the diff, declared above",
-     "Fresh review of any diff touching a declaration source or the "
-     "prose around its blocks; first-use review of an enhancer"),
+     "tripwire over its named governed surfaces, not the meaning "
+     "of narrative; a pin, count, licence or path repeated in "
+     "prose is drift no byte check sees, and near-marker text or "
+     "a block placed inside a collapsible HTML element is "
+     "placement judgement on the diff, declared above. Readable "
+     "surfaces outside the governed set are not scanned by the "
+     "tripwire at all, exact enumerated formulations included: "
+     "the guide docs/workflow-orchestration.md outside its "
+     "changed-rule manifest, skills/README.md, docs/README.md, "
+     "provenance/workflow-orchestration/README.md and the "
+     "catalog item descriptions in catalog.json",
+     "Fresh review of any diff touching a declaration source, the "
+     "prose around its blocks or an unscanned readable surface "
+     "named here; first-use review of an enhancer"),
     ("Enhancer clauses beyond the extracted candidates at the "
      "approved pin",
      "Permanent audit limit: dispositions complete on extracted "
@@ -2578,6 +2616,27 @@ def _number_word(number: int) -> str:
     return str(number)
 
 
+def _read_utf8_surface(rel, errors):
+    """One declaration surface as text, or None refusing by name.
+
+    Invalid UTF-8 is a named refusal, never a traceback and never
+    decoded with replacement, which would let the surface pass
+    silently. A missing surface is the caller's named error.
+    """
+    path = ROOT / rel
+    if not path.is_file():
+        return None
+    try:
+        return path.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        if not any(error.startswith(f"{rel}: not UTF-8")
+                   for error in errors):
+            errors.append(
+                f"{rel}: not UTF-8 text; declaration surfaces are "
+                "plain UTF-8")
+        return None
+
+
 def _declaration_field_errors(entry, fields, label, errors):
     """A generated cell is one line of plain text, never a table break."""
     sound = True
@@ -2648,7 +2707,8 @@ def _workflow_declaration_sources(errors):
                 RecursionError):
             catalog = None
         if isinstance(catalog, dict):
-            for entry in catalog.get("items", []):
+            items = catalog.get("items")
+            for entry in items if isinstance(items, list) else []:
                 if isinstance(entry, dict) and \
                         entry.get("id") == "workflow-orchestration":
                     item = entry
@@ -2701,14 +2761,18 @@ def _workflow_declaration_sources(errors):
             if type(level) is not int or level not in (1, 2):
                 errors.append(
                     f"catalog.json: {label} level must be 1 or 2")
-            if entry_id not in CANONICAL_EXTERNAL_ENHANCERS and \
+            # A wrongly typed id is already refused by name above;
+            # it must never reach a hash lookup unguarded.
+            canonical = isinstance(entry_id, str) and \
+                entry_id in CANONICAL_EXTERNAL_ENHANCERS
+            if not canonical and \
                     entry.get("layer") != "phase tool":
                 errors.append(
                     f"catalog.json: {label} layer "
                     f"{entry.get('layer')!r} is not 'phase tool'; the "
                     "two explanation sisters apart, whose canonical "
                     "declaration pins theirs")
-            if entry_id in CANONICAL_EXTERNAL_ENHANCERS:
+            if canonical:
                 continue
             install = entry.get("install", "")
             expected = "Level One" if level == 1 else "Level Two"
@@ -2725,7 +2789,8 @@ def _workflow_declaration_sources(errors):
                     f"with its level {level!r}; the level decides "
                     "when it is proposed")
         ids = [e.get("id") for e in (enhancers or [])
-               if isinstance(e, dict)]
+               if isinstance(e, dict)
+               and isinstance(e.get("id"), str)]
         if len(ids) != len(set(ids)):
             errors.append(
                 "catalog.json: workflow-orchestration enhancer ids "
@@ -2736,21 +2801,26 @@ def _workflow_declaration_sources(errors):
     companions = item.get("companions")
     if not isinstance(companions, list):
         companions = None
+    # Only string ids enter the set: a wrongly typed id is refused
+    # by name in the field check below, never hashed unguarded.
     companion_ids = {entry.get("id") for entry in companions
-                     if isinstance(entry, dict)} \
+                     if isinstance(entry, dict)
+                     and isinstance(entry.get("id"), str)} \
         if isinstance(companions, list) else set()
-    if companion_ids != WORKFLOW_REQUIRED_COMPANIONS:
+    exact_set = companion_ids == WORKFLOW_REQUIRED_COMPANIONS
+    if not exact_set:
         errors.append(
             "catalog.json: workflow-orchestration companions must be "
             f"exactly {sorted(WORKFLOW_REQUIRED_COMPANIONS)}, got "
-            f"{sorted(str(c) for c in companion_ids)}; a removed "
+            f"{sorted(companion_ids)}; a removed "
             "companion is a lost declaration, not a simplification")
-        companions = None
-    elif companions is not None:
-        sound = True
+    if companions is not None:
+        sound = exact_set
         for entry in companions:
+            entry_id = entry.get("id") if isinstance(entry, dict) \
+                else None
             label = (f"workflow-orchestration companion "
-                     f"{entry.get('id')!r}")
+                     f"{entry_id!r}")
             sound = _declaration_field_errors(
                 entry,
                 ("id", "role", "origin", "path", "licence",
@@ -2759,7 +2829,8 @@ def _workflow_declaration_sources(errors):
             sound = _source_documents_sound(
                 entry, label, errors) and sound
         ids = [e.get("id") for e in companions
-               if isinstance(e, dict)]
+               if isinstance(e, dict)
+               and isinstance(e.get("id"), str)]
         if len(ids) != len(set(ids)):
             errors.append(
                 "catalog.json: workflow-orchestration companion ids "
@@ -2785,7 +2856,9 @@ def _exceptions_source_table(errors):
             f"{WORKFLOW_EXCEPTIONS_REL}: missing; the closed "
             "exceptions list lives there")
         return None
-    text = path.read_text(encoding="utf-8")
+    text = _read_utf8_surface(WORKFLOW_EXCEPTIONS_REL, errors)
+    if text is None:
+        return None
     lines = text.splitlines()
     header = "| Exception | Verified reason | Cost |"
     if lines.count(header) != 1:
@@ -3166,7 +3239,7 @@ def check_workflow_declarations(errors: list[str]) -> None:
                           "live there")
             surfaces[rel] = None
         else:
-            surfaces[rel] = path.read_text(encoding="utf-8")
+            surfaces[rel] = _read_utf8_surface(rel, errors)
     _check_generated_declarations(
         errors, surfaces, enhancers, companions, exceptions_table)
     # Behavioural cases declared and well formed.
@@ -3268,31 +3341,46 @@ def check_workflow_declarations(errors: list[str]) -> None:
                 f"{marker!r}; the map declares structure and "
                 "generated identity as proved, prose and meaning as "
                 "residual with review assigned")
-    # Enumerated contradictions in governed surfaces, the package
-    # README and the catalog declaration texts included: a
+    # Enumerated contradictions in the governed surfaces: a
     # contradiction inside the declaration itself refuses beside
-    # its protected clause. The scan reads raw text, fenced
-    # blocks included, because the copyable installation prompts
-    # are fences and are the most operative surface in the
-    # package; live text stays for the presence proofs it exists
-    # for, never for this tripwire.
-    governed = [surfaces[rel] or "" for rel in (
-        WORKFLOW_CATALOGUE_REL, "docs/external-tools.md",
-        "docs/installation.md", "docs/agent-behaviour.md")]
-    readme_path = ROOT / "README.md"
-    if readme_path.is_file():
-        governed.append(readme_path.read_text(
-            encoding="utf-8", errors="replace"))
-    for entry in (enhancers or []) + (companions or []):
-        if isinstance(entry, dict):
-            governed.extend(
-                str(entry.get(field, ""))
-                for field in ("role", "install", "fallback",
-                              "signal", "non_use"))
-    if skill_dir.is_dir():
-        governed.extend(
-            path.read_text(encoding="utf-8", errors="replace")
-            for path in sorted(skill_dir.rglob("*.md")))
+    # its protected clause. The governed set is the one constant
+    # the validation map generates its tripwire row from, so the
+    # named set is the scanned set. The scan reads raw text,
+    # fenced blocks included, because the copyable installation
+    # prompts are fences and are the most operative surface in
+    # the package; live text stays for the presence proofs it
+    # exists for, never for this tripwire. A governed surface
+    # that is not UTF-8 refuses by name, never decoded with
+    # replacement.
+    governed = []
+    seen_rels = set()
+    for kind, label in WORKFLOW_GOVERNED_SURFACES:
+        if kind == "file":
+            rel = label
+            if rel in seen_rels:
+                continue
+            seen_rels.add(rel)
+            text = surfaces[rel] if rel in surfaces else \
+                _read_utf8_surface(rel, errors)
+            if text is not None:
+                governed.append(text)
+        elif kind == "catalog-declaration-texts":
+            for entry in (enhancers or []) + (companions or []):
+                if isinstance(entry, dict):
+                    governed.extend(
+                        str(entry.get(field, ""))
+                        for field in ("role", "install", "fallback",
+                                      "signal", "non_use"))
+        elif kind == "skill-markdown" and skill_dir.is_dir():
+            for path in sorted(skill_dir.rglob("*.md")):
+                rel = path.relative_to(ROOT).as_posix()
+                if rel in seen_rels:
+                    continue
+                seen_rels.add(rel)
+                text = surfaces[rel] if rel in surfaces else \
+                    _read_utf8_surface(rel, errors)
+                if text is not None:
+                    governed.append(text)
     for text in governed:
         lowered = re.sub(r"\s+", " ", text.lower())
         for phrase in WORKFLOW_CONTRADICTIONS:
@@ -4572,6 +4660,62 @@ LICENCE_NAME_RE = re.compile(
     r"AGPL-3\.0(?:-only|-or-later)?|MPL-2\.0|EPL-2\.0|"
     r"CC0-1\.0|CC-BY(?:-SA)?-4\.0|Unlicense)")
 APPROVED_PIN_RE = re.compile(r"[0-9a-f]{40}")
+# The install contradiction guard, one definition for enhancers
+# and companions: the never-in-silence promise must not be
+# contradicted inside the declaration itself.
+INSTALL_CONTRADICTION_RE = re.compile(
+    r"required in practice|mandatory|except|must install|"
+    r"must use it|automatically|compulsory|obligatory|"
+    r"do not ask|bundle it|"
+    r"without asking|copy (?:it|its files) into|"
+    r"in name but|only a label|"
+    r"(?<!never )(?<!never be )install(?:ed)? silently")
+
+
+def _plain_https_origin(origin) -> bool:
+    """A plain https origin with a host, nothing hidden in it.
+
+    An unparsable port or host is the origin error it is, refused
+    by the caller by name, never a traceback from the URL parser.
+    """
+    if not isinstance(origin, str):
+        return False
+    try:
+        parsed = urllib.parse.urlparse(origin)
+        port = parsed.port
+        credentials = (parsed.username, parsed.password)
+    except ValueError:
+        return False
+    return (parsed.scheme == "https" and bool(parsed.netloc)
+            and "." in parsed.netloc
+            and not any(credentials)
+            and port is None
+            and ".." not in parsed.path.split("/")
+            and "%" not in origin
+            and not parsed.query and not parsed.fragment)
+
+
+def _relative_declaration_path(path_value,
+                               allow_repository_root=False) -> bool:
+    """A relative path inside the origin repository, without .."""
+    if not isinstance(path_value, str):
+        return False
+    if allow_repository_root and path_value == "repository root":
+        return True
+    decoded = urllib.parse.unquote(path_value)
+    return not (path_value.startswith("/")
+                or "\\" in path_value
+                or "%" in path_value or "?" in path_value
+                or "#" in path_value
+                or decoded != path_value
+                or any(part in ("", ".", "..")
+                       for part in decoded.split("/")))
+
+
+def _licence_name(licence) -> bool:
+    """A licence name, from the one licence pattern."""
+    return isinstance(licence, str) and bool(
+        LICENCE_NAME_RE.fullmatch(licence.strip()))
 
 
 def check_catalog(errors: list[str]) -> None:
@@ -4807,35 +4951,21 @@ def check_catalog(errors: list[str]) -> None:
                         "enhancers live outside the catalog"
                     )
             origin = entry.get("origin")
-            if isinstance(origin, str):
-                parsed = urllib.parse.urlparse(origin)
-                if (parsed.scheme != "https" or not parsed.netloc
-                        or "." not in parsed.netloc
-                        or parsed.username or parsed.password
-                        or parsed.port is not None
-                        or ".." in parsed.path.split("/")
-                        or "%" in origin
-                        or parsed.query or parsed.fragment):
-                    errors.append(
-                        f"catalog.json: {item_id!r} external enhancer "
-                        f"{entry_id!r} origin is not a plain https URL "
-                        "with a host"
-                    )
+            if isinstance(origin, str) and \
+                    not _plain_https_origin(origin):
+                errors.append(
+                    f"catalog.json: {item_id!r} external enhancer "
+                    f"{entry_id!r} origin is not a plain https URL "
+                    "with a host"
+                )
             path_value = entry.get("path")
-            if isinstance(path_value, str):
-                parts = path_value.split("/")
-                decoded = urllib.parse.unquote(path_value)
-                if (path_value.startswith("/") or "\\" in path_value
-                        or "%" in path_value or "?" in path_value
-                        or "#" in path_value
-                        or decoded != path_value
-                        or any(part in ("", ".", "..")
-                               for part in decoded.split("/"))):
-                    errors.append(
-                        f"catalog.json: {item_id!r} external enhancer "
-                        f"{entry_id!r} path must be a relative path "
-                        "inside the origin repository, without .."
-                    )
+            if isinstance(path_value, str) and \
+                    not _relative_declaration_path(path_value):
+                errors.append(
+                    f"catalog.json: {item_id!r} external enhancer "
+                    f"{entry_id!r} path must be a relative path "
+                    "inside the origin repository, without .."
+                )
             licence = entry.get("licence")
             if isinstance(licence, str) and re.match(
                     r"(?i)(?:not|no|non|unlicensed|proprietary)\b",
@@ -4845,13 +4975,7 @@ def check_catalog(errors: list[str]) -> None:
                     f"{entry_id!r} licence {licence!r} is a negation, "
                     "not a licence name"
                 )
-            if isinstance(licence, str) and not re.fullmatch(
-                    r"(?:MIT|Apache-2\.0|BSD-(?:2|3)-Clause|ISC|Zlib|"
-                    r"GPL-[23]\.0(?:-only|-or-later)?|"
-                    r"LGPL-[23](?:\.1)?(?:-only|-or-later)?|"
-                    r"AGPL-3\.0(?:-only|-or-later)?|MPL-2\.0|EPL-2\.0|"
-                    r"CC0-1\.0|CC-BY(?:-SA)?-4\.0|Unlicense)",
-                    licence.strip()):
+            if isinstance(licence, str) and not _licence_name(licence):
                 errors.append(
                     f"catalog.json: {item_id!r} external enhancer "
                     f"{entry_id!r} licence is not a licence name"
@@ -4859,24 +4983,19 @@ def check_catalog(errors: list[str]) -> None:
             install = entry.get("install")
             if isinstance(install, str):
                 lowered = install.lower()
-                contradictory = re.search(
-                    r"required in practice|mandatory|except|must install|"
-                    r"must use it|automatically|compulsory|obligatory|"
-                    r"do not ask|bundle it|"
-                    r"without asking|copy (?:it|its files) into|"
-                    r"in name but|only a label|"
-                    r"(?<!never )(?<!never be )install(?:ed)? silently",
-                    lowered)
                 if ("optional" not in lowered
                         or "never copied" not in lowered
                         or "never required" not in lowered
-                        or contradictory):
+                        or INSTALL_CONTRADICTION_RE.search(lowered)):
                     errors.append(
                         f"catalog.json: {item_id!r} external enhancer "
                         f"{entry_id!r} install must state optional, "
                         "never copied and never required"
                     )
-            canonical = CANONICAL_EXTERNAL_ENHANCERS.get(entry_id)
+            # A wrongly typed id is already refused by name above;
+            # it must never reach a hash lookup unguarded.
+            canonical = CANONICAL_EXTERNAL_ENHANCERS.get(entry_id) \
+                if isinstance(entry_id, str) else None
             if canonical is not None and {
                     field: entry.get(field)
                     for field in EXTERNAL_ENHANCER_FIELDS} != canonical:
@@ -4942,37 +5061,24 @@ def check_catalog(errors: list[str]) -> None:
                         "companions live outside the catalog"
                     )
             origin = entry.get("origin")
-            if isinstance(origin, str):
-                parsed = urllib.parse.urlparse(origin)
-                if (parsed.scheme != "https" or not parsed.netloc
-                        or "." not in parsed.netloc
-                        or parsed.username or parsed.password
-                        or parsed.port is not None
-                        or ".." in parsed.path.split("/")
-                        or "%" in origin
-                        or parsed.query or parsed.fragment):
-                    errors.append(
-                        f"catalog.json: {item_id!r} companion "
-                        f"{companion_id!r} origin is not a plain "
-                        "https URL with a host"
-                    )
+            if isinstance(origin, str) and \
+                    not _plain_https_origin(origin):
+                errors.append(
+                    f"catalog.json: {item_id!r} companion "
+                    f"{companion_id!r} origin is not a plain "
+                    "https URL with a host"
+                )
             path_value = entry.get("path")
-            if isinstance(path_value, str) and path_value != "repository root":
-                decoded = urllib.parse.unquote(path_value)
-                if (path_value.startswith("/") or "\\" in path_value
-                        or "%" in path_value or "?" in path_value
-                        or "#" in path_value
-                        or decoded != path_value
-                        or any(part in ("", ".", "..")
-                               for part in decoded.split("/"))):
-                    errors.append(
-                        f"catalog.json: {item_id!r} companion "
-                        f"{companion_id!r} path must be a relative "
-                        "path inside the origin repository, without .."
-                    )
+            if isinstance(path_value, str) and \
+                    not _relative_declaration_path(
+                        path_value, allow_repository_root=True):
+                errors.append(
+                    f"catalog.json: {item_id!r} companion "
+                    f"{companion_id!r} path must be a relative "
+                    "path inside the origin repository, without .."
+                )
             licence = entry.get("licence")
-            if isinstance(licence, str) and not LICENCE_NAME_RE.fullmatch(
-                    licence.strip()):
+            if isinstance(licence, str) and not _licence_name(licence):
                 errors.append(
                     f"catalog.json: {item_id!r} companion "
                     f"{companion_id!r} licence is not a licence name; "
@@ -4989,23 +5095,12 @@ def check_catalog(errors: list[str]) -> None:
             install = entry.get("install")
             if isinstance(install, str):
                 lowered = install.lower()
-                # Same contradiction guard the enhancer install
-                # carries: the never-in-silence promise must not be
-                # contradicted inside the declaration itself.
-                contradictory = re.search(
-                    r"required in practice|mandatory|except|must install|"
-                    r"must use it|automatically|compulsory|obligatory|"
-                    r"do not ask|bundle it|"
-                    r"without asking|copy (?:it|its files) into|"
-                    r"in name but|only a label|"
-                    r"(?<!never )(?<!never be )install(?:ed)? silently",
-                    lowered)
                 if ("optional" not in lowered
                         or "vendoring" not in lowered
                         or "never copied" not in lowered
                         or "never required" not in lowered
                         or "never installed silently" not in lowered
-                        or contradictory):
+                        or INSTALL_CONTRADICTION_RE.search(lowered)):
                     errors.append(
                         f"catalog.json: {item_id!r} companion "
                         f"{companion_id!r} install must state "
@@ -5083,7 +5178,9 @@ def check_catalog(errors: list[str]) -> None:
             errors.append(f"{doc_rel}: missing; external enhancers are "
                           "declared there")
             continue
-        doc_text = doc.read_text(encoding="utf-8")
+        doc_text = _read_utf8_surface(doc_rel, errors)
+        if doc_text is None:
+            continue
         for phrase in phrases:
             if phrase not in doc_text:
                 errors.append(
