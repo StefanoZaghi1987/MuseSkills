@@ -834,7 +834,9 @@ class ValidatorEndToEndTests(unittest.TestCase):
                 "Selective install never loses the minimum even "
                 "without this skill or the convention. Carries the "
                 "generated context core the long-work skills also "
-                "carry.\n"
+                "carry. Copies in quiet-autonomous-work, "
+                "verify-codified-routine, repository-analysis and "
+                "workflow-orchestration.\n"
                 "role_language` for chat-title roles, default English with the published vocabulary coord, implement, review, reverify, fix, analysis, a local vocabulary being declared configuration. In a multi-chat run the title is `<RUN><seq> <unit> <role> \u00b7 <project>`: role language as user configuration (`role_language`, default English, so a local vocabulary such as implementa and analisi is a declared configuration, never a silent deviation), state register, not the title. Chat naming: 2-4 letter run code, unit the plan unit or Coord, recorded in the state register with origin and return, closed vocabulary, never a silent deviation, project short in the suffix, distinguishing information front-loaded, first message and state register, human title with the topic front-loaded, only for multi-chat runs with a state register, records the old-to-new mapping in the state register; legend the run state and first announcement declare; seq two digits assigned by the coordinator in creation order before opening, never reused, recorded in the state register with origin and return, gaps allowed; coord, implement, review, reverify, fix, analysis; role_language default English; at most about 36 characters; no status in the title; parent and return carried by announcement, first message and register; single-topic chat keeps a human title; progressive numbering is only for multi-chat runs; renaming existing chats records the old-to-new mapping.\n"
                 'In a multi-chat run the title is `<RUN><seq> <unit> <role> · <project>`: RUN a 2-4 letter run code whose legend the run state and first announcement declare, seq two digits assigned by the coordinator in creation order before opening, never reused, recorded in the state register with origin and return chat, gaps allowed; unit the plan unit or Coord; role from the closed vocabulary coord, implement, review, reverify, fix, analysis, with role language as user configuration (`role_language`, default English, so a local vocabulary such as implementa and analisi is a declared configuration, never a silent deviation); project short in the suffix; at most about 36 characters, distinguishing information front-loaded, no status in the title, parent and return carried by announcement, first message and state register, not the title. A single-topic chat keeps a human title with the topic front-loaded; progressive numbering is only for multi-chat runs with a state register. Renaming existing chats records the old-to-new mapping in the state register.' + "\n## Configuration\nrole_language` for chat-title roles, default English with the published vocabulary coord, implement, review, reverify, fix, analysis, a local vocabulary being declared configuration.\n"
                 "## Worker-chat lifecycle\nsingle owner of deletion, "
@@ -2120,6 +2122,20 @@ class HybridPerimeterTests(unittest.TestCase):
             files[rel] = mutated
             self.assertEqual(self.run_validator(files), 1, (rel, phrase))
 
+    def test_designated_enumeration_stale_refused(self):
+        # The enumeration is derived from the registry: dropping the
+        # newest designated skill from one prose list refuses, so a
+        # designation cannot drift out of the enumerations again.
+        for rel in build_skills.DESIGNATED_ENUMERATION_SURFACES:
+            files = self.files_with_context_core()
+            self.assertIn(rel, files, rel)
+            mutated = files[rel].replace(
+                "repository-analysis and workflow-orchestration",
+                "repository-analysis", 1)
+            self.assertNotEqual(mutated, files[rel], rel)
+            files[rel] = mutated
+            self.assertEqual(self.run_validator(files), 1, rel)
+
     def test_catalog_enhancement_removal_each_designated_refused(self):
         for name in build_skills.CONTEXT_CORE_SKILLS:
             if name == "context-handover":
@@ -2743,6 +2759,25 @@ class WorkflowDeclarationMutationTests(unittest.TestCase):
             "An unknown schema version stops the sync. A missing "
             "companion key means never proposed.")), 1)
 
+    def test_companion_universal_timing_contradiction_fails(self):
+        # The Phase 4 source is proposed only when the chosen
+        # execution form requires it; the universal selective-
+        # installation formulation beside that clause refuses, in
+        # the operative prompt and in the guide alike.
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/installation.md",
+            "An unknown schema version stops the sync.",
+            "An unknown schema version stops the sync. Declared "
+            "companion sources, such as a software-workflow "
+            "companion or a Phase 4 run source, are proposed in "
+            "selective installation as vendoring.")), 1)
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "skills/workflow-orchestration/README.md",
+            "## How it works",
+            "The declared companions, a software-workflow "
+            "companion and a Phase 4 run source, are offered as "
+            "vendoring.\n\n## How it works")), 1)
+
     def test_corrupt_register_clause_removed_fails(self):
         self.assertEqual(self.run_copy(self.text_mutation(
             "docs/installation.md",
@@ -2807,10 +2842,10 @@ class WorkflowDeclarationMutationTests(unittest.TestCase):
     def test_guide_summary_counts_changed_fails(self):
         self.assertEqual(self.run_copy(self.text_mutation(
             "docs/external-tools.md",
+            "nine phase tools and the two explanation sisters "
+            "are offered with it and twenty-six more enhancers",
             "eleven phase tools are offered with it and "
-            "twenty-six more",
-            "twelve phase tools are offered with it and "
-            "twenty-five more")), 1)
+            "twenty-six more")), 1)
 
     def test_guide_origins_licence_changed_fails(self):
         self.assertEqual(self.run_copy(self.text_mutation(

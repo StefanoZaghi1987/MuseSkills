@@ -356,7 +356,7 @@
       "id": "context-handover",
       "type": "skill",
       "path": "skills/context-handover",
-      "version": "1.11.0",
+      "version": "1.12.0",
       "portability": "Muse only / portable core",
       "depends_on": [],
       "enhanced_by": [
@@ -368,7 +368,7 @@
         "Python 3 for the state validator and watchdog detector scripts",
         "periodic local check that can wake the agent, or a scheduled wake as the declared reserve; with neither, waiting is declared manual"
       ],
-      "content_hash": "sha256:239d057d36c9eed8b5d24620b873424ba8f541348ab69c030f33857095a646a6",
+      "content_hash": "sha256:71b7176d00fde0d18d4408f9325fc286752f7783a786d8914fbed64800c70198",
       "external_enhancers": [
         {
           "id": "wait-what",
@@ -1059,7 +1059,7 @@
       "prerequisites": [
         "always-active fragment for the automatic route trigger (optional convention, declared separately; without it the skill is invocable on request and the limit is declared)"
       ],
-      "content_hash": "sha256:7471706f64044e068154cb4ef80435bb457adc93d719b260c5f81e9ec0232039"
+      "content_hash": "sha256:fb3f5cfb79c24cfc9d6c07d4ef6a4d14e4e70afcbe486fbdd069be7ab5f396f2"
     }
   ]
 }

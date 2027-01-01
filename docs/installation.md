@@ -72,15 +72,20 @@ confirm. Enhancers declared at Level One are proposed with the item
 that declares them, each refusable on its own; Level Two enhancers
 are declared in the catalog and proposed only when a declared route
 first requires one, never proposed is not refused, and the register
-keeps the two states apart. Declared companion sources, such as a
-software-workflow companion or a Phase 4 run source, are proposed in
-selective installation as vendoring with origin, licence and
-approved pin shown, never installed silently and never copied into
-this package; refusing one leaves the item's own heart complete for
-the essential, with the loss declared before I choose, and my refusal
-is recorded per pin under companions and proposed again only on
-material change. A Phase 4 source is proposed only when the chosen
-execution form requires it.
+keeps the two states apart. A declared software-workflow companion
+is proposed in selective installation as vendoring with origin,
+licence and approved pin shown, never installed silently and never
+copied into this package; refusing it leaves the item's own heart
+complete for the essential, with the loss declared before I choose,
+and my refusal is recorded per pin under companions and proposed
+again only on material change. A declared Phase 4 run source is
+proposed only when the chosen execution form requires it, after the
+plan gate on an approved multi-unit plan, as vendoring with origin,
+licence and approved pin shown, never installed silently and never
+copied into this package; refusing it leaves the other execution
+forms governing, and my refusal is recorded per pin under
+companions. Before that form is chosen it stays never proposed,
+which is not a refusal.
 Realignment is behaviour, not only parity: when a rule changed, take the
 changed-rule manifest from the release (rule, superseded formulations and
 variants, expected consumer kinds), discover the operative consumers —
@@ -175,15 +180,21 @@ dichiarate a Livello Uno vanno proposte con la voce che le dichiara,
 ciascuna rifiutabile da sola; quelle a Livello Due sono dichiarate in
 catalogo e proposte solo quando una route dichiarata le richiede per
 la prima volta, mai proposta non significa rifiutata, e il registro
-tiene i due stati separati. Le sorgenti compagne dichiarate, come un
-compagno per il workflow software o una sorgente Fase 4, vanno
-proposte in installazione selettiva come vendoring con origine,
-licenza e pin approvato mostrati, mai installate in silenzio e mai
-copiate in questo pacchetto; rifiutarne una lascia il cuore della voce
-completo per l'essenziale, con la perdita dichiarata prima che io
-scelga, e il mio rifiuto è registrato per pin sotto companions e
-riproposto solo a cambiamento materiale. Una sorgente Fase 4 va
-proposta solo quando la forma di esecuzione scelta la richiede.
+tiene i due stati separati. Un compagno dichiarato per il workflow
+software va proposto in installazione selettiva come vendoring con
+origine, licenza e pin approvato mostrati, mai installato in
+silenzio e mai copiato in questo pacchetto; rifiutarlo lascia il
+cuore della voce completo per l'essenziale, con la perdita
+dichiarata prima che io scelga, e il mio rifiuto è registrato per
+pin sotto companions e riproposto solo a cambiamento materiale. Una
+sorgente Fase 4 dichiarata va proposta solo quando la forma di
+esecuzione scelta la richiede, dopo il gate del piano su un piano
+multi-unità approvato, come vendoring con origine, licenza e pin
+approvato mostrati, mai installata in silenzio e mai copiata in
+questo pacchetto; rifiutarla lascia governare le altre forme di
+esecuzione, e il mio rifiuto è registrato per pin sotto companions.
+Prima che quella forma sia scelta resta mai proposta, che non è un
+rifiuto.
 Il riallineamento è comportamento, non solo parità: quando una regola è
 cambiata, prendi il manifesto delle regole cambiate dal rilascio (regola,
 formulazioni superate e varianti, tipi di consumatore attesi), scopri i
@@ -242,7 +253,7 @@ flowchart TD
 - **`catalog.json`** in the repository lists every installable item: skill, Space template, automation recipe, with type, version, portability, dependencies, enhancements, prerequisites and a **content hash** of the item's files. The validator checks that the catalog matches the real contents and that every hash is current, so a change is detected even without a version bump.
 - **`enhanced_by`** names items that make this item better without being required by it, for example a shared method skill. In selective install the enhancer is proposed together with the item, never installed silently and never required: declining it leaves the item fully working on its own core. Generated core copies travel inside the designated skill folders and their single-item archives; the one editable source under `shared/` is authoring material, not a catalog item, and is not installed separately. In sync it is treated as its own item with its own choices, and removing it later does not break the item it enhanced. `depends_on` is the opposite relation: a real requirement, installed or the item does not work.
 - **`external_enhancers`** names third-party skills outside this catalog that improve an item without being required by it, each with its layer, origin, path in the origin repository, licence and installation. Before proposing them, the agent explains to the user, in plain words: what the sister skills are, that they are optional, what changes if installed (direct use for their layers under the recorded adaptation), what happens if not (the rigorous internal fallback governs, nothing lost), that the user can invoke the originals personally, and that the adaptation is register entry, visibility and standing rule in the user's configuration, re-applied at every sync — not a modified copy to maintain. They are proposed in selective install with origin and licence shown, installed only from their origin, single-skill perimeter, pinned to the approved tag or commit, and only on confirmation, and never copied into this package. Declining one is recorded like any declined choice and leaves the item fully working on its own core. Every item carrying the output quality core declares `wait-what` (language and context layer, MIT) and `show-me` (visual layer, MIT). As published, both originals are user-invoked (`disable-model-invocation: true`), `wait-what` reactive and `show-me` brief-prose: without the confirmed local adaptation in [external-tools.md](external-tools.md) — visible and model-invocable where the platform allows, alias registered, standing rule that wait-what logic is preventive and show-me governs the view only — the core fallback governs the preventive layers and the originals stay user-invoked. After installation the agent verifies by state: adapted, visibility in its skill list by canonical name or register-matched alias plus a test invocation with the expected preventive or view-only outcome checked; not adapted, no model invocation attempted or claimed, the user-invoked state and governing fallback recorded. Origin, pin, alias, invocation state and verification are recorded in the register under `external_enhancers`. Visible and model-invocable under the recorded adaptation, a sister skill is opened and used directly for its layer, the core prevailing in conflict; a visible unadapted original stays user-invoked and the fallback applies, declared once per conversation or run only when configuration says one is installed but invisible, or the user asks. On sync a changed enhancer version is proposed, its adaptation re-applied or re-confirmed and verification re-run; on removal its alias and standing rule are removed on confirmation. An agent never claims an installed-but-invisible state without a source.
-- **Enhancer levels and declared companions.** An item may declare its external enhancers at two levels, each with level, phase, regime, artefact, signal, non-use condition, generic fallback and approved pin beside the fields above, the catalog being the single source for every field and the readable signal table generated from it, the licence verified at origin at that pin: Level One enhancers are proposed with the item, each refusable on its own; Level Two enhancers are declared in the catalog and proposed only when a declared route first requires one, with the same discipline, and never proposed does not mean refused, because the register keeps the two states apart and a refusal is recorded per pin and proposed again only on material change. A declared companion is a source repository proposed in selective installation as vendoring with origin, path, licence, approved pin and `source_documents` enumerated in `catalog.json` relative to that path, never installed in silence and never copied into this package: the software-workflow companion carries the detailed software meaning, and refusing it leaves the item's heart complete for the essential, with the loss declared before the choice; a Phase 4 run source is proposed only when the chosen execution form requires it, enters only after the plan gate on an approved multi-unit plan, and never declares the route, approves the work or builds the units. Companion choices are recorded in the register under `companions`, schema version 3 below.
+- **Enhancer levels and declared companions.** An item may declare its external enhancers at two levels, each with level, phase, regime, artefact, signal, non-use condition, generic fallback and approved pin beside the fields above, the catalog being the single source for every field and the readable signal table generated from it, the licence verified at origin at that pin: Level One enhancers are proposed with the item, each refusable on its own; Level Two enhancers are declared in the catalog and proposed only when a declared route first requires one, with the same discipline, and never proposed does not mean refused, because the register keeps the two states apart and a refusal is recorded per pin and proposed again only on material change. Each declared companion is a source repository with origin, path, licence, approved pin and `source_documents` enumerated in `catalog.json` relative to that path; neither companion is installed in silence or copied into this package. The software-workflow companion is proposed in selective installation as vendoring, carries the detailed software meaning, and refusing it leaves the item's heart complete for the essential, with the loss declared before the choice. A Phase 4 run source is proposed only when the chosen execution form requires it, as vendoring after the plan gate on an approved multi-unit plan; refusing it leaves the other execution forms governing, and it never declares the route, approves the work or builds the units. Before that form is chosen, the Phase 4 source stays never proposed, which is not a refusal. Companion choices are recorded in the register under `companions`, schema version 3 below.
 - **Versions before the first release tag** stay at the planned release version while contents change; the content hash is what sync compares, so a change is detected and proposed even when the version number does not move. Version numbers start moving at the release tag.
 - **The local install register** lives in your instance at a fixed place, `musesskills/install-register.json` in your Muse workspace, never in the repository. Its schema: repository URL, and per item the id, installed version, content hash, modules, configuration choices and declined choices, with dates. A fixed place and schema mean a later chat, or a new instance with the register restored, finds the same state instead of proposing everything again. The register reveals your tools and choices: treat it as personal data.
 - **Synchronisation** compares the two and presents the choices. Applying a choice updates the register. Declining leaves everything untouched and is remembered as a choice, not treated as an error.

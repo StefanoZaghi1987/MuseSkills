@@ -1096,6 +1096,17 @@ SELECTIVE_INSTALL_DECLARATIONS = (
     ("provenance/context-handover/recreation-from-zero.md",
      "generated context core copy inside the skill"),
 )
+# Surfaces that enumerate the designated long-work skills in prose.
+# The enumeration itself is derived from CONTEXT_CORE_SPEC.targets in
+# check_selective_install_declarations, never hand-copied here, so a
+# new designation refuses until every enumeration names it.
+DESIGNATED_ENUMERATION_SURFACES = (
+    "docs/context-transparency.md",
+    "docs/agent-behaviour.md",
+    "skills/README.md",
+    "skills/context-handover/SKILL.md",
+    "skills/context-handover/README.md",
+)
 
 # Core markers anywhere in the repository: the only files that may
 # carry a context-core or output-core marker are the designated
@@ -1252,6 +1263,24 @@ def check_selective_install_declarations(errors: list[str]) -> None:
             errors.append(
                 f"{rel}: designated selective-install declaration "
                 f"missing or hidden: {phrase!r}"
+            )
+    designated = [name for name in CONTEXT_CORE_SPEC.targets
+                  if name != CONTEXT_CORE_SPEC.enhancer]
+    enumeration = ", ".join(designated[:-1]) + " and " + designated[-1]
+    for rel in DESIGNATED_ENUMERATION_SURFACES:
+        path = ROOT / rel
+        if not path.is_file():
+            continue
+        prose = re.sub(
+            r"\s+", " ",
+            live_text(path.read_text(
+                encoding="utf-8", errors="replace")).lower())
+        if enumeration not in prose:
+            errors.append(
+                f"{rel}: designated long-work enumeration is stale; "
+                f"it must name {enumeration!r}, derived from the "
+                "context-core registry, so a new designation cannot "
+                "drift out of the prose enumerations"
             )
 
 
@@ -1922,6 +1951,7 @@ CONTEXT_GUIDE_MARKERS = (
     "quiet-autonomous-work",
     "verify-codified-routine",
     "repository-analysis",
+    "workflow-orchestration",
     "one editable source",
     "shared/context-core.md",
     "generated copies",
@@ -2343,6 +2373,20 @@ WORKFLOW_CONTRADICTIONS = (
     "failed reapplication is claimed as applied",
     "pilot cases are invented",
     "html sheet wakes the agent",
+    "declared companion sources, such as a software-workflow "
+    "companion or a phase 4 run source, are proposed in selective "
+    "installation",
+    "le sorgenti compagne dichiarate, come un compagno per il "
+    "workflow software o una sorgente fase 4, vanno proposte in "
+    "installazione selettiva",
+    "a declared companion is a source repository proposed in "
+    "selective installation",
+    "a companion is a declared source repository proposed in "
+    "selective installation",
+    "companions are proposed as vendoring at an approved pin",
+    "companion repositories are offered as declared vendoring",
+    "the declared companions, a software-workflow companion and a "
+    "phase 4 run source, are offered as vendoring",
 )
 # The validation-and-residuals map has one source: this registry,
 # beside the code that executes the checks. The two map tables are
@@ -2479,10 +2523,14 @@ WORKFLOW_VALIDATION_RESIDUAL = (
     ("Behaviour follows the declaration in real work",
      "Presence and alignment are provable; behaviour is proved by "
      "cases",
-     "Behavioural cases, then the light pilot on three real cases "
-     "before the merge gate, with simple measures, success criteria "
-     "declared before the first case and one HTML sheet whose wake "
-     "limit is re-verified"),
+     "Behavioural cases and simulated tests for the form, which "
+     "satisfy the merge evidence criterion by maintainer decision; "
+     "then the light pilot on three real cases decides the "
+     "default, with simple measures, success criteria declared "
+     "before the first case and exactly one case with a real "
+     "question round carrying an HTML sheet after its wake limit "
+     "is re-verified, the HTML axis declared unexercised if no "
+     "case has a real question round"),
 )
 
 # Generated declaration blocks: fields live in structure on one
@@ -2833,6 +2881,11 @@ def _generated_declaration_content(name, enhancers, companions,
         counts = {level: sum(1 for e in enhancers
                               if e.get("level") == level)
                   for level in (1, 2)}
+        sisters = sum(
+            1 for e in enhancers
+            if e.get("level") == 1
+            and e.get("id") in CANONICAL_EXTERNAL_ENHANCERS)
+        phase_tools = counts[1] - sisters
         by_licence = {}
         for entry in enhancers:
             slug = entry["origin"].removeprefix("https://github.com/")
@@ -2854,9 +2907,11 @@ def _generated_declaration_content(name, enhancers, companions,
             "when a declared route first requires one; never proposed "
             "does not mean refused, and the register keeps the two "
             "states apart.\n\n"
-            f"In plain words: {_number_word(counts[1])} phase tools "
-            f"are offered with it and {_number_word(counts[2])} more "
-            "only when a route actually needs one; refusing any of "
+            f"In plain words: {_number_word(phase_tools)} phase "
+            f"tools and the {_number_word(sisters)} explanation "
+            "sisters are offered with it and "
+            f"{_number_word(counts[2])} more enhancers only when a "
+            "route actually needs one; refusing any of "
             "them leaves a simpler generic procedure that closes the "
             "same decision, named before work starts.\n\n"
             f"Origins by licence: {origins}.")
@@ -3521,8 +3576,9 @@ def check_context_transparency(errors: list[str]) -> None:
         )
     for marker in (
         "long-work skills also carry a short generated context core",
-        "quiet-autonomous-work, verify-codified-routine and "
-        "repository-analysis are designated",
+        "quiet-autonomous-work, verify-codified-routine, "
+        "repository-analysis and workflow-orchestration are "
+        "designated",
         "one editable source",
         "shared/context-core.md",
         "generated copies byte-identical to that source",
