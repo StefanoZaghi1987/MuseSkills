@@ -1,13 +1,12 @@
 # MuseSkills
 
-[![Validate](https://github.com/StefanoZaghi1987/MuseSkills/actions/workflows/validate.yml/badge.svg)](https://github.com/StefanoZaghi1987/MuseSkills/actions/workflows/validate.yml)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Validate](https://github.com/StefanoZaghi1987/MuseSkills/actions/workflows/validate.yml/badge.svg)](https://github.com/StefanoZaghi1987/MuseSkills/actions/workflows/validate.yml) [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 **Skills, Space templates and automation recipes for Muse**, built from daily use and audited before release, by [Stefano Zaghi](https://github.com/StefanoZaghi1987).
 
 A *skill* is a folder of instructions that teaches Muse a repeatable procedure. The folder always contains a file called `SKILL.md`. A *Space template* is the empty design of a small web page Muse can build for you, such as a register or a one-button queue. An *automation recipe* describes scheduled background work. Space templates and automations are always optional modules: every skill works on its own in chat first.
 
-> Status: version 1.11.0 — eight skills, three Space templates, three automation recipes, installation guide and validator. The catalog in [catalog.json](catalog.json) is the machine-readable source for selective install and sync; release archives are attached to the latest GitHub Release.
+> Status: version 1.12.0 — nine skills, three Space templates, three automation recipes, installation guide and validator. The catalog in [catalog.json](catalog.json) is the machine-readable source for selective install and sync; release archives are attached to the latest GitHub Release.
 
 ## Design rules
 
@@ -33,6 +32,7 @@ Every item in this repository follows the same rules:
 | `verify-codified-routine` | Audits a routine or implementation against the rules you stated, proposes before changing, verifies the real output at the end; gate of the consumer scan when a rule changes | Portable core | — |
 | `quiet-autonomous-work` | Plans approvals and questions up front so background work runs quietly, then reports what it decided on its own | Portable core | — |
 | `context-handover` | Measures context, quota and subagent work as three meters, checkpoints state on disk, records the resume contract and expected returns under an armed, verified watchdog that wakes coordination on evidence or at the recorded check time, manages compaction in place by default, hands over to a fresh chat only by decision test and visibility protocol. Carries the generated context core the long-work skills also carry | Muse only / portable core | — |
+| `workflow-orchestration` | Declares the route and allowed effects before non-trivial work, composes phase tools or generic fallbacks, researches before questions, presents a decision sheet beside the full artefact at gates, chooses the execution form at the plan gate and realigns consumers when rules change; see the [user guide](docs/workflow-orchestration.md) | Portable core | Always-active fragment convention |
 | `repository-analysis` | Analyses one focal repository, optionally comparing it with others, concepts and verdict in chat, evidence in a delivered detail document | Portable core | Repository-watch automation |
 
 Plus three Space templates, three automation recipes (voice-note processor, driving-listening sync, and repository-watch), guides under [docs/](docs/README.md), and the build and validation tooling that protects this repository. The machine-readable catalog for selective install and sync is [catalog.json](catalog.json), checked against the real contents by the validator on every change.

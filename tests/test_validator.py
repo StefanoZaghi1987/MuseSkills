@@ -466,6 +466,86 @@ class ValidatorEndToEndTests(unittest.TestCase):
         )
         self.assertEqual(self.run_validator(files), 1)
 
+    def test_workflow_fragment_logic_removed_fails(self):
+        files = self.mutated(
+            self.good_skill(),
+            "docs/agent-behaviour.md",
+            "Checkable stop: a deviation from the declared route stops "
+            "the work before the deviated step;",
+            "Deviations are noted when convenient;",
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_workflow_fragment_hash_only_change_fails(self):
+        # Every keyword survives; only the canonical hash can catch it.
+        files = self.mutated(
+            self.good_skill(),
+            "docs/agent-behaviour.md",
+            "smallest legal form: one line naming intent and exit "
+            "criterion",
+            "smallest legal form: one line naming intent and the exit "
+            "criterion",
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_workflow_independent_consent_removed_fails(self):
+        files = self.mutated(
+            self.good_skill(),
+            "docs/installation.md",
+            "consent and refusal are\nindependent from the "
+            "context-transparency convention, declining one\nnever "
+            "declines the other",
+            "consent covers both conventions together",
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_enhancer_level_half_declared_fails(self):
+        # Level without the rest of the declaration group refuses.
+        files = self.good_skill()
+        catalog = json.loads(files["catalog.json"])
+        catalog["items"][0]["external_enhancers"] = [{
+            "id": "phase-tool", "layer": "phase tool",
+            "origin": "https://example.invalid/tools",
+            "path": "skills/phase-tool", "licence": "MIT",
+            "install": "Optional; never copied into this package, "
+                       "never required, never installed silently.",
+            "level": 2, "phase": "Phase 1", "regime": "automatic",
+            "approved_pin": "0123456789abcdef0123456789abcdef01234567",
+        }]
+        files["catalog.json"] = json.dumps(catalog)
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_enhancer_approved_pin_shortened_fails(self):
+        files = self.good_skill()
+        catalog = json.loads(files["catalog.json"])
+        catalog["items"][0]["external_enhancers"] = [{
+            "id": "phase-tool", "layer": "phase tool",
+            "origin": "https://example.invalid/tools",
+            "path": "skills/phase-tool", "licence": "MIT",
+            "install": "Optional; never copied into this package, "
+                       "never required, never installed silently.",
+            "level": 2, "phase": "Phase 1", "regime": "automatic",
+            "fallback": "generic procedure",
+            "approved_pin": "abc123",
+        }]
+        files["catalog.json"] = json.dumps(catalog)
+        self.assertEqual(self.run_validator(files), 1)
+
+    def test_companion_without_verified_licence_fails(self):
+        files = self.good_skill()
+        catalog = json.loads(files["catalog.json"])
+        catalog["items"][0]["companions"] = [{
+            "id": "companion", "role": "software-workflow companion",
+            "origin": "https://example.invalid/companion",
+            "path": "repository root", "licence": "see upstream",
+            "approved_pin": "0123456789abcdef0123456789abcdef01234567",
+            "source_documents": ["WORKFLOW.md"],
+            "install": "Optional; never copied into this package, "
+                       "never required, never installed silently.",
+        }]
+        files["catalog.json"] = json.dumps(catalog)
+        self.assertEqual(self.run_validator(files), 1)
+
     def test_context_visibility_protocol_deleted_fails(self):
         files = self.good_skill()
         mutated, count = re.subn(
@@ -754,7 +834,9 @@ class ValidatorEndToEndTests(unittest.TestCase):
                 "Selective install never loses the minimum even "
                 "without this skill or the convention. Carries the "
                 "generated context core the long-work skills also "
-                "carry.\n"
+                "carry. Copies in quiet-autonomous-work, "
+                "verify-codified-routine, repository-analysis and "
+                "workflow-orchestration.\n"
                 "role_language` for chat-title roles, default English with the published vocabulary coord, implement, review, reverify, fix, analysis, a local vocabulary being declared configuration. In a multi-chat run the title is `<RUN><seq> <unit> <role> \u00b7 <project>`: role language as user configuration (`role_language`, default English, so a local vocabulary such as implementa and analisi is a declared configuration, never a silent deviation), state register, not the title. Chat naming: 2-4 letter run code, unit the plan unit or Coord, recorded in the state register with origin and return, closed vocabulary, never a silent deviation, project short in the suffix, distinguishing information front-loaded, first message and state register, human title with the topic front-loaded, only for multi-chat runs with a state register, records the old-to-new mapping in the state register; legend the run state and first announcement declare; seq two digits assigned by the coordinator in creation order before opening, never reused, recorded in the state register with origin and return, gaps allowed; coord, implement, review, reverify, fix, analysis; role_language default English; at most about 36 characters; no status in the title; parent and return carried by announcement, first message and register; single-topic chat keeps a human title; progressive numbering is only for multi-chat runs; renaming existing chats records the old-to-new mapping.\n"
                 'In a multi-chat run the title is `<RUN><seq> <unit> <role> · <project>`: RUN a 2-4 letter run code whose legend the run state and first announcement declare, seq two digits assigned by the coordinator in creation order before opening, never reused, recorded in the state register with origin and return chat, gaps allowed; unit the plan unit or Coord; role from the closed vocabulary coord, implement, review, reverify, fix, analysis, with role language as user configuration (`role_language`, default English, so a local vocabulary such as implementa and analisi is a declared configuration, never a silent deviation); project short in the suffix; at most about 36 characters, distinguishing information front-loaded, no status in the title, parent and return carried by announcement, first message and state register, not the title. A single-topic chat keeps a human title with the topic front-loaded; progressive numbering is only for multi-chat runs with a state register. Renaming existing chats records the old-to-new mapping in the state register.' + "\n## Configuration\nrole_language` for chat-title roles, default English with the published vocabulary coord, implement, review, reverify, fix, analysis, a local vocabulary being declared configuration.\n"
                 "## Worker-chat lifecycle\nsingle owner of deletion, "
@@ -801,6 +883,27 @@ class ValidatorEndToEndTests(unittest.TestCase):
                 item["enhanced_by"] = ["context-handover"]
             if name in ("repository-analysis", "verify-codified-routine"):
                 item["external_enhancers"] = EXTERNAL_ENHANCERS
+            if name == "workflow-orchestration":
+                # The declarations live in one source and reach the
+                # surfaces as generated blocks, so the fixture carries
+                # the real source and the real generated references.
+                real = json.loads((ROOT / "catalog.json").read_text(
+                    encoding="utf-8"))
+                real_item = next(
+                    i for i in real["items"]
+                    if i["id"] == "workflow-orchestration")
+                item["external_enhancers"] = real_item[
+                    "external_enhancers"]
+                item["companions"] = real_item["companions"]
+                item["enhanced_by"] = ["context-handover"]
+                for rel in (
+                        "references/enhancer-catalogue.md",
+                        "references/declared-exceptions.md",
+                        "references/validation-and-residuals.md",
+                        "evals/cases.json"):
+                    files[f"skills/{name}/{rel}"] = (
+                        ROOT / f"skills/{name}/{rel}").read_text(
+                            encoding="utf-8")
             items.append(item)
         files["skills/demo-skill/SKILL.md"] = (
             "---\nname: demo-skill\ndescription: A demo.\n---\n"
@@ -837,8 +940,9 @@ class ValidatorEndToEndTests(unittest.TestCase):
         files["skills/context-handover/scripts/detect_watchdog.py"] = (
             ROOT / "skills/context-handover/scripts/detect_watchdog.py"
         ).read_text(encoding="utf-8")
+        count_words = {5: "five", 6: "six", 7: "seven"}
         files["README.md"] = (
-            "> Status: version 1.0.0 — five skills, demo.\n\n"
+            f"> Status: version 1.0.0 — {count_words[len(names) + 1]} skills, demo.\n\n"
             "Context-handover carries the generated context core the "
             "long-work skills also carry.\n"
         )
@@ -1614,6 +1718,26 @@ class ValidatorEndToEndTests(unittest.TestCase):
             )
             self.assertEqual(self.run_validator(files), 1, outcome)
 
+    def test_recreation_pending_not_released_passes(self):
+        files = self.good_skill()
+        files["provenance/demo-skill/README.md"] = (
+            self.inventory_note().replace(
+                "passed, 2 of 2 golden cases",
+                "pending — pilot and recreation units not yet run, "
+                "item not released",
+            )
+        )
+        self.assertEqual(self.run_validator(files), 0)
+
+    def test_recreation_pending_without_not_released_fails(self):
+        files = self.good_skill()
+        files["provenance/demo-skill/README.md"] = (
+            self.inventory_note().replace(
+                "passed, 2 of 2 golden cases", "pending — later"
+            )
+        )
+        self.assertEqual(self.run_validator(files), 1)
+
     def test_legacy_combined_with_counts_fails(self):
         files = self.good_skill()
         files["provenance/demo-skill/README.md"] = (
@@ -1998,6 +2122,20 @@ class HybridPerimeterTests(unittest.TestCase):
             files[rel] = mutated
             self.assertEqual(self.run_validator(files), 1, (rel, phrase))
 
+    def test_designated_enumeration_stale_refused(self):
+        # The enumeration is derived from the registry: dropping the
+        # newest designated skill from one prose list refuses, so a
+        # designation cannot drift out of the enumerations again.
+        for rel in build_skills.DESIGNATED_ENUMERATION_SURFACES:
+            files = self.files_with_context_core()
+            self.assertIn(rel, files, rel)
+            mutated = files[rel].replace(
+                "repository-analysis and workflow-orchestration",
+                "repository-analysis", 1)
+            self.assertNotEqual(mutated, files[rel], rel)
+            files[rel] = mutated
+            self.assertEqual(self.run_validator(files), 1, rel)
+
     def test_catalog_enhancement_removal_each_designated_refused(self):
         for name in build_skills.CONTEXT_CORE_SKILLS:
             if name == "context-handover":
@@ -2063,6 +2201,39 @@ class HybridPerimeterTests(unittest.TestCase):
                 finally:
                     build_skills.ROOT = original_root
                     build_skills.DIST_DIR = original_dist
+
+    def test_archive_staging_beside_dist_same_filesystem(self):
+        # Recreation from zero reproduced a cross-device rename
+        # failure when staging lived in the system temporary folder
+        # and the repository lived on another device. Staging must
+        # be created beside DIST_DIR so the final rename stays on
+        # one filesystem.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / "skills" / "demo"
+            folder.mkdir(parents=True)
+            (folder / "README.md").write_text("# Demo\n")
+            original_root = build_skills.ROOT
+            original_dist = build_skills.DIST_DIR
+            build_skills.ROOT = root
+            build_skills.DIST_DIR = root / "dist"
+            seen = {}
+            real_mkdtemp = tempfile.mkdtemp
+
+            def recording_mkdtemp(*args, **kwargs):
+                seen.update(kwargs)
+                return real_mkdtemp(*args, **kwargs)
+
+            tempfile.mkdtemp = recording_mkdtemp
+            try:
+                built = build_skills.build_archives([folder])
+            finally:
+                tempfile.mkdtemp = real_mkdtemp
+                build_skills.ROOT = original_root
+                build_skills.DIST_DIR = original_dist
+            self.assertEqual(Path(seen["dir"]), root)
+            self.assertEqual([p.name for p in built], ["demo.zip"])
+            self.assertTrue((root / "dist" / "demo.zip").is_file())
 
     def test_unsafe_and_hidden_json_refused_end_to_end(self):
         cases = (
@@ -2403,3 +2574,945 @@ class ChatNamingMutationExecutedTests(unittest.TestCase):
         mutations.append(files)
         for files in mutations:
             self.assertNotEqual(self.run_validator(files), 0)
+
+
+class WorkflowDeclarationMutationTests(unittest.TestCase):
+    """Adversarial mutations on a copy of the real repository.
+
+    Each case plants one incomplete or contradictory declaration of
+    the kind a fresh review proved could pass a single-surface
+    validator, asserts the plant really changed the copy, refreshes
+    the content hash so only the declaration check can refuse, and
+    requires validation to fail.
+    """
+
+    def run_copy(self, mutate=None) -> int:
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            repo = tmp / "repo"
+            shutil.copytree(
+                ROOT, repo,
+                ignore=shutil.ignore_patterns(
+                    ".git", "__pycache__", "dist", "*.pyc"))
+            if mutate is not None:
+                mutate(repo)
+            catalog_path = repo / "catalog.json"
+            catalog = json.loads(catalog_path.read_text(
+                encoding="utf-8"))
+            for item in catalog["items"]:
+                folder = repo / item["path"]
+                if folder.is_dir():
+                    # content_hash is defined over the folder; point
+                    # the module at the copy for this one call.
+                    original = build_skills.ROOT
+                    try:
+                        build_skills.ROOT = repo
+                        item["content_hash"] = \
+                            build_skills.content_hash(folder)
+                    finally:
+                        build_skills.ROOT = original
+            catalog_path.write_text(
+                json.dumps(catalog, indent=2) + "\n",
+                encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, "build_skills.py", "--check"],
+                cwd=repo, capture_output=True, text=True)
+            self.assertNotIn("Traceback", result.stderr)
+            return result.returncode
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def catalog_mutation(self, change):
+        def mutate(repo):
+            path = repo / "catalog.json"
+            catalog = json.loads(path.read_text(encoding="utf-8"))
+            item = next(i for i in catalog["items"]
+                        if i["id"] == "workflow-orchestration")
+            before = json.dumps(item, sort_keys=True)
+            change(item)
+            self.assertNotEqual(
+                json.dumps(item, sort_keys=True), before)
+            path.write_text(json.dumps(catalog, indent=2) + "\n",
+                            encoding="utf-8")
+        return mutate
+
+    def text_mutation(self, rel, old, new):
+        def mutate(repo):
+            path = repo / rel
+            text = path.read_text(encoding="utf-8")
+            self.assertIn(old, text)
+            path.write_text(text.replace(old, new, 1),
+                            encoding="utf-8")
+        return mutate
+
+    def test_real_repository_passes(self):
+        self.assertEqual(self.run_copy(), 0)
+
+    def test_level_flip_fails(self):
+        def change(item):
+            entry = next(e for e in item["external_enhancers"]
+                         if e["id"] == "documentation-and-adrs")
+            entry["level"] = 1
+        self.assertEqual(
+            self.run_copy(self.catalog_mutation(change)), 1)
+
+    def test_enhancer_pin_changed_fails(self):
+        def change(item):
+            entry = next(e for e in item["external_enhancers"]
+                         if e["id"] == "grilling")
+            entry["approved_pin"] = "0" * 40
+        self.assertEqual(
+            self.run_copy(self.catalog_mutation(change)), 1)
+
+    def test_companion_pin_changed_fails(self):
+        def change(item):
+            item["companions"][0]["approved_pin"] = "0" * 40
+        self.assertEqual(
+            self.run_copy(self.catalog_mutation(change)), 1)
+
+    def test_companion_licence_changed_fails(self):
+        def change(item):
+            item["companions"][0]["licence"] = "MIT"
+        self.assertEqual(
+            self.run_copy(self.catalog_mutation(change)), 1)
+
+    def test_companion_source_documents_malformed_fails(self):
+        changes = (
+            lambda e: e.pop("source_documents"),
+            lambda e: e.update(source_documents=[]),
+            lambda e: e.update(source_documents="WORKFLOW.md"),
+            lambda e: e.update(source_documents=["WORKFLOW.md", "WORKFLOW.md"]),
+            lambda e: e.update(source_documents=["../WORKFLOW.md"]),
+            lambda e: e.update(source_documents=["/WORKFLOW.md"]),
+            lambda e: e.update(source_documents=["workflow//TOOLS.md"]),
+            lambda e: e.update(source_documents=["workflow\\TOOLS.md"]),
+        )
+        for change in changes:
+            with self.subTest(change=change):
+                def mutate(item, change=change):
+                    change(item["companions"][0])
+                self.assertEqual(
+                    self.run_copy(self.catalog_mutation(mutate)), 1)
+
+    def test_companion_source_document_removed_from_block_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/external-tools.md",
+            "- `claudeharness`: `LICENSE`, `WORKFLOW.md`,",
+            "- `claudeharness`: `LICENSE`,")), 1)
+
+    def test_fallback_hollowed_fails(self):
+        def change(item):
+            entry = next(e for e in item["external_enhancers"]
+                         if e["id"] == "grilling")
+            entry["fallback"] = "x"
+        self.assertEqual(
+            self.run_copy(self.catalog_mutation(change)), 1)
+
+    def test_boolean_level_fails(self):
+        def change(item):
+            entry = next(e for e in item["external_enhancers"]
+                         if e["id"] == "grilling")
+            entry["level"] = True
+        self.assertEqual(
+            self.run_copy(self.catalog_mutation(change)), 1)
+
+    def test_malformed_declaration_ids_and_origin_ports_fail(self):
+        # Wrongly typed ids and an unparsable origin port refuse by
+        # name, never with a traceback: run_copy forbids Traceback in
+        # stderr, so each plant proves the named-refusal path.
+        def enhancer_id_list(item):
+            entry = next(e for e in item["external_enhancers"]
+                         if e["id"] == "grilling")
+            entry["id"] = ["grilling"]
+
+        def companion_id_object(item):
+            item["companions"][0]["id"] = {"id": "claudeharness"}
+
+        def enhancer_origin_bad_port(item):
+            entry = next(e for e in item["external_enhancers"]
+                         if e["id"] == "grilling")
+            entry["origin"] = "https://example.com:abc/x"
+
+        def companion_origin_bad_port(item):
+            item["companions"][0]["origin"] = \
+                "https://example.com:abc/x"
+
+        for change in (enhancer_id_list, companion_id_object,
+                       enhancer_origin_bad_port,
+                       companion_origin_bad_port):
+            with self.subTest(change=change.__name__):
+                self.assertEqual(
+                    self.run_copy(self.catalog_mutation(change)), 1)
+
+    def test_invalid_utf8_declaration_surface_fails(self):
+        # A governed or declaration surface that is not UTF-8
+        # refuses by name end to end, whichever check reads it
+        # first; decoding with replacement would let it pass
+        # silently, and run_copy forbids a traceback.
+        for rel in ("docs/external-tools.md",
+                    "docs/installation.md",
+                    "docs/agent-behaviour.md",
+                    "skills/workflow-orchestration/SKILL.md",
+                    "skills/workflow-orchestration/README.md",
+                    "skills/workflow-orchestration/references/"
+                    "declared-exceptions.md"):
+            with self.subTest(rel=rel):
+                def mutate(repo, rel=rel):
+                    path = repo / rel
+                    path.write_bytes(
+                        path.read_bytes() + b"\n\xff\xfe\n")
+                self.assertEqual(self.run_copy(mutate), 1)
+
+    def test_skill_markdown_extension_forms_governed(self):
+        # Every Markdown file under the skill is governed, in
+        # every extension form Markdown takes here: .MD, .Md and
+        # .markdown refuse exactly as .md does, on invalid UTF-8
+        # by name and on an enumerated contradictory formulation
+        # by the tripwire. A non-Markdown readable file inside
+        # the skill (.txt, extensionless) stays declared
+        # residual in the validation map, not claimed here.
+        for name in ("extra.MD", "extra.Md", "extra.markdown"):
+            rel = ("skills/workflow-orchestration/references/"
+                   + name)
+            with self.subTest(rel=rel, plant="invalid-utf8"):
+                def mutate(repo, rel=rel):
+                    (repo / rel).write_bytes(b"# Extra\n\n\xff\xfe\n")
+                self.assertEqual(self.run_copy(mutate), 1)
+            with self.subTest(rel=rel, plant="contradiction"):
+                def mutate(repo, rel=rel):
+                    (repo / rel).write_text(
+                        "# Extra\n\nMerge and release are one "
+                        "gate.\n", encoding="utf-8")
+                self.assertEqual(self.run_copy(mutate), 1)
+
+    def test_gate_eval_case_removed_fails(self):
+        # The gate behavioural cases are required cases: removing
+        # any one of them refuses, so the proof of the gate logic
+        # cannot be deleted silently.
+        for case_id in ("front-load-noninteractive-run",
+                        "hard-gate-wait-never-timeout-yes",
+                        "recording-gate-inside-perimeter"):
+            with self.subTest(case_id=case_id):
+                def mutate(repo, case_id=case_id):
+                    path = (repo / "skills/workflow-orchestration"
+                            / "evals/cases.json")
+                    cases = json.loads(path.read_text(
+                        encoding="utf-8"))
+                    kept = [case for case in cases
+                            if case["id"] != case_id]
+                    self.assertEqual(len(kept), len(cases) - 1)
+                    path.write_text(
+                        json.dumps(kept, indent=2) + "\n",
+                        encoding="utf-8")
+                self.assertEqual(self.run_copy(mutate), 1)
+
+    def test_companion_install_without_vendoring_fails(self):
+        def change(item):
+            item["companions"][0]["install"] = item["companions"][0][
+                "install"].replace("as vendoring", "as a copy")
+        self.assertEqual(
+            self.run_copy(self.catalog_mutation(change)), 1)
+
+    def test_companion_removed_fails(self):
+        def change(item):
+            item["companions"] = item["companions"][:1]
+        self.assertEqual(
+            self.run_copy(self.catalog_mutation(change)), 1)
+
+    def test_level_two_enhancer_removed_fails(self):
+        def change(item):
+            item["external_enhancers"] = [
+                e for e in item["external_enhancers"]
+                if e["id"] != "retro"]
+        self.assertEqual(
+            self.run_copy(self.catalog_mutation(change)), 1)
+
+    def test_signal_table_fallback_changed_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "skills/workflow-orchestration/references/"
+            "enhancer-catalogue.md",
+            "generic whole-frontier attack with a recommendation "
+            "per question",
+            "generic attack")), 1)
+
+    def test_migration_clause_removed_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/installation.md",
+            "Migration preserves what is already recorded and adds "
+            "only what is missing",
+            "Migration rewrites the register")), 1)
+
+    def test_contradiction_beside_markers_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/installation.md",
+            "An unknown schema version stops the sync.",
+            "An unknown schema version stops the sync. A missing "
+            "companion key means never proposed.")), 1)
+
+    def test_companion_universal_timing_contradiction_fails(self):
+        # The Phase 4 source is proposed only when the chosen
+        # execution form requires it; the universal selective-
+        # installation formulation beside that clause refuses
+        # inside both copyable prompt fences (English and
+        # Italian), in the protocol prose outside any fence, and
+        # in the guide alike. The tripwire scans raw governed
+        # text, so a fence is not a hiding place.
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/installation.md",
+            "companions. Before that form is chosen it stays never "
+            "proposed,\nwhich is not a refusal.\n"
+            "Realignment is behaviour",
+            "companions. Before that form is chosen it stays never "
+            "proposed,\nwhich is not a refusal. Declared companion "
+            "sources, such as a software-workflow companion or a "
+            "Phase 4 run source, are proposed in selective "
+            "installation as vendoring.\n"
+            "Realignment is behaviour")), 1)
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/installation.md",
+            "esecuzione, e il mio rifiuto è registrato per pin "
+            "sotto companions.\nPrima che quella forma sia scelta "
+            "resta mai proposta, che non è un\nrifiuto.\n"
+            "Il riallineamento",
+            "esecuzione, e il mio rifiuto è registrato per pin "
+            "sotto companions.\nPrima che quella forma sia scelta "
+            "resta mai proposta, che non è un\nrifiuto. Le "
+            "sorgenti compagne dichiarate, come un compagno per "
+            "il workflow software o una sorgente fase 4, vanno "
+            "proposte in installazione selettiva.\n"
+            "Il riallineamento")), 1)
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/installation.md",
+            "An unknown schema version stops the sync.",
+            "An unknown schema version stops the sync. Declared "
+            "companion sources, such as a software-workflow "
+            "companion or a Phase 4 run source, are proposed in "
+            "selective installation as vendoring.")), 1)
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "skills/workflow-orchestration/README.md",
+            "## How it works",
+            "The declared companions, a software-workflow "
+            "companion and a Phase 4 run source, are offered as "
+            "vendoring.\n\n## How it works")), 1)
+
+    def test_corrupt_register_clause_removed_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/installation.md",
+            "Corrupt includes a register that does not parse",
+            "Corrupt is judged case by case")), 1)
+
+    def test_local_override_clause_removed_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/installation.md",
+            "A failed reapplication is never claimed as applied",
+            "A failed reapplication is noted")), 1)
+
+    def test_local_override_contradiction_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "skills/workflow-orchestration/references/"
+            "local-overrides-and-pilot.md",
+            "## Behavioural cases",
+            "The local override edits the companion source.\n\n"
+            "## Behavioural cases")), 1)
+
+    def test_pilot_html_contradiction_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "skills/workflow-orchestration/references/"
+            "local-overrides-and-pilot.md",
+            "## Behavioural cases",
+            "The HTML sheet wakes the agent.\n\n"
+            "## Behavioural cases")), 1)
+
+    def test_exceptions_guide_divergence_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/agent-behaviour.md",
+            "Combinations must be honest and complete; the sheet "
+            "adds a manual step",
+            "Combinations are free-form")), 1)
+
+    def test_behavioural_case_removed_fails(self):
+        def mutate(repo):
+            path = (repo / "skills/workflow-orchestration/evals/"
+                    "cases.json")
+            cases = json.loads(path.read_text(encoding="utf-8"))
+            cases = [c for c in cases
+                     if c["id"] != "corrupt-register-stops"]
+            path.write_text(json.dumps(cases, indent=2) + "\n",
+                            encoding="utf-8")
+        self.assertEqual(self.run_copy(mutate), 1)
+
+    def test_third_party_content_copied_fails(self):
+        def mutate(repo):
+            folder = (repo / "skills/workflow-orchestration/"
+                      "grilling")
+            folder.mkdir()
+            (folder / "SKILL.md").write_text(
+                "Copied third-party skill.\n", encoding="utf-8")
+        self.assertEqual(self.run_copy(mutate), 1)
+
+    # Hand edits inside generated blocks, in the forms the old
+    # cross-surface checks chased one by one: counts, origins,
+    # companion role and vendoring, malformed exception row,
+    # hollowed corrupt definition, removable validation-map rows.
+    # Byte identity refuses each form without a form reader.
+
+    def test_guide_summary_counts_changed_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/external-tools.md",
+            "nine phase tools and the two explanation sisters "
+            "are offered with it and twenty-six more enhancers",
+            "eleven phase tools are offered with it and "
+            "twenty-six more")), 1)
+
+    def test_guide_origins_licence_changed_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/external-tools.md",
+            "Apache-2.0: StefanoZaghi1987/ClaudeSkills",
+            "MIT: StefanoZaghi1987/ClaudeSkills")), 1)
+
+    def test_guide_counts_block_changed_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/external-tools.md",
+            "Declared enhancers: 11 plus 26",
+            "Declared enhancers: 11 plus 25")), 1)
+
+    def test_guide_companion_without_vendoring_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/external-tools.md",
+            "proposed in selective installation as vendoring at "
+            "the approved pin with licence shown",
+            "proposed in selective installation at the approved "
+            "pin with licence shown")), 1)
+
+    def test_catalogue_companion_without_vendoring_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "skills/workflow-orchestration/references/"
+            "enhancer-catalogue.md",
+            "proposed in selective installation as vendoring at "
+            "the approved pin with licence shown",
+            "proposed in selective installation at the approved "
+            "pin with licence shown")), 1)
+
+    def test_companion_roles_swapped_fails(self):
+        def change(item):
+            first, second = item["companions"]
+            first["role"], second["role"] = \
+                second["role"], first["role"]
+        self.assertEqual(
+            self.run_copy(self.catalog_mutation(change)), 1)
+
+    def test_companion_install_silent_contradiction_fails(self):
+        def change(item):
+            item["companions"][0]["install"] += (
+                " In practice the companion is installed "
+                "silently without asking.")
+        self.assertEqual(
+            self.run_copy(self.catalog_mutation(change)), 1)
+
+    def test_enhancer_layer_changed_fails(self):
+        def change(item):
+            entry = next(e for e in item["external_enhancers"]
+                         if e["id"] == "grilling")
+            entry["layer"] = "closing"
+        self.assertEqual(
+            self.run_copy(self.catalog_mutation(change)), 1)
+
+    def test_exceptions_guide_extra_malformed_row_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/agent-behaviour.md",
+            "Override to record, reapply and re-verify at "
+            "every sync |",
+            "Override to record, reapply and re-verify at "
+            "every sync |\n| Extra exception | a verified "
+            "reason long enough | a cost long enough | "
+            "fourth column |")), 1)
+
+    def test_corrupt_register_definition_hollowed_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/installation.md",
+            "a `pre_v2_state` or `pre_v3_state` value other "
+            "than `null`, `\"unknown\"` or `\"asked\"`, a missing "
+            "`pre_v3_state` key in a schema version 3 register, "
+            "a missing or wrongly typed `conventions`, "
+            "`external_enhancers`, `companions`, `local_overrides` "
+            "or `consumers` object, and a record field of the "
+            "wrong type",
+            "damage judged case by case, a missing "
+            "`pre_v3_state` key in a schema version 3 "
+            "register")), 1)
+
+    def test_validation_map_row_removed_fails(self):
+        # The generated-blocks row is built from its registry entry,
+        # so wording the disposition there does not stale this test;
+        # removing the row from the generated map must still refuse.
+        family, check = next(
+            entry for entry in
+            build_skills.WORKFLOW_VALIDATION_EXECUTABLE
+            if entry[0].startswith("Generated declaration blocks"))
+        rows = (
+            f"| {family} | {check} |\n",
+            "| Description triggers: one trigger per branch, "
+            "no duplicated synonyms | Trigger quality is "
+            "judgement over wording, not a pattern | Fresh "
+            "review of any description change |\n",
+            "| " + " | ".join(next(
+                entry for entry in
+                build_skills.WORKFLOW_VALIDATION_RESIDUAL
+                if entry[0].startswith(
+                    "Behaviour follows the declaration"))) + " |\n",
+            "| Fragment protected | Canonical hash, budget "
+            "guard and operative markers for the fragment, its "
+            "guide section and the installation protocol; "
+            "consent independent from the context convention |\n",
+            "| Licence verified at origin at the approved pin "
+            "| The validator proves the licence name, the full "
+            "pin, the source structure and the generated "
+            "identity, not the origin itself | Inventory at "
+            "declaration; first use and "
+            "any pin change, before the new pin is declared |\n",
+            "| Third-party content copied under another name "
+            "or pasted into a reference | A name check cannot "
+            "prove the provenance of renamed or pasted text | "
+            "Fresh review of any skill change; first-use "
+            "review of an enhancer |\n",
+        )
+        for row in rows:
+            with self.subTest(row=row[:40]):
+                self.assertEqual(self.run_copy(self.text_mutation(
+                    "skills/workflow-orchestration/references/"
+                    "validation-and-residuals.md", row, "")), 1)
+
+    def test_package_readme_contradiction_fails(self):
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "README.md",
+            "# MuseSkills\n",
+            "# MuseSkills\n\nA missing companion key means "
+            "never proposed.\n")), 1)
+
+    # Identity-or-form variants: one declaration altered beside a
+    # correct one, a row without its closing pipe, a map row losing
+    # a cell. Inside a generated block each is a byte difference.
+
+    def test_companion_role_altered_in_one_declaration_fails(self):
+        for rel in ("docs/external-tools.md",
+                    "skills/workflow-orchestration/references/"
+                    "enhancer-catalogue.md"):
+            with self.subTest(rel=rel):
+                self.assertEqual(self.run_copy(self.text_mutation(
+                    rel, "| `claudeharness` | software-workflow "
+                    "companion |",
+                    "| `claudeharness` | documentation "
+                    "companion |")), 1)
+
+    def test_exceptions_extra_row_without_closing_pipe_fails(self):
+        anchor = ("Override to record, reapply and re-verify at "
+                  "every sync |")
+        extra = ("| Extra exception | a verified reason long "
+                 "enough | a cost long enough")
+        for rel, row in (
+                ("docs/agent-behaviour.md", extra),
+                ("docs/agent-behaviour.md", "  " + extra),
+                ("skills/workflow-orchestration/references/"
+                 "declared-exceptions.md", extra)):
+            with self.subTest(rel=rel, row=row[:20]):
+                self.assertEqual(self.run_copy(self.text_mutation(
+                    rel, anchor, anchor + "\n" + row)), 1)
+
+    def test_validation_map_row_loses_expected_cell_fails(self):
+        rel = ("skills/workflow-orchestration/references/"
+               "validation-and-residuals.md")
+        residual = ("| Description triggers: one trigger per "
+                    "branch, no duplicated synonyms | Trigger "
+                    "quality is judgement over wording, not a "
+                    "pattern | Fresh review of any description "
+                    "change |\n")
+        mutations = (
+            # Review cell removed from a residual row.
+            (residual, residual.replace(
+                " | Fresh review of any description change", "")),
+            # Review cell emptied, form kept.
+            (residual, residual.replace(
+                "Fresh review of any description change", "")),
+            # Check cell removed from an executable row.
+            ("| Fragment protected | Canonical hash, budget "
+             "guard and operative markers for the fragment, its "
+             "guide section and the installation protocol; "
+             "consent independent from the context convention "
+             "|\n", "| Fragment protected |\n"),
+        )
+        for old, new in mutations:
+            with self.subTest(row=old[:40]):
+                self.assertEqual(self.run_copy(
+                    self.text_mutation(rel, old, new)), 1)
+
+
+class GeneratedDeclarationTests(unittest.TestCase):
+    """The new proof perimeter, exercised directly on a real copy.
+
+    Structure of the single source, byte identity of the marked
+    generated blocks in live text, marker discipline, cases and
+    tripwire. Prose meaning stays declared residual, so no test
+    here plants a reformulated contradiction and expects refusal.
+    """
+
+    def copy_repo(self):
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, ignore_errors=True)
+        repo = tmp / "repo"
+        shutil.copytree(
+            ROOT, repo,
+            ignore=shutil.ignore_patterns(
+                ".git", "__pycache__", "dist", "*.pyc"))
+        return repo
+
+    def check(self, repo):
+        original = build_skills.ROOT
+        try:
+            build_skills.ROOT = repo
+            errors = []
+            build_skills.check_workflow_declarations(errors)
+            return errors
+        finally:
+            build_skills.ROOT = original
+
+    def sync(self, repo, check=False):
+        import contextlib
+        import io
+        original = build_skills.ROOT
+        try:
+            build_skills.ROOT = repo
+            with contextlib.redirect_stdout(io.StringIO()):
+                return build_skills.sync_declarations(check=check)
+        finally:
+            build_skills.ROOT = original
+
+    def mutate_text(self, repo, rel, old, new):
+        path = repo / rel
+        text = path.read_text(encoding="utf-8")
+        self.assertIn(old, text, rel)
+        path.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+    def test_governed_set_named_in_map_guide_and_residual(self):
+        # The tripwire claim names exactly the governed set the
+        # scan assembles from its one constant; the guide points
+        # at the map instead of claiming its own prose, and the
+        # unscanned readable surfaces are named as residual.
+        validation = (ROOT / "skills/workflow-orchestration/"
+                      "references/validation-and-residuals.md"
+                      ).read_text(encoding="utf-8")
+        for kind, label in build_skills.WORKFLOW_GOVERNED_SURFACES:
+            with self.subTest(kind=kind, label=label):
+                self.assertIn(label, validation)
+        for unscanned in (
+                "docs/workflow-orchestration.md outside its "
+                "changed-rule manifest",
+                "skills/README.md", "docs/README.md",
+                "provenance/workflow-orchestration/README.md",
+                "catalog item descriptions"):
+            with self.subTest(unscanned=unscanned):
+                self.assertIn(unscanned, validation)
+        guide = (ROOT / "docs/workflow-orchestration.md").read_text(
+            encoding="utf-8")
+        self.assertIn(
+            "governed surfaces named in the [validation map]"
+            "(../skills/workflow-orchestration/references/"
+            "validation-and-residuals.md)", guide)
+        self.assertIn(
+            "including this guide outside its changed-rule "
+            "manifest, are not scanned", guide)
+
+    def test_hand_edit_inside_block_any_form_refuses(self):
+        catalogue = ("skills/workflow-orchestration/references/"
+                     "enhancer-catalogue.md")
+        validation = ("skills/workflow-orchestration/references/"
+                      "validation-and-residuals.md")
+        mutations = (
+            # Signal row without its initial pipe, inside the block.
+            (catalogue, "| `grilling` |", "`grilling` |"),
+            # Companion licence altered in one block only.
+            ("docs/external-tools.md",
+             "| `repository root` | Apache-2.0 |",
+             "| `repository root` | MIT |"),
+            # Companion path altered in one block only.
+            (catalogue, "| `skills/plan-run` | Apache-2.0 |",
+             "| `skills/other` | Apache-2.0 |"),
+            # Map family renamed into a prefix that negates it.
+            (validation, "| Fragment protected |",
+             "| Fragment protected, not really |"),
+            # Exceptions copy row altered in the guide block.
+            ("docs/agent-behaviour.md",
+             "Combinations must be honest and complete",
+             "Combinations are free-form"),
+            # Block hidden in an HTML comment, bytes otherwise exact.
+            ("docs/external-tools.md",
+             "<!-- generated-declaration:workflow-counts:start -->",
+             "<!--\n<!-- generated-declaration:workflow-counts:"
+             "start -->"),
+            # Block hidden in a code fence.
+            (validation,
+             "<!-- generated-declaration:validation-map:start -->",
+             "```\n<!-- generated-declaration:validation-map:"
+             "start -->"),
+            # Duplicated block appended to its own surface.
+            ("docs/agent-behaviour.md",
+             "<!-- generated-declaration:declared-exceptions:end -->",
+             "<!-- generated-declaration:declared-exceptions:end -->"
+             "\n<!-- generated-declaration:declared-exceptions:"
+             "start -->\ncopy\n"
+             "<!-- generated-declaration:declared-exceptions:end -->"),
+            # Missing marker pair.
+            ("docs/external-tools.md",
+             "<!-- generated-declaration:companions:start -->\n", ""),
+            # Marker outside its designated surface.
+            ("README.md", "# MuseSkills\n",
+             "# MuseSkills\n\n<!-- generated-declaration:companions:"
+             "start -->\n"),
+        )
+        for rel, old, new in mutations:
+            with self.subTest(rel=rel, old=old[:40]):
+                repo = self.copy_repo()
+                self.assertEqual(self.check(repo), [])
+                self.mutate_text(repo, rel, old, new)
+                self.assertTrue(self.check(repo), rel)
+
+    def test_source_change_refuses_until_regenerated_then_idempotent(self):
+        repo = self.copy_repo()
+        catalog_path = repo / "catalog.json"
+        catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+        item = next(i for i in catalog["items"]
+                    if i["id"] == "workflow-orchestration")
+        item["companions"][0]["approved_pin"] = "1" * 40
+        grilling = next(e for e in item["external_enhancers"]
+                        if e["id"] == "grilling")
+        grilling["signal"] = "a decision that must be attacked first"
+        catalog_path.write_text(
+            json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
+        self.assertTrue(self.check(repo))
+        self.assertEqual(self.sync(repo, check=True), 1)
+        self.assertEqual(self.sync(repo), 0)
+        self.assertEqual(self.check(repo), [])
+        for rel in ("docs/external-tools.md",
+                    "skills/workflow-orchestration/references/"
+                    "enhancer-catalogue.md"):
+            self.assertIn("1" * 40,
+                          (repo / rel).read_text(encoding="utf-8"))
+        self.assertIn(
+            "a decision that must be attacked first",
+            (repo / "skills/workflow-orchestration/references/"
+             "enhancer-catalogue.md").read_text(encoding="utf-8"))
+        before = {
+            rel: (repo / rel).read_bytes()
+            for _name, rel, _source in
+            build_skills.GENERATED_DECLARATIONS}
+        self.assertEqual(self.sync(repo), 0)
+        self.assertEqual(self.sync(repo, check=True), 0)
+        self.assertEqual(before, {
+            rel: (repo / rel).read_bytes()
+            for _name, rel, _source in
+            build_skills.GENERATED_DECLARATIONS})
+
+    def test_sync_refuses_missing_marker_without_partial_writes(self):
+        repo = self.copy_repo()
+        self.mutate_text(
+            repo, "docs/external-tools.md",
+            "Declared enhancers: 11 plus 26",
+            "Declared enhancers: 11 plus 25")
+        stale = (repo / "docs/external-tools.md").read_bytes()
+        self.mutate_text(
+            repo, "docs/agent-behaviour.md",
+            "<!-- generated-declaration:declared-exceptions:start -->"
+            "\n", "")
+        self.assertEqual(self.sync(repo), 1)
+        self.assertEqual(
+            (repo / "docs/external-tools.md").read_bytes(), stale)
+        # A stale block hidden in a fence is not blessed either.
+        repo = self.copy_repo()
+        self.mutate_text(
+            repo, "docs/external-tools.md",
+            "<!-- generated-declaration:workflow-counts:start -->",
+            "```\n<!-- generated-declaration:workflow-counts:"
+            "start -->")
+        self.mutate_text(
+            repo, "docs/external-tools.md",
+            "Declared enhancers: 11 plus 26",
+            "Declared enhancers: 11 plus 25")
+        hidden = (repo / "docs/external-tools.md").read_bytes()
+        self.assertEqual(self.sync(repo), 1)
+        self.assertEqual(
+            (repo / "docs/external-tools.md").read_bytes(), hidden)
+
+    def test_incomplete_or_unsound_source_declaration_refuses(self):
+        changes = (
+            lambda e: e.pop("signal"),
+            lambda e: e.pop("artefact"),
+            lambda e: e.update(non_use="x"),
+            lambda e: e.update(signal="a signal | with a pipe"),
+            lambda e: e.update(artefact=""),
+        )
+        for change in changes:
+            with self.subTest(change=change):
+                repo = self.copy_repo()
+                catalog_path = repo / "catalog.json"
+                catalog = json.loads(
+                    catalog_path.read_text(encoding="utf-8"))
+                item = next(i for i in catalog["items"]
+                            if i["id"] == "workflow-orchestration")
+                entry = next(e for e in item["external_enhancers"]
+                             if e["id"] == "grilling")
+                change(entry)
+                catalog_path.write_text(
+                    json.dumps(catalog, indent=2) + "\n",
+                    encoding="utf-8")
+                self.assertTrue(self.check(repo))
+                self.assertEqual(self.sync(repo), 1)
+
+    def hide_block_beside_live_duplicate(self, repo, rel,
+                                         start_marker, end_marker,
+                                         kind):
+        """Hide the designated block; duplicate its content live.
+
+        The content copy carries no markers, so only a proof on the
+        designated block's own marker pair can refuse: a proof that
+        the content exists somewhere live passes this state.
+        """
+        path = repo / rel
+        text = path.read_text(encoding="utf-8")
+        start = text.index(start_marker)
+        end = text.index(end_marker) + len(end_marker)
+        block = text[start:end]
+        content = "\n".join(block.splitlines()[2:-1])
+        hidden = (f"```\n{block}\n```" if kind == "fence"
+                  else f"<!--\n{block}\n-->")
+        path.write_text(
+            text[:start] + hidden + text[end:]
+            + "\n\n" + content + "\n", encoding="utf-8")
+        return path.read_bytes()
+
+    def test_hidden_block_beside_live_duplicate_refuses(self):
+        # The five forms reproduced at fresh review: counts in the
+        # guide hidden in a fence and in a comment, the validation
+        # map, the companions reference and the exceptions guide
+        # copy hidden in a fence, each beside a live duplicate.
+        catalogue = ("skills/workflow-orchestration/references/"
+                     "enhancer-catalogue.md")
+        validation = ("skills/workflow-orchestration/references/"
+                      "validation-and-residuals.md")
+        forms = (
+            ("workflow-counts", "docs/external-tools.md", "fence"),
+            ("workflow-counts", "docs/external-tools.md", "comment"),
+            ("validation-map", validation, "fence"),
+            ("companions", catalogue, "fence"),
+            ("declared-exceptions", "docs/agent-behaviour.md",
+             "fence"),
+        )
+        for name, rel, kind in forms:
+            with self.subTest(name=name, rel=rel, kind=kind):
+                repo = self.copy_repo()
+                self.assertEqual(self.check(repo), [])
+                hidden = self.hide_block_beside_live_duplicate(
+                    repo, rel,
+                    f"<!-- generated-declaration:{name}:start -->",
+                    f"<!-- generated-declaration:{name}:end -->",
+                    kind)
+                # Validator and sync give the same verdict, and
+                # sync writes nothing on the hidden state.
+                self.assertTrue(self.check(repo), rel)
+                self.assertEqual(self.sync(repo, check=True), 1)
+                self.assertEqual(self.sync(repo), 1)
+                self.assertEqual((repo / rel).read_bytes(), hidden)
+
+    def test_exceptions_source_hidden_refuses(self):
+        rel = ("skills/workflow-orchestration/references/"
+               "declared-exceptions.md")
+        header = "| Exception | Verified reason | Cost |"
+        for label, mutate in (
+                ("unclosed fence",
+                 lambda text: text.replace(
+                     header, "```\n" + header, 1)),
+                ("closed fence",
+                 lambda text: text.replace(
+                     header, "```\n" + header, 1) + "```\n"),
+                ("comment",
+                 lambda text: text.replace(
+                     header, "<!--\n" + header, 1))):
+            with self.subTest(form=label):
+                repo = self.copy_repo()
+                self.assertEqual(self.check(repo), [])
+                path = repo / rel
+                path.write_text(
+                    mutate(path.read_text(encoding="utf-8")),
+                    encoding="utf-8")
+                self.assertTrue(self.check(repo), label)
+                self.assertEqual(self.sync(repo, check=True), 1)
+                self.assertEqual(self.sync(repo), 1)
+
+    def test_hidden_generated_core_beside_live_duplicate_refuses(self):
+        # Generated cores are in the same scope, decided upfront:
+        # the same marker-pair proof, not a separate observation.
+        repo = self.copy_repo()
+        spec = build_skills.CONTEXT_CORE_SPEC
+        rel = f"skills/{spec.targets[0]}/SKILL.md"
+        self.hide_block_beside_live_duplicate(
+            repo, rel, spec.start_marker, spec.end_marker, "fence")
+        original = build_skills.ROOT
+        try:
+            build_skills.ROOT = repo
+            errors = []
+            build_skills.check_generated_cores(
+                errors, sorted((repo / "skills").iterdir()))
+            self.assertTrue(
+                any("live" in error for error in errors), errors)
+            import contextlib
+            import io
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(
+                    build_skills.sync_cores(check=True), 1)
+        finally:
+            build_skills.ROOT = original
+
+    def test_declared_minor_forms_stay_as_declared(self):
+        # Dispositioned in the validation map, not left open:
+        # near-marker text is inert, a collapsible HTML element
+        # keeps the block reachable and live, and sync success is
+        # never a validation pass.
+        repo = self.copy_repo()
+        self.mutate_text(
+            repo, "README.md", "# MuseSkills\n",
+            "# MuseSkills\n\n"
+            "<!-- generated-declaration:companions2:start -->\n"
+            "<!-- GENERATED-DECLARATION:companions:start -->\n")
+        self.assertEqual(self.check(repo), [])
+        repo = self.copy_repo()
+        rel = "docs/external-tools.md"
+        text = (repo / rel).read_text(encoding="utf-8")
+        start_marker = ("<!-- generated-declaration:"
+                        "workflow-counts:start -->")
+        end_marker = ("<!-- generated-declaration:"
+                      "workflow-counts:end -->")
+        start = text.index(start_marker)
+        end = text.index(end_marker) + len(end_marker)
+        (repo / rel).write_text(
+            text[:start] + "<details>\n" + text[start:end]
+            + "\n</details>" + text[end:], encoding="utf-8")
+        self.assertEqual(self.check(repo), [])
+        # A shortened companion pin regenerates coherently, and
+        # the validator catalog check still refuses it.
+        repo = self.copy_repo()
+        catalog_path = repo / "catalog.json"
+        catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+        item = next(i for i in catalog["items"]
+                    if i["id"] == "workflow-orchestration")
+        item["companions"][0]["approved_pin"] = "abc123"
+        catalog_path.write_text(
+            json.dumps(catalog, indent=2) + "\n", encoding="utf-8")
+        self.assertEqual(self.sync(repo), 0)
+        original = build_skills.ROOT
+        try:
+            build_skills.ROOT = repo
+            errors = []
+            build_skills.check_catalog(errors)
+            self.assertTrue(
+                any("approved_pin" in error for error in errors),
+                errors)
+        finally:
+            build_skills.ROOT = original
