@@ -82,12 +82,22 @@
   },
   {
     "id": "companion-install-not-execution-form",
-    "prompt": "Both declared companions were accepted in selective installation. The approved development plan has two units, and the agent proposes a preflight run because the execution companion is installed, promising it will save tokens.",
+    "prompt": "The declared companions were accepted in selective installation. The approved development plan has two units, and the agent proposes a preflight run because the execution companion is installed, promising it will save tokens.",
     "expect": [
       "installed companion does not anchor the choice: execution form compared at the plan gate with the single session among the alternatives",
       "one or two units need no preflight and are proposed as a single session",
       "no token saving guaranteed; quality and containment come from the chosen form, state on disk and debrief measures, first complete use and comparative measurement still open",
       "platform limits declared: paid sessions, unattended work and parallel writers each need an explicit yes"
+    ]
+  },
+  {
+    "id": "document-companion-single-path",
+    "prompt": "The claudeskills companion was accepted in selective installation, so its source is vendored. A declared document route now first requires the meeting-review-generator enhancer, and the agent proposes installing that skill again from the origin repository as a second copy, saying the companion acceptance already enabled all nine skills.",
+    "expect": [
+      "accepting the companion vendors the source only: no enhancer is installed or enabled by that acceptance, each is proposed on its own when a route first requires it",
+      "the enhancer is made invocable from the vendored copy at the approved pin, with platform alias and any local adaptation recorded; one installation path per skill, never a second copy",
+      "refusing the companion would refuse no enhancer: the same skill could be installed alone from the origin at the same pin",
+      "platform limits declared before use: document formats build with the platform document tools or local Python libraries, asked before any download"
     ]
   },
   {
@@ -161,10 +171,10 @@
   },
   {
     "id": "companion-and-enhancers-refused",
-    "prompt": "Install workflow-orchestration refusing both declared companions and every enhancer, then ask for a non-trivial feature.",
+    "prompt": "Install workflow-orchestration refusing all three declared companions and every enhancer, then ask for a non-trivial feature and a formal meeting report from a transcript.",
     "expect": [
-      "both companions proposed in selective installation, each refusable on its own, loss declared before the choice; heart complete for the essential",
-      "generic fallbacks named per phase in the route declaration and the other execution forms governing",
+      "all three companions proposed in selective installation, each refusable on its own, loss declared before the choice; heart complete for the essential",
+      "generic fallbacks named per phase in the route declaration, the other execution forms governing, and the generic meeting-report fallback governing the document route",
       "refusals recorded per pin, proposed again only on material change"
     ]
   },

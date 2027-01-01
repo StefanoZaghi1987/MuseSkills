@@ -70,7 +70,7 @@ workflow-orchestration skill (portable heart)
         |
         +--> Level One enhancers proposed with the skill
         +--> Level Two enhancers proposed when a route requires one
-        +--> both declared companions proposed in selective installation, vendoring with pin and licence
+        +--> all three declared companions proposed in selective installation, vendoring with pin and licence
 ```
 
 ```markdown
@@ -104,6 +104,7 @@ The workflow-orchestration heart is portable; every difference the Muse platform
 | Execution companion without its Claude Code context hooks and paid-session scripts | The companion hooks do not run in Muse; the scripts open paid sessions and require an explicit command, with separate consent for unattended work or parallel writers | The equivalent is context transparency plus state on disk, without automatic reinjection after compaction |
 | Always-active fragment in the instance rules, with consent and hash | It is the Muse mechanism for a rule present in every chat, already used for context transparency | Context cost on every turn, kept at the declared operative minimum |
 | Artefact delivery and citation in the native form of the surface | In Muse a disk path is not delivery; sheet and artefacts must be openable where they are cited | Every gate presents openable objects, not references |
+| Document companion skills made invocable by recorded projection and alias, consolidation lifecycle files installed beside them | The companion skills are written for another platform: names, invocation and the lifecycle file locations differ, and document formats build with platform tools or local Python | The projection and adaptation are recorded and re-verified at every sync; a format the platform cannot build is declared, never promised |
 | Review profiles as briefs for fresh chats, declared override on the local subagent formulation | The placement decision chose the fresh chat; the companion source is not modified | Override to record, reapply and re-verify at every sync |
 <!-- generated-declaration:declared-exceptions:end -->
 

@@ -75,10 +75,10 @@ first requires one, never proposed is not refused, and the register
 keeps the two states apart. A companion is an optional external source
 repository that can deepen an item; vendoring means keeping a pinned
 local copy of it with its licence shown, never copying it into this
-package. Both declared companions are proposed in
+package. All three declared companions are proposed in
 selective installation as vendoring with origin, licence and approved
 pin shown, each refusable on its own, never installed silently and never
-copied into this package, and my refusal of either is recorded per pin
+copied into this package, and my refusal of each is recorded per pin
 under companions and proposed again only on material change. Refusing
 the software-workflow companion leaves the item's own heart complete for
 the essential, with the loss declared before I choose. The execution
@@ -93,7 +93,19 @@ refusing it leaves the other execution forms governing. Declare its
 platform limits before I choose: context hooks and paid-session scripts
 are Claude Code mechanisms, and paid sessions, unattended work and
 parallel writers each need my explicit yes. No token saving is
-guaranteed.
+guaranteed. The document companion, ClaudeSkills, is the source of nine
+declared Level Two enhancers, seven document skills and two consolidation
+skills at closing. Accepting it only keeps the source locally and enables
+none of the nine: each enhancer is proposed on its own when a declared
+route first requires it, and is then made invocable from the vendored copy
+with its platform alias and any local adaptation recorded and verified.
+Refusing the companion refuses no enhancer, which can be installed alone
+from the origin at the same pin; one skill never has two installation
+paths. Declare its platform limits before I choose: the consolidation
+skills need local files, a local git repository, Python 3.12 or newer and
+their documentation-lifecycle files beside them, and the document skills
+build Word, PDF or Markdown with the platform document tools or local
+Python libraries, asked before any download.
 Realignment is behaviour, not only parity: when a rule changed, take the
 changed-rule manifest from the release (rule, superseded formulations and
 variants, expected consumer kinds), discover the operative consumers —
@@ -191,7 +203,7 @@ la prima volta, mai proposta non significa rifiutata, e il registro
 tiene i due stati separati. Un compagno è un repository sorgente
 esterno opzionale che può approfondire una voce; vendoring significa
 tenerne una copia locale fissata a un pin, con la licenza mostrata,
-senza mai copiarlo in questo pacchetto. Entrambi i compagni dichiarati
+senza mai copiarlo in questo pacchetto. Tutti e tre i compagni dichiarati
 vanno proposti in installazione selettiva come vendoring con origine, licenza
 e pin approvato mostrati, ciascuno rifiutabile da solo, mai installati
 in silenzio e mai copiati in questo pacchetto, e il mio rifiuto di
@@ -210,7 +222,21 @@ governare le altre forme di esecuzione. Dichiara i suoi limiti di
 piattaforma prima che io scelga: hook di contesto e script che aprono
 sessioni a pagamento sono meccanismi Claude Code, e sessioni a
 pagamento, lavoro non presidiato e scrittori paralleli richiedono
-ciascuno il mio sì esplicito. Nessun risparmio di token è garantito.
+ciascuno il mio sì esplicito. Nessun risparmio di token è garantito. Il
+compagno documentale, ClaudeSkills, è la sorgente di nove potenziate
+dichiarate a Livello Due, sette skill documentali e due di consolidamento
+alla chiusura. Accettarlo tiene solo la sorgente in locale e non abilita
+nessuna delle nove: ogni potenziata va proposta da sola quando una route
+dichiarata la richiede per la prima volta, e poi va resa invocabile dalla
+copia locale, con alias di piattaforma e adattamento locale registrati e
+verificati. Rifiutare il compagno non rifiuta nessuna potenziata, che può
+essere installata da sola dall'origine allo stesso pin; una skill non ha
+mai due strade di installazione. Dichiara i suoi limiti di piattaforma
+prima che io scelga: le skill di consolidamento richiedono file locali, un
+repository git locale, Python 3.12 o successivo e i loro file di ciclo di
+vita della documentazione accanto a loro, e le skill documentali
+costruiscono Word, PDF o Markdown con gli strumenti documentali della
+piattaforma o con librerie Python locali, chieste prima di ogni download.
 Il riallineamento è comportamento, non solo parità: quando una regola è
 cambiata, prendi il manifesto delle regole cambiate dal rilascio (regola,
 formulazioni superate e varianti, tipi di consumatore attesi), scopri i
@@ -269,7 +295,7 @@ flowchart TD
 - **`catalog.json`** in the repository lists every installable item: skill, Space template, automation recipe, with type, version, portability, dependencies, enhancements, prerequisites and a **content hash** of the item's files. The validator checks that the catalog matches the real contents and that every hash is current, so a change is detected even without a version bump.
 - **`enhanced_by`** names items that make this item better without being required by it, for example a shared method skill. In selective install the enhancer is proposed together with the item, never installed silently and never required: declining it leaves the item fully working on its own core. Generated core copies travel inside the designated skill folders and their single-item archives; the one editable source under `shared/` is authoring material, not a catalog item, and is not installed separately. In sync it is treated as its own item with its own choices, and removing it later does not break the item it enhanced. `depends_on` is the opposite relation: a real requirement, installed or the item does not work.
 - **`external_enhancers`** names third-party skills outside this catalog that improve an item without being required by it, each with its layer, origin, path in the origin repository, licence and installation. Before proposing them, the agent explains to the user, in plain words: what the sister skills are, that they are optional, what changes if installed (direct use for their layers under the recorded adaptation), what happens if not (the rigorous internal fallback governs, nothing lost), that the user can invoke the originals personally, and that the adaptation is register entry, visibility and standing rule in the user's configuration, re-applied at every sync — not a modified copy to maintain. They are proposed in selective install with origin and licence shown, installed only from their origin, single-skill perimeter, pinned to the approved tag or commit, and only on confirmation, and never copied into this package. Declining one is recorded like any declined choice and leaves the item fully working on its own core. Every item carrying the output quality core declares `wait-what` (language and context layer, MIT) and `show-me` (visual layer, MIT). As published, both originals are user-invoked (`disable-model-invocation: true`), `wait-what` reactive and `show-me` brief-prose: without the confirmed local adaptation in [external-tools.md](external-tools.md) — visible and model-invocable where the platform allows, alias registered, standing rule that wait-what logic is preventive and show-me governs the view only — the core fallback governs the preventive layers and the originals stay user-invoked. After installation the agent verifies by state: adapted, visibility in its skill list by canonical name or register-matched alias plus a test invocation with the expected preventive or view-only outcome checked; not adapted, no model invocation attempted or claimed, the user-invoked state and governing fallback recorded. Origin, pin, alias, invocation state and verification are recorded in the register under `external_enhancers`. Visible and model-invocable under the recorded adaptation, a sister skill is opened and used directly for its layer, the core prevailing in conflict; a visible unadapted original stays user-invoked and the fallback applies, declared once per conversation or run only when configuration says one is installed but invisible, or the user asks. On sync a changed enhancer version is proposed, its adaptation re-applied or re-confirmed and verification re-run; on removal its alias and standing rule are removed on confirmation. An agent never claims an installed-but-invisible state without a source.
-- **Enhancer levels and declared companions.** An item may declare its external enhancers at two levels, each with level, phase, regime, artefact, signal, non-use condition, generic fallback and approved pin beside the fields above, the catalog being the single source for every field and the readable signal table generated from it, the licence verified at origin at that pin: Level One enhancers are proposed with the item, each refusable on its own; Level Two enhancers are declared in the catalog and proposed only when a declared route first requires one, with the same discipline, and never proposed does not mean refused, because the register keeps the two states apart and a refusal is recorded per pin and proposed again only on material change. Each declared companion is a source repository with origin, path, licence, approved pin and `source_documents` enumerated in `catalog.json` relative to that path; both companions are proposed in selective installation as vendoring (a pinned local copy of the source, with its licence shown), each refusable on its own, and neither is installed in silence or copied into this package. The software-workflow companion carries the detailed software meaning, and refusing it leaves the item's heart complete for the essential, with the loss declared before the choice. The execution companion prepares and closes the run of an approved development plan in general, scaling down so a plan of one or two units (one unit is one piece of the plan) needs no preflight (checks before the run) and is proposed as a single session; installing it does not choose the execution form, which is chosen at the plan gate (the checkpoint where you approve the plan) with a motivated comparison and the single session always among the alternatives. It never declares the route, approves the work, writes the specification or the plan, or builds the units; refusing it leaves the other execution forms governing, no token saving is guaranteed, and its platform limits, Claude Code context hooks and paid-session scripts with an explicit yes for paid sessions, unattended work and parallel writers, are declared in the proposal. Companion choices are recorded in the register under `companions`, schema version 3 below.
+- **Enhancer levels and declared companions.** An item may declare its external enhancers at two levels, each with level, phase, regime, artefact, signal, non-use condition, generic fallback and approved pin beside the fields above, the catalog being the single source for every field and the readable signal table generated from it, the licence verified at origin at that pin: Level One enhancers are proposed with the item, each refusable on its own; Level Two enhancers are declared in the catalog and proposed only when a declared route first requires one, with the same discipline, and never proposed does not mean refused, because the register keeps the two states apart and a refusal is recorded per pin and proposed again only on material change. Each declared companion is a source repository with origin, path, licence, approved pin and `source_documents` enumerated in `catalog.json` relative to that path; all three companions are proposed in selective installation as vendoring (a pinned local copy of the source, with its licence shown), each refusable on its own, and none is installed in silence or copied into this package. The software-workflow companion carries the detailed software meaning, and refusing it leaves the item's heart complete for the essential, with the loss declared before the choice. The execution companion prepares and closes the run of an approved development plan in general, scaling down so a plan of one or two units (one unit is one piece of the plan) needs no preflight (checks before the run) and is proposed as a single session; installing it does not choose the execution form, which is chosen at the plan gate (the checkpoint where you approve the plan) with a motivated comparison and the single session always among the alternatives. It never declares the route, approves the work, writes the specification or the plan, or builds the units; refusing it leaves the other execution forms governing, no token saving is guaranteed, and its platform limits, Claude Code context hooks and paid-session scripts with an explicit yes for paid sessions, unattended work and parallel writers, are declared in the proposal. The document companion is the source of nine Level Two enhancers, seven document skills and two consolidation skills at closing, with one installation path per skill: accepting the companion vendors the source and enables none of them, each enhancer is proposed on its own when a route first requires it and is then made invocable from the vendored copy with alias, recorded adaptation and verification, and refusing the companion refuses no enhancer, which can be installed alone from the origin at the same pin. Its platform limits are declared in the proposal: the consolidation skills need local files, a local git repository, Python 3.12 or newer and their documentation-lifecycle files beside them, and the document skills build Word, PDF or Markdown with the platform document tools or local Python libraries, asked before any download. Companion choices are recorded in the register under `companions`, schema version 3 below.
 - **Versions before the first release tag** stay at the planned release version while contents change; the content hash is what sync compares, so a change is detected and proposed even when the version number does not move. Version numbers start moving at the release tag.
 - **The local install register** lives in your instance at a fixed place, `musesskills/install-register.json` in your Muse workspace, never in the repository. Its schema: repository URL, and per item the id, installed version, content hash, modules, configuration choices and declined choices, with dates. A fixed place and schema mean a later chat, or a new instance with the register restored, finds the same state instead of proposing everything again. The register reveals your tools and choices: treat it as personal data.
 - **Synchronisation** compares the two and presents the choices. Applying a choice updates the register. Declining leaves everything untouched and is remembered as a choice, not treated as an error.
@@ -352,6 +378,14 @@ The register is JSON with a schema version. Example:
       "state": "declined",
       "origin": "https://github.com/OWNER/REPO",
       "path": "skills/example",
+      "licence": "Apache-2.0",
+      "approved_pin": "0123456789abcdef0123456789abcdef01234567",
+      "updated_at": "2026-01-01"
+    },
+    "claudeskills": {
+      "state": "declined",
+      "origin": "https://github.com/OWNER/REPO",
+      "path": "repository root",
       "licence": "Apache-2.0",
       "approved_pin": "0123456789abcdef0123456789abcdef01234567",
       "updated_at": "2026-01-01"

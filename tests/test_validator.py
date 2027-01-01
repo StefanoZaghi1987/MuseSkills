@@ -2792,7 +2792,8 @@ class WorkflowDeclarationMutationTests(unittest.TestCase):
         for case_id in ("front-load-noninteractive-run",
                         "hard-gate-wait-never-timeout-yes",
                         "recording-gate-inside-perimeter",
-                        "companion-install-not-execution-form"):
+                        "companion-install-not-execution-form",
+                        "document-companion-single-path"):
             with self.subTest(case_id=case_id):
                 def mutate(repo, case_id=case_id):
                     path = (repo / "skills/workflow-orchestration"
@@ -2851,7 +2852,8 @@ class WorkflowDeclarationMutationTests(unittest.TestCase):
             "companion key means never proposed.")), 1)
 
     def test_companion_deferred_timing_contradiction_fails(self):
-        # Both companions are proposed in selective installation;
+        # All three companions are proposed in selective
+        # installation;
         # the superseded deferred formulation, and the anchoring
         # formulation that installing chooses the form, refuse
         # inside both copyable prompt fences (English and
@@ -2860,13 +2862,13 @@ class WorkflowDeclarationMutationTests(unittest.TestCase):
         # governed text, so a fence is not a hiding place.
         self.assertEqual(self.run_copy(self.text_mutation(
             "docs/installation.md",
-            "guaranteed.\nRealignment is behaviour",
+            "download.\nRealignment is behaviour",
             "guaranteed. The Phase 4 run source is proposed only "
             "when the chosen execution form requires it.\n"
             "Realignment is behaviour")), 1)
         self.assertEqual(self.run_copy(self.text_mutation(
             "docs/installation.md",
-            "garantito.\nIl riallineamento",
+            "download.\nIl riallineamento",
             "garantito. Una sorgente Fase 4 dichiarata va "
             "proposta solo quando la forma di esecuzione scelta "
             "la richiede.\nIl riallineamento")), 1)
@@ -2879,6 +2881,28 @@ class WorkflowDeclarationMutationTests(unittest.TestCase):
             "skills/workflow-orchestration/README.md",
             "## How it works",
             "Companions are kept separate by timing.\n\n"
+            "## How it works")), 1)
+
+    def test_document_companion_contradiction_fails(self):
+        # The document companion vendors its source and enables
+        # none of its nine enhancers; each enhancer keeps one
+        # installation path. The superseded two-companion
+        # formulation and the double-install formulations refuse
+        # in both copyable prompt fences and in the skill guide.
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/installation.md",
+            "download.\nRealignment is behaviour",
+            "download. Accepting the document companion installs "
+            "its skills.\nRealignment is behaviour")), 1)
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "docs/installation.md",
+            "download.\nIl riallineamento",
+            "download. Rifiutare il compagno documentale rifiuta "
+            "le potenziate.\nIl riallineamento")), 1)
+        self.assertEqual(self.run_copy(self.text_mutation(
+            "skills/workflow-orchestration/README.md",
+            "## How it works",
+            "Both declared companions are offered here.\n\n"
             "## How it works")), 1)
 
     def test_corrupt_register_clause_removed_fails(self):
@@ -2946,9 +2970,9 @@ class WorkflowDeclarationMutationTests(unittest.TestCase):
         self.assertEqual(self.run_copy(self.text_mutation(
             "docs/external-tools.md",
             "nine phase tools and the two explanation sisters "
-            "are offered with it and twenty-six more enhancers",
+            "are offered with it and thirty-three more enhancers",
             "eleven phase tools are offered with it and "
-            "twenty-six more")), 1)
+            "thirty-three more")), 1)
 
     def test_guide_origins_licence_changed_fails(self):
         self.assertEqual(self.run_copy(self.text_mutation(
@@ -2959,8 +2983,8 @@ class WorkflowDeclarationMutationTests(unittest.TestCase):
     def test_guide_counts_block_changed_fails(self):
         self.assertEqual(self.run_copy(self.text_mutation(
             "docs/external-tools.md",
-            "Declared enhancers: 11 plus 26",
-            "Declared enhancers: 11 plus 25")), 1)
+            "Declared enhancers: 11 plus 33",
+            "Declared enhancers: 11 plus 32")), 1)
 
     def test_guide_companion_without_vendoring_fails(self):
         self.assertEqual(self.run_copy(self.text_mutation(
@@ -3301,8 +3325,8 @@ class GeneratedDeclarationTests(unittest.TestCase):
         repo = self.copy_repo()
         self.mutate_text(
             repo, "docs/external-tools.md",
-            "Declared enhancers: 11 plus 26",
-            "Declared enhancers: 11 plus 25")
+            "Declared enhancers: 11 plus 33",
+            "Declared enhancers: 11 plus 32")
         stale = (repo / "docs/external-tools.md").read_bytes()
         self.mutate_text(
             repo, "docs/agent-behaviour.md",
@@ -3320,8 +3344,8 @@ class GeneratedDeclarationTests(unittest.TestCase):
             "start -->")
         self.mutate_text(
             repo, "docs/external-tools.md",
-            "Declared enhancers: 11 plus 26",
-            "Declared enhancers: 11 plus 25")
+            "Declared enhancers: 11 plus 33",
+            "Declared enhancers: 11 plus 32")
         hidden = (repo / "docs/external-tools.md").read_bytes()
         self.assertEqual(self.sync(repo), 1)
         self.assertEqual(
