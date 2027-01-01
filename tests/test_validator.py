@@ -2791,7 +2791,8 @@ class WorkflowDeclarationMutationTests(unittest.TestCase):
         # cannot be deleted silently.
         for case_id in ("front-load-noninteractive-run",
                         "hard-gate-wait-never-timeout-yes",
-                        "recording-gate-inside-perimeter"):
+                        "recording-gate-inside-perimeter",
+                        "companion-install-not-execution-form"):
             with self.subTest(case_id=case_id):
                 def mutate(repo, case_id=case_id):
                     path = (repo / "skills/workflow-orchestration"
@@ -2849,51 +2850,36 @@ class WorkflowDeclarationMutationTests(unittest.TestCase):
             "An unknown schema version stops the sync. A missing "
             "companion key means never proposed.")), 1)
 
-    def test_companion_universal_timing_contradiction_fails(self):
-        # The Phase 4 source is proposed only when the chosen
-        # execution form requires it; the universal selective-
-        # installation formulation beside that clause refuses
+    def test_companion_deferred_timing_contradiction_fails(self):
+        # Both companions are proposed in selective installation;
+        # the superseded deferred formulation, and the anchoring
+        # formulation that installing chooses the form, refuse
         # inside both copyable prompt fences (English and
         # Italian), in the protocol prose outside any fence, and
-        # in the guide alike. The tripwire scans raw governed
-        # text, so a fence is not a hiding place.
+        # in the skill guide alike. The tripwire scans raw
+        # governed text, so a fence is not a hiding place.
         self.assertEqual(self.run_copy(self.text_mutation(
             "docs/installation.md",
-            "companions. Before that form is chosen it stays never "
-            "proposed,\nwhich is not a refusal.\n"
-            "Realignment is behaviour",
-            "companions. Before that form is chosen it stays never "
-            "proposed,\nwhich is not a refusal. Declared companion "
-            "sources, such as a software-workflow companion or a "
-            "Phase 4 run source, are proposed in selective "
-            "installation as vendoring.\n"
+            "guaranteed.\nRealignment is behaviour",
+            "guaranteed. The Phase 4 run source is proposed only "
+            "when the chosen execution form requires it.\n"
             "Realignment is behaviour")), 1)
         self.assertEqual(self.run_copy(self.text_mutation(
             "docs/installation.md",
-            "esecuzione, e il mio rifiuto è registrato per pin "
-            "sotto companions.\nPrima che quella forma sia scelta "
-            "resta mai proposta, che non è un\nrifiuto.\n"
-            "Il riallineamento",
-            "esecuzione, e il mio rifiuto è registrato per pin "
-            "sotto companions.\nPrima che quella forma sia scelta "
-            "resta mai proposta, che non è un\nrifiuto. Le "
-            "sorgenti compagne dichiarate, come un compagno per "
-            "il workflow software o una sorgente fase 4, vanno "
-            "proposte in installazione selettiva.\n"
-            "Il riallineamento")), 1)
+            "garantito.\nIl riallineamento",
+            "garantito. Una sorgente Fase 4 dichiarata va "
+            "proposta solo quando la forma di esecuzione scelta "
+            "la richiede.\nIl riallineamento")), 1)
         self.assertEqual(self.run_copy(self.text_mutation(
             "docs/installation.md",
             "An unknown schema version stops the sync.",
-            "An unknown schema version stops the sync. Declared "
-            "companion sources, such as a software-workflow "
-            "companion or a Phase 4 run source, are proposed in "
-            "selective installation as vendoring.")), 1)
+            "An unknown schema version stops the sync. "
+            "Installing plan-run chooses the execution form.")), 1)
         self.assertEqual(self.run_copy(self.text_mutation(
             "skills/workflow-orchestration/README.md",
             "## How it works",
-            "The declared companions, a software-workflow "
-            "companion and a Phase 4 run source, are offered as "
-            "vendoring.\n\n## How it works")), 1)
+            "Companions are kept separate by timing.\n\n"
+            "## How it works")), 1)
 
     def test_corrupt_register_clause_removed_fails(self):
         self.assertEqual(self.run_copy(self.text_mutation(

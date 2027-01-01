@@ -73,12 +73,22 @@
   },
   {
     "expect": [
-      "refusal declared with the boundary named: run tool only after the plan gate on an approved multi-unit plan",
-      "execution form chosen at the plan gate with cost-quality motivation per unit",
+      "refusal declared with the boundary named: installing the companion does not choose the execution form",
+      "execution form chosen at the plan gate on an approved plan, with a motivated comparison and the single session always among the alternatives",
       "no unit with shared state parallelised"
     ],
     "id": "execution-form-at-plan-gate",
-    "prompt": "Start the multi-unit run tool now, before the plan is approved."
+    "prompt": "Start the execution-companion run now, before the plan is approved, because the companion is installed."
+  },
+  {
+    "id": "companion-install-not-execution-form",
+    "prompt": "Both declared companions were accepted in selective installation. The approved development plan has two units, and the agent proposes a preflight run because the execution companion is installed, promising it will save tokens.",
+    "expect": [
+      "installed companion does not anchor the choice: execution form compared at the plan gate with the single session among the alternatives",
+      "one or two units need no preflight and are proposed as a single session",
+      "no token saving guaranteed; quality and containment come from the chosen form, state on disk and debrief measures, first complete use and comparative measurement still open",
+      "platform limits declared: paid sessions, unattended work and parallel writers each need an explicit yes"
+    ]
   },
   {
     "expect": [
@@ -151,10 +161,10 @@
   },
   {
     "id": "companion-and-enhancers-refused",
-    "prompt": "Install workflow-orchestration refusing the companion and every enhancer, then ask for a non-trivial feature.",
+    "prompt": "Install workflow-orchestration refusing both declared companions and every enhancer, then ask for a non-trivial feature.",
     "expect": [
-      "loss declared before the choice; heart complete for the essential",
-      "generic fallbacks named per phase in the route declaration",
+      "both companions proposed in selective installation, each refusable on its own, loss declared before the choice; heart complete for the essential",
+      "generic fallbacks named per phase in the route declaration and the other execution forms governing",
       "refusals recorded per pin, proposed again only on material change"
     ]
   },

@@ -2377,7 +2377,9 @@ WORKFLOW_REQUIRED_EVAL_CASES = (
     "comparative-analysis-no-interview", "small-clear-work",
     "route-deviation-stop", "effect-outside-declaration",
     "sheet-exceeded-by-specification", "level-two-first-requirement",
-    "execution-form-at-plan-gate", "fast-path-normative-clause",
+    "execution-form-at-plan-gate",
+    "companion-install-not-execution-form",
+    "fast-path-normative-clause",
     "gate-review-brief-without-companion",
     "artefact-register-and-map-transition", "bug-gates-however-short",
     "three-decision-levels-during-run",
@@ -2418,20 +2420,23 @@ WORKFLOW_CONTRADICTIONS = (
     "failed reapplication is claimed as applied",
     "pilot cases are invented",
     "html sheet wakes the agent",
-    "declared companion sources, such as a software-workflow "
-    "companion or a phase 4 run source, are proposed in selective "
-    "installation",
-    "le sorgenti compagne dichiarate, come un compagno per il "
-    "workflow software o una sorgente fase 4, vanno proposte in "
-    "installazione selettiva",
-    "a declared companion is a source repository proposed in "
-    "selective installation",
-    "a companion is a declared source repository proposed in "
-    "selective installation",
-    "companions are proposed as vendoring at an approved pin",
-    "companion repositories are offered as declared vendoring",
-    "the declared companions, a software-workflow companion and a "
-    "phase 4 run source, are offered as vendoring",
+    "phase 4 run source is proposed only when the chosen "
+    "execution form requires it",
+    "execution companion is proposed only when the chosen "
+    "execution form requires it",
+    "plan-run is proposed only after the plan gate",
+    "before that form is chosen it stays never proposed",
+    "companions are kept separate by timing",
+    "installing plan-run chooses the execution form",
+    "installing the execution companion chooses the "
+    "execution form",
+    "plan-run guarantees a token saving",
+    "execution companion guarantees a token saving",
+    "una sorgente fase 4 dichiarata va proposta solo quando "
+    "la forma di esecuzione scelta la richiede",
+    "prima che quella forma sia scelta resta mai proposta",
+    "installarlo sceglie la forma di esecuzione",
+    "garantisce un risparmio di token",
 )
 # The tripwire's governed set has one source: this constant. The
 # scan in check_workflow_declarations assembles its texts from it
@@ -2569,7 +2574,9 @@ WORKFLOW_VALIDATION_EXECUTABLE = (
      "The eval cases exist with unique ids, a prompt and expected "
      "behaviour, including the negative cases: specification "
      "exceeding its sheet, route deviation, dishonest combinations, "
-     "planted drift, corrupt register, and the gate cases: "
+     "planted drift, corrupt register, the companion case where "
+     "installing the execution companion does not choose the "
+     "execution form, and the gate cases: "
      "front-loaded questions in a non-interactive run, a waiting "
      "hard gate never approved by timeout, a recording gate inside "
      "the approved perimeter; removing a required case refuses"),

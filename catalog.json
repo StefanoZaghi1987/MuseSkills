@@ -1,6 +1,6 @@
 {
   "name": "MuseSkills",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "items": [
     {
       "id": "explain-clearly",
@@ -392,7 +392,7 @@
       "id": "workflow-orchestration",
       "type": "skill",
       "path": "skills/workflow-orchestration",
-      "version": "1.12.0",
+      "version": "1.13.0",
       "portability": "portable core",
       "depends_on": [],
       "enhanced_by": [
@@ -1021,7 +1021,7 @@
         },
         {
           "id": "orchestrationlab-plan-run",
-          "role": "Phase 4 run source",
+          "role": "execution companion for approved development plans",
           "origin": "https://github.com/StefanoZaghi1987/OrchestrationLab",
           "path": "skills/plan-run",
           "licence": "Apache-2.0",
@@ -1053,13 +1053,13 @@
             "references/harnesses/README.md",
             "references/harnesses/claude-code.md"
           ],
-          "install": "Optional companion, proposed only when the chosen execution form requires it, after the plan gate on an approved multi-unit plan, as vendoring at the approved pin with licence shown; never copied into this package, never required, never installed silently. It never declares the route, approves the work or builds the units; refusing it leaves the other execution forms governing, and the refusal is recorded per pin."
+          "install": "Optional companion, proposed in selective installation as vendoring at the approved pin with licence shown, on the same terms as every declared companion; never copied into this package, never required, never installed silently. Installing it does not choose the execution form: the form is chosen at the plan gate with a motivated comparison, and the single session is always among the alternatives. It prepares and closes the run of an approved development plan and scales down, so a plan of one or two units needs no preflight and is proposed as a single session; it never declares the route, approves the work, writes the specification or the plan, or builds the units. No token saving is guaranteed: quality and token containment come from the chosen form, state on disk and debrief measures, and the first complete use and a comparative token measurement remain open. Platform limits are declared before the choice: its context hooks and paid-session scripts are Claude Code mechanisms, and paid sessions, unattended work and parallel writers each need an explicit yes. Refusing it leaves the other execution forms governing; the refusal is recorded per pin and proposed again only on material change."
         }
       ],
       "prerequisites": [
         "always-active fragment for the automatic route trigger (optional convention, declared separately; without it the skill is invocable on request and the limit is declared)"
       ],
-      "content_hash": "sha256:54f719a35eacb57707a2c7d1519287e51bb1fd4e688569ce657f32b8187f861e"
+      "content_hash": "sha256:93ed69c6244381ba627c7a695248ccb900fb7ed8d700484a97de676c7c4ab458"
     }
   ]
 }
