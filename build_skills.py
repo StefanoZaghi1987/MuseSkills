@@ -2449,8 +2449,26 @@ WORKFLOW_GOVERNED_SURFACES = (
      "signal and non-use fields of enhancers and companions)"),
     ("skill-markdown",
      "every Markdown file under "
-     "`skills/workflow-orchestration/`"),
+     "`skills/workflow-orchestration/` "
+     "(`.md` or `.markdown`, any case)"),
 )
+
+# Skill-Markdown membership has one definition, here: a file
+# under the skill whose extension is .md or .markdown in any
+# case. The tripwire scan assembly, _is_workflow_governed_surface
+# and every scan reusing it read membership from this helper, so
+# the forms cannot drift apart. A non-Markdown readable file
+# inside the skill (.txt, extensionless, another extension) is
+# outside the governed set and stays declared residual in the
+# validation map, never claimed by widening this definition to
+# readable surfaces in general.
+WORKFLOW_SKILL_MARKDOWN_EXTENSIONS = (".md", ".markdown")
+
+
+def _is_workflow_skill_markdown(rel: str) -> bool:
+    """Whether rel is a Markdown file under the skill."""
+    return rel.startswith("skills/workflow-orchestration/") and \
+        rel.lower().endswith(WORKFLOW_SKILL_MARKDOWN_EXTENSIONS)
 
 
 def _is_workflow_governed_surface(rel: str) -> bool:
@@ -2458,9 +2476,8 @@ def _is_workflow_governed_surface(rel: str) -> bool:
     for kind, label in WORKFLOW_GOVERNED_SURFACES:
         if kind == "file" and rel == label:
             return True
-        if kind == "skill-markdown" and rel.startswith(
-                "skills/workflow-orchestration/") and \
-                rel.endswith(".md"):
+        if kind == "skill-markdown" and \
+                _is_workflow_skill_markdown(rel):
             return True
     return False
 
@@ -2590,8 +2607,11 @@ WORKFLOW_VALIDATION_RESIDUAL = (
      "tripwire at all, exact enumerated formulations included: "
      "the guide docs/workflow-orchestration.md outside its "
      "changed-rule manifest, skills/README.md, docs/README.md, "
-     "provenance/workflow-orchestration/README.md and the "
-     "catalog item descriptions in catalog.json",
+     "provenance/workflow-orchestration/README.md, the "
+     "catalog item descriptions in catalog.json, and "
+     "non-Markdown readable files inside the skill itself "
+     "(`.txt`, extensionless and other non-Markdown "
+     "extensions)",
      "Fresh review of any diff touching a declaration source, the "
      "prose around its blocks or an unscanned readable surface "
      "named here; first-use review of an enhancer"),
@@ -3420,8 +3440,10 @@ def check_workflow_declarations(errors: list[str]) -> None:
                         for field in ("role", "install", "fallback",
                                       "signal", "non_use"))
         elif kind == "skill-markdown" and skill_dir.is_dir():
-            for path in sorted(skill_dir.rglob("*.md")):
+            for path in sorted(skill_dir.rglob("*")):
                 rel = path.relative_to(ROOT).as_posix()
+                if not _is_workflow_skill_markdown(rel):
+                    continue
                 if rel in seen_rels:
                     continue
                 seen_rels.add(rel)
@@ -3994,8 +4016,8 @@ def check_context_transparency(errors: list[str]) -> None:
     )
     for surface in sorted(ROOT.rglob("*")):
         if not surface.is_file() or surface.suffix.lower() not in (
-                ".md", ".json", ".py", ".yml", ".yaml", ".txt",
-                ".sh", ""):
+                ".md", ".markdown", ".json", ".py", ".yml",
+                ".yaml", ".txt", ".sh", ""):
             continue
         rel = surface.relative_to(ROOT).as_posix()
         if rel == "build_skills.py" or rel.startswith(

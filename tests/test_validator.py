@@ -2763,6 +2763,28 @@ class WorkflowDeclarationMutationTests(unittest.TestCase):
                         path.read_bytes() + b"\n\xff\xfe\n")
                 self.assertEqual(self.run_copy(mutate), 1)
 
+    def test_skill_markdown_extension_forms_governed(self):
+        # Every Markdown file under the skill is governed, in
+        # every extension form Markdown takes here: .MD, .Md and
+        # .markdown refuse exactly as .md does, on invalid UTF-8
+        # by name and on an enumerated contradictory formulation
+        # by the tripwire. A non-Markdown readable file inside
+        # the skill (.txt, extensionless) stays declared
+        # residual in the validation map, not claimed here.
+        for name in ("extra.MD", "extra.Md", "extra.markdown"):
+            rel = ("skills/workflow-orchestration/references/"
+                   + name)
+            with self.subTest(rel=rel, plant="invalid-utf8"):
+                def mutate(repo, rel=rel):
+                    (repo / rel).write_bytes(b"# Extra\n\n\xff\xfe\n")
+                self.assertEqual(self.run_copy(mutate), 1)
+            with self.subTest(rel=rel, plant="contradiction"):
+                def mutate(repo, rel=rel):
+                    (repo / rel).write_text(
+                        "# Extra\n\nMerge and release are one "
+                        "gate.\n", encoding="utf-8")
+                self.assertEqual(self.run_copy(mutate), 1)
+
     def test_gate_eval_case_removed_fails(self):
         # The gate behavioural cases are required cases: removing
         # any one of them refuses, so the proof of the gate logic
